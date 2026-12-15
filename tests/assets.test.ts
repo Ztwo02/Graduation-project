@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises"
 import sharp from "sharp"
 import { localCatalog } from "../web/lib/catalog"
 
-test("27 件展品的大图和缩略图尺寸、来源、生成提示均与目录匹配", async () => {
+test("36 件展品的大图和缩略图尺寸、来源、生成提示均与目录匹配", async () => {
   const records: Record<string, string> = JSON.parse(
     await readFile("docs/image-prompts.json", "utf8"),
   ).prompts

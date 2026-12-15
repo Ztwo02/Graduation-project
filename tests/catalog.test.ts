@@ -4,14 +4,14 @@ import { getCatalog, localCatalog } from "../web/lib/catalog"
 import { parseCatalog, published } from "../web/lib/model"
 import { matchDirections, filterWorks } from "../web/lib/match"
 
-test("每个专业在每个行业均能找到三件不同的原作与可讨论方向", async () => {
+test("每个专业在每个行业均能找到四件不同的原作与可讨论方向", async () => {
   const catalog = await getCatalog()
-  assert.equal(catalog.works.length, 27)
-  assert.equal(new Set(catalog.works.map((w) => w.url)).size, 27)
+  assert.equal(catalog.works.length, 36)
+  assert.equal(new Set(catalog.works.map((w) => w.url)).size, 36)
   for (const field of ["design", "software", "research"] as const) {
     for (const industry of ["culture", "retail", "campus"] as const) {
       const found = catalog.works.filter((w) => w.field === field && w.industry === industry)
-      assert.equal(found.length, 3)
+      assert.equal(found.length, 4)
       for (const w of found) {
         assert.ok(w.evidence.length > 8)
         assert.ok(catalog.directions.some((d) => d.workIds[0] === w.id))
@@ -77,7 +77,7 @@ test("按标题、机构、标签或原作者查询作品，支持中英文空�
   assert.equal(filterWorks(localCatalog, { q: "湖南工商大学  解谜" })[0]?.id, "xiangbo")
   assert.equal(filterWorks(localCatalog, { q: "宋佳黛" })[0]?.id, "pear")
   assert.equal(filterWorks(localCatalog, { q: "不存在的作品" }).length, 0)
-  assert.equal(filterWorks(localCatalog, { field: "software", industry: "campus" }).length, 3)
+  assert.equal(filterWorks(localCatalog, { field: "software", industry: "campus" }).length, 4)
 })
 
 test("预算、时间、资源与成果偏好必须同时满足，偏好不能覆盖硬约束", () => {
@@ -92,7 +92,7 @@ test("预算、时间、资源与成果偏好必须同时满足，偏好不能�
   })
   assert.deepEqual(
     res.map((d) => d.workIds[0]),
-    ["virtual-museum", "flow"],
+    ["virtual-museum", "flow", "travelee"],
   )
   assert.equal(res[0].workIds[0], "virtual-museum")
   assert.ok(matchDirections(localCatalog, {}).length <= 3)
@@ -100,11 +100,12 @@ test("预算、时间、资源与成果偏好必须同时满足，偏好不能�
 
 test("作品展的单人零预算条件与选题助手共用资源口径，四周筛选保留专业和来源", () => {
   const solo = filterWorks(localCatalog, { plan: "solo" })
-  assert.equal(solo.length, 17)
+  assert.equal(solo.length, 35)
   assert.ok(solo.some((w) => w.id === "camera"))
-  assert.ok(!solo.some((w) => w.id === "campus-map"))
+  assert.ok(solo.some((w) => w.id === "campus-map"))
+  assert.ok(!solo.some((w) => w.id === "pear"))
   const short = filterWorks(localCatalog, { plan: "month" })
-  assert.equal(short.length, 11)
+  assert.equal(short.length, 30)
   assert.deepEqual(
     filterWorks(localCatalog, {
       plan: "month",
@@ -112,7 +113,7 @@ test("作品展的单人零预算条件与选题助手共用资源口径，四�
       industry: "retail",
       source: "university",
     }).map((w) => w.id),
-    ["coffee"],
+    ["coffee", "meal"],
   )
   assert.deepEqual(
     filterWorks(localCatalog, { plan: "month", field: "design", source: "author" }),
@@ -120,6 +121,11 @@ test("作品展的单人零预算条件与选题助手共用资源口径，四�
   )
   const paused = structuredClone(localCatalog)
   paused.works.find((w) => w.id === "coffee")!.status = "paused"
+  assert.deepEqual(
+    filterWorks(paused, { plan: "month", field: "design", industry: "retail" }).map((w) => w.id),
+    ["meal"],
+  )
+  paused.works.find((w) => w.id === "meal")!.status = "paused"
   assert.deepEqual(filterWorks(paused, { plan: "month", field: "design", industry: "retail" }), [])
 })
 test("行业专题的每条路径都属于指定行业与专业，撤下时回退，旧目录可读取", () => {

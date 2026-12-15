@@ -35,7 +35,7 @@ export async function checkLink(url: string, get: typeof fetch = fetch): Promise
       redirect: "manual",
       headers: {
         Range: "bytes=0-32767",
-        "User-Agent": "GradCompass/0.2 (academic citation link check)",
+        "User-Agent": "GradCompass/0.3 (academic citation link check)",
       },
       signal: AbortSignal.timeout(25000),
     })

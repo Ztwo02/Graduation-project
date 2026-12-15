@@ -11,9 +11,10 @@ import {
 } from "../web/lib/match"
 import type { Constraints } from "../web/lib/model"
 
-const only = (...ids: string[]) => {
+const originalsOnly = (...ids: string[]) => {
   const catalog = structuredClone(localCatalog)
   for (const w of catalog.works) if (!ids.includes(w.id)) w.status = "paused"
+  catalog.directions = catalog.directions.filter((d) => d.id.endsWith("-01"))
   return catalog
 }
 test("一周离最小验证还差三周，试算只改变周数，匹配数可复现", () => {
@@ -28,17 +29,17 @@ test("一周离最小验证还差三周，试算只改变周数，匹配数可�
   const before = structuredClone(c)
   const result = gapReport(localCatalog, c)
   assert.match(result.message, /最短预计周期.*4 周.*差 3 周/)
-  assert.deepEqual(result.revision, { key: "weeks", value: 4, count: 1 })
+  assert.deepEqual(result.revision, { key: "weeks", value: 4, count: 3 })
   assert.deepEqual(c, before)
   assert.equal(candidateDirections(localCatalog, c).length, 0)
   assert.deepEqual(
     candidateDirections(localCatalog, { ...c, weeks: 4 }).map((d) => d.id),
-    ["study-room-01"],
+    ["study-room-01", "view-campus-02", "faculty-02"],
   )
   assert.equal(gapReport(localCatalog, { ...c, weeks: 4 }).revision, undefined)
 })
 test("时间与资源交叉冲突时，不能拿需要到场的短题当成可行下限", () => {
-  const catalog = only("campus-map", "tour-3d")
+  const catalog = originalsOnly("campus-map", "tour-3d")
   const c: Constraints = { field: "design", industry: "campus", weeks: 3, excluded: ["venue"] }
   const res = gapReport(catalog, c)
   assert.deepEqual(res.revision, { key: "weeks", value: 8, count: 1 })
@@ -51,15 +52,15 @@ test("时间与资源交叉冲突时，不能拿需要到场的短题当成可�
 })
 test("只有预算不足时能算出最小差额，候选下架后不承诺虚假调整", () => {
   const c: Constraints = { industry: "retail", field: "design", budget: 10, weeks: 8 }
-  const res = gapReport(only("pear", "herbal"), c)
+  const res = gapReport(originalsOnly("pear", "herbal"), c)
   assert.deepEqual(res.revision, { key: "budget", value: 35, count: 1 })
   assert.match(res.message, /35 元.*差 25 元/)
-  const closed = gapReport(only("enrollment"), c)
+  const closed = gapReport(originalsOnly("enrollment"), c)
   assert.equal(closed.revision, undefined)
   assert.match(closed.message, /没有.*公开/)
 })
 test("条件差异精确到元、人、周、难度与资源，不建议擅自扩大团队", () => {
-  const catalog = only("pear")
+  const catalog = originalsOnly("pear")
   const d = catalog.directions[0]
   Object.assign(d, { teamSize: 3, level: 2, resources: ["company", "people"] })
   const c: Constraints = { weeks: 2, teamSize: 1, level: 1, budget: 30, excluded: ["company"] }

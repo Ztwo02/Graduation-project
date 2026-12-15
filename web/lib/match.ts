@@ -4,7 +4,7 @@ import {
   resourceLabels,
   constraintsSchema,
   sectors,
-  mainDirection,
+  directionsFor,
   primary,
   published,
   type Work,
@@ -17,6 +17,7 @@ export interface SearchFilters extends Pick<Constraints, "industry" | "field" | 
   q?: string
   plan?: keyof typeof plans
   source?: Work["source"]
+  record?: Work["record"]
   order?: "year" | "short" | "curated"
 }
 export const plans = { solo: "单人零预算", month: "四周零预算" } as const
@@ -27,49 +28,63 @@ export const soloConstraints = (short = false): Constraints => ({
   ...(short ? { weeks: 4 } : {}),
 })
 
-export function filterWorks(catalog: Catalog, filter: SearchFilters): Work[] {
+export interface ExhibitHit {
+  work: Work
+  direction?: Direction
+}
+
+// A work is listed once. All constraints, including words from the topic,
+// must be met by a single path. Carry that path through to the detail page.
+export function explore(catalog: Catalog, filter: SearchFilters): ExhibitHit[] {
   const query = normalize(filter.q ?? "")
     .trim()
     .split(/\s+/)
     .filter(Boolean)
   const active = published(catalog)
   const limits = filter.plan && soloConstraints(filter.plan === "month")
-  const result = active.works.filter((w) => {
+  const result: ExhibitHit[] = []
+  for (const w of active.works) {
     if (
       (filter.industry && filter.industry !== w.industry) ||
       (filter.field && filter.field !== w.field) ||
-      (filter.source && filter.source !== w.source)
+      (filter.source && filter.source !== w.source) ||
+      (filter.record && filter.record !== w.record)
     )
-      return false
-    const d = mainDirection(active, w)
-    if (filter.level && filter.level !== d?.level) return false
-    if (limits && (!d || conflicts(active, d, limits).length)) return false
-    const text = normalize(
+      continue
+    const workText = normalize(
       [
         w.title,
         w.original,
         w.school,
         w.author,
         w.year,
-        w.tags.join(" "),
+        ...w.tags,
         w.teaser,
         w.description,
         fields[w.field],
         sectors[w.industry],
-        d?.title,
-        d?.skills.join(" "),
       ].join(" "),
     )
-    return query.every((token) => text.includes(token))
-  })
-  if (filter.order === "year") result.sort((a, b) => (b.year ?? 0) - (a.year ?? 0))
+    const missing = query.filter((token) => !workText.includes(token))
+    const options = directionsFor(active, w)
+    const hits = options.filter((d) => {
+      if (filter.level && d.level !== filter.level) return false
+      if (limits && conflicts(active, d, limits).length) return false
+      if (!missing.length) return true
+      const text = normalize([d.title, d.question, d.scope, d.deliverable, ...d.skills].join(" "))
+      return missing.every((token) => text.includes(token))
+    })
+    if (!hits.length && (options.length || missing.length || limits || filter.level)) continue
+    if (filter.order === "short") hits.sort((a, b) => a.weeks[0] - b.weeks[0])
+    result.push({ work: w, direction: hits[0] })
+  }
+  if (filter.order === "year") result.sort((a, b) => (b.work.year ?? 0) - (a.work.year ?? 0))
   if (filter.order === "short")
-    result.sort(
-      (a, b) =>
-        (mainDirection(active, a)?.weeks[0] ?? Infinity) -
-        (mainDirection(active, b)?.weeks[0] ?? Infinity),
-    )
+    result.sort((a, b) => (a.direction?.weeks[0] ?? Infinity) - (b.direction?.weeks[0] ?? Infinity))
   return result
+}
+export function filterWorks(catalog: Catalog, filter: SearchFilters): Work[] {
+  return explore(catalog, filter).map((hit) => hit.work)
 }
 
 export function conflicts(catalog: Catalog, d: Direction, c: Constraints): string[] {
@@ -141,6 +156,32 @@ function preference(catalog: Catalog, d: Direction, c: Constraints): number {
     "运费",
     "城市漫游",
     "活动",
+    "折页",
+    "杯套",
+    "旋钮",
+    "接缝",
+    "优惠券",
+    "并发",
+    "名额",
+    "选题系统",
+    "访谈",
+    "退回",
+    "服饰",
+    "代选",
+    "渠道",
+    "预制菜",
+    "纹样",
+    "跟踪",
+    "屏幕",
+    "缩略图",
+    "共用库存",
+    "日历",
+    "地标",
+    "贴纸",
+    "导览",
+    "时间轴",
+    "行程",
+    "科研",
   ]
   const text = normalize(
     [w.title, w.author, w.teaser, ...w.tags, d.title, d.question, d.method, ...d.skills].join(" "),
@@ -154,11 +195,23 @@ function preference(catalog: Catalog, d: Direction, c: Constraints): number {
 
 export function candidateDirections(catalog: Catalog, c: Constraints): Direction[] {
   const active = published(catalog)
-  return active.directions
+  const ranked = active.directions
     .filter((d) => conflicts(active, d, c).length === 0)
     .map((d) => ({ d, score: preference(active, d, c) }))
     .sort((a, b) => b.score - a.score)
     .map((x) => x.d)
+  // An explicit work may have two useful variants. For broad discovery,
+  // surface different works first without discarding alternative directions.
+  const seen = new Set<string>()
+  const first: Direction[] = [],
+    rest: Direction[] = []
+  for (const d of ranked) {
+    const id = d.workIds[0]
+    if (id !== c.focus && seen.has(id)) rest.push(d)
+    else first.push(d)
+    seen.add(id)
+  }
+  return first.concat(rest)
 }
 export function matchDirections(catalog: Catalog, c: Constraints): Direction[] {
   return candidateDirections(catalog, c).slice(0, 3)

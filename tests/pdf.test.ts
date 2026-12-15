@@ -60,7 +60,7 @@ test("长内容和不支持字符提示调整，不静默截断或挤出第二�
     /字体|字符/,
   )
 })
-test("27 件收藏含长笔记时自动分页，链接完整，空清单和撤下作品不能导出", async () => {
+test("36 件收藏含长笔记时自动分页，链接完整，空清单和撤下作品不能导出", async () => {
   const shelf = emptyShelf()
   shelf.saved = localCatalog.works.map((w) => w.id)
   shelf.notes = Object.fromEntries(
@@ -69,7 +69,7 @@ test("27 件收藏含长笔记时自动分页，链接完整，空清单和撤�
   const pdf = await PDFDocument.load(await listPdf(await font, localCatalog, shelf))
   assert.match(pdf.getTitle()!, /灵感清单/)
   assert.ok(pdf.getPageCount() >= 4)
-  assert.equal(refCount(pdf), 27)
+  assert.equal(refCount(pdf), 36)
   await assert.rejects(listPdf(await font, localCatalog, emptyShelf()), /收藏/)
   const gone = structuredClone(localCatalog)
   gone.works[0].status = "paused"

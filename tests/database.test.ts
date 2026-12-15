@@ -8,7 +8,7 @@ test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、
   const sql: Query = (q, values) => db.query(q, values)
   try {
     const first = await applyCatalog(sql, localCatalog)
-    assert.equal((await getActive(sql)).works.length, 27)
+    assert.equal((await getActive(sql)).works.length, 36)
     assert.equal((await applyCatalog(sql, localCatalog)).hash, first.hash)
     assert.equal((await history(sql)).length, 1)
     const paused = structuredClone(localCatalog)
@@ -16,10 +16,10 @@ test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、
     const second = await applyCatalog(sql, paused)
     assert.notEqual(first.hash, second.hash)
     const view = await getActive(sql)
-    assert.equal(view.works.length, 26)
+    assert.equal(view.works.length, 35)
     assert.ok(view.directions.every((d) => !d.workIds.includes("campus-map")))
     assert.equal((await applyCatalog(sql, localCatalog, true)).hash, second.hash)
-    assert.equal((await getActive(sql)).works.length, 26)
+    assert.equal((await getActive(sql)).works.length, 35)
     await assert.rejects(applyCatalog(sql, { works: [], industries: [], directions: [] }), /空/)
     await assert.rejects(
       restoreCatalog(sql, "0000000000000000000000000000000000000000000000000000000000000000"),
@@ -33,17 +33,27 @@ test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、
     next.works[0].title = "尚未发布"
     await assert.rejects(applyCatalog(fail, next), /模拟切换失败/)
     assert.equal((await history(sql)).length, 2)
-    assert.equal((await getActive(sql)).works.length, 26)
+    assert.equal((await getActive(sql)).works.length, 35)
     assert.equal((await restoreCatalog(sql, first.hash)).hash, first.hash)
-    assert.equal((await getActive(sql)).works.length, 27)
+    assert.equal((await getActive(sql)).works.length, 36)
   } finally {
     await db.close()
   }
 })
 
-test("旧目录可按需升级和回退，初始化不会擅自覆盖在用的 18 件作品", async () => {
+test("旧目录可按需升级和回退，从 18 件、27 件逐步升级到 36 件时保留方向编号", async () => {
   // Recreate the pre-spotlight shape without requiring a Git checkout or a second copy of the catalogue.
-  const legacy = structuredClone(localCatalog)
+  const middle = structuredClone(localCatalog)
+  const additions = new Set(
+    "travelee faculty mall ceramic meal portal agency stylist adoption".split(" "),
+  )
+  middle.works = middle.works.filter((w) => !additions.has(w.id))
+  middle.directions = middle.directions.filter(
+    (d) => d.id.endsWith("-01") && !additions.has(d.workIds[0]),
+  )
+  for (const work of middle.works) delete work.guide
+  for (const d of middle.directions) delete d.route
+  const legacy = structuredClone(middle)
   const original = new Set(
     "pear view-campus virtual-museum tiger travel campus-map camera reviews herbal exhibits tour-3d packaging contest union ar lunch market xiangbo".split(
       " ",
@@ -63,19 +73,30 @@ test("旧目录可按需升级和回退，初始化不会擅自覆盖在用的 1
     assert.ok(before.industries.every((i) => !i.spotlight))
     assert.equal((await history(sql)).length, 1)
 
+    const mid = await applyCatalog(sql, middle)
+    assert.equal((await applyCatalog(sql, localCatalog, true)).hash, mid.hash)
+    const v02 = await getActive(sql)
+    assert.equal(v02.works.length, 27)
+    assert.equal(v02.directions.length, 27)
+    assert.deepEqual(v02, middle)
     const next = await applyCatalog(sql, localCatalog)
     const after = await getActive(sql)
-    assert.equal(after.works.length, 27)
+    assert.equal(after.works.length, 36)
     assert.ok(after.industries.every((i) => i.spotlight))
-    for (const old of before.directions) {
-      assert.deepEqual(after.directions.find((d) => d.id === old.id)?.workIds, old.workIds)
+    assert.equal(after.directions.length, 72)
+    for (const old of v02.directions) {
+      const upgraded = after.directions.find((d) => d.id === old.id)
+      assert.ok(upgraded?.route)
+      assert.deepEqual({ ...upgraded, route: undefined }, { ...old, route: undefined })
     }
 
+    await restoreCatalog(sql, mid.hash)
+    assert.deepEqual(await getActive(sql), v02)
     await restoreCatalog(sql, prior.hash)
     assert.deepEqual(await getActive(sql), before)
     await restoreCatalog(sql, next.hash)
     assert.deepEqual(await getActive(sql), after)
-    assert.equal((await history(sql)).length, 2)
+    assert.equal((await history(sql)).length, 3)
   } finally {
     await db.close()
   }

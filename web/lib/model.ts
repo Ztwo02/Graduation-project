@@ -49,6 +49,8 @@ const work = z.strictObject({
   feature: z.int().positive().nullable(),
   source: z.enum(["university", "author"]),
   record: z.enum(["showcase", "catalogue", "abstract", "fulltext", "repository", "report"]),
+  // Older snapshots omit these optional fields. Never fabricate a source guide.
+  guide: z.strictObject({ look: line, boundary: line, insight: line }).optional(),
   checkedAt: z.iso.date(),
   status: z.enum(["published", "paused", "draft"]),
   rights: z.enum(["reference-only", "licensed"]),
@@ -73,6 +75,14 @@ const direction = z.strictObject({
   fallback: line,
   firstWeek: line,
   extension: line,
+  route: z
+    .strictObject({
+      fit: line,
+      pivot: line,
+      sample: z.tuple([line, line, line]),
+      mentor: line.max(86),
+    })
+    .optional(),
 })
 const sector = z.strictObject({
   id: industry,
@@ -161,6 +171,8 @@ export function published(data: Catalog): Catalog {
 }
 export const primary = (catalog: Catalog, direction: Direction) =>
   catalog.works.find((w) => w.id === direction.workIds[0])!
+export const directionsFor = (catalog: Catalog, w: Work) =>
+  catalog.directions.filter((d) => d.workIds[0] === w.id)
 export const mainDirection = (catalog: Catalog, w: Work) =>
   catalog.directions.find((d) => d.workIds[0] === w.id)
 export const period = (d: Direction) => d.weeks[0] + "–" + d.weeks[1] + " 周"

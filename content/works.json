@@ -22,7 +22,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "对着校方展图找“梨小甜”重复出现的位置，再看五个主题怎样改变插图与盒形。把不变的和随主题变化的分别记下来。",
+      "boundary": "展图能核对设计理念与外观，无法判断顾客会不会购买，也没有给出批量生产成本。",
+      "insight": "一套包装既要让人看出是同一个品牌，又要让人一眼分清买的是哪款。把这两个目标分开，纸盒和网店缩略图就有了不同的设计问题。"
+    }
   },
   {
     "id": "view-campus",
@@ -47,7 +52,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "repository"
+    "record": "repository",
+    "guide": {
+      "look": "从 README 的“来自何处”确认作品背景，再对照小程序与管理端目录。想一想管理员改了活动时间后，列表和地图应该同时变成什么样。",
+      "boundary": "能查到功能与代码结构。仓库不证明地图接口仍可用，也不代表校方正在运行该服务。",
+      "insight": "活动放到地图上以后，学生会追问两件事。现在赶过去还来得及吗？昨天收藏的那场活动有没有改地点？"
+    }
   },
   {
     "id": "virtual-museum",
@@ -73,7 +83,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "repository"
+    "record": "repository",
+    "guide": {
+      "look": "先看 README 的学位项目声明与截图，挑一个从列表进入藏品页的动作。再顺着前端、Node 接口和数据库找这次操作需要哪些字段。",
+      "boundary": "仓库已归档。它适合阅读结构，演示站点和依赖能否继续运行需要另行确认。",
+      "insight": "博物馆网页不是多放几张图片就够了。访客可能只记得材质，编辑可能改了展名。找不到和点不开，是两类可以单独验证的问题。"
+    }
   },
   {
     "id": "tiger",
@@ -99,7 +114,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "在第六辑展页按作品原题定位，先找青铜虎原型的纹样，再找拟人角色和饮食故事。标记哪些是器物特征，哪些由作者创作。",
+      "boundary": "角色设定属于设计表达，不能把故事当成文物史实。展板也不能证明市场销量。",
+      "insight": "想做博物馆形象，先想好在缩小、去色或换动作后，观众还能凭哪个细节认出原型。这样才知道哪些线条必须留下。"
+    }
   },
   {
     "id": "travel",
@@ -124,7 +144,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "report"
+    "record": "report",
+    "guide": {
+      "look": "先读院方报道中的图片实验描述，区分图片里出现的人物、景观类型与读者的目的地感知。",
+      "boundary": "公开报道可核对选题和方法概况，未提供完整实验材料和逐项结果。下方的拍摄与编码方案由编辑另拟。",
+      "insight": "一张风景照能拆成两种问题。想知道人看了怎么想，可以做配对实验。想知道机构如何选图，可以直接研究公开图片。"
+    }
   },
   {
     "id": "campus-map",
@@ -149,7 +174,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "先选校方地图里的一栋建筑，再追踪道路和功能区标识。分别记下远看靠什么判断校区，近看靠什么确认入口。",
+      "boundary": "展板反映作者绘制时的校园信息。当前开放路线、施工和无障碍通行情况需要另行核实。",
+      "insight": "学生第一次到校时，最难的往往是到路口才发现不知道朝哪拐。可以实地查一个路口，也可以只做不同尺寸下的地图信息取舍。"
+    }
   },
   {
     "id": "camera",
@@ -174,7 +204,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "repository"
+    "record": "repository",
+    "guide": {
+      "look": "先在 README 的产品与测试说明中找出租、出售和取消三个动作，再对照数据库文件思考一台设备和一笔订单怎样关联。",
+      "boundary": "项目文件能够说明作者的系统设计。未复现运行环境，不能由此确认真实库存并发能力或交易规模。",
+      "insight": "同一台相机可以被租，也可以被买。把设备编号固定，再观察两笔请求同时到达和租期先后相邻时分别会出什么问题。"
+    }
   },
   {
     "id": "reviews",
@@ -199,7 +234,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "fulltext"
+    "record": "fulltext",
+    "guide": {
+      "look": "先在摘要中圈出评论的五种特征，再看问卷预试怎样把“对我有用”变成可以回答的问题。",
+      "boundary": "原文调查的是特定市场的消费者。评论排序和下方的编码规则是另外提出的研究设计。",
+      "insight": "评论里既有观点，也有能帮助别人做判断的细节。把内容和出现顺序拆开，才知道自己在研究哪一个。"
+    }
   },
   {
     "id": "herbal",
@@ -224,7 +264,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "在校方作品图中挑两种开启方式。先找开口和转轴，再顺着动作找产品被露出的时刻。",
+      "boundary": "成品图能说明造型，不能确认开合耐用性、护肤效果或生产线适配性。",
+      "insight": "礼盒的故事可以由动作讲出来。一次展开会露出哪张图、手从哪里伸进去、还能不能放回，分别对应结构和说明设计。"
+    }
   },
   {
     "id": "exhibits",
@@ -249,7 +294,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "catalogue"
+    "record": "catalogue",
+    "guide": {
+      "look": "到旅游管理专业名单第 2 项核对原题。圈出研究对象和“游客感知”，再自己选择一个能接触到的服务环节。",
+      "boundary": "校方只公布题名等基本信息。数字展项、参观预约和全部研究步骤都是新的建议，原论文的方法与结论未知。",
+      "insight": "参观质量太大，可以把它放到一个具体时刻。站在展项前能否学到东西，进馆前能否弄懂预约，分别需要两套证据。"
+    }
   },
   {
     "id": "tour-3d",
@@ -275,7 +325,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "先在原作说明里找视角切换的目标，再看场景图中哪些建筑能帮助确认方向。将视觉风格和空间定位分开记录。",
+      "boundary": "这是毕业展示材料。场景图无法说明不同设备的帧率、漫游速度或用户方向感。",
+      "insight": "把俯视图切成第一视角时，原本在左边的建筑去了哪里？让人在两种视角间还能找到同一处地标，是比复建一整座校园更小的题目。"
+    }
   },
   {
     "id": "packaging",
@@ -300,7 +355,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "fulltext"
+    "record": "fulltext",
+    "guide": {
+      "look": "从摘要找到实验里标签信息的变化，再看产品评价与购买意愿分别用什么问题衡量。",
+      "boundary": "论文讨论的是特定刺激材料和受试者。公开文案能证明品牌展示了什么，不能直接说明材料性能。",
+      "insight": "先选清楚你要观察的是包装给了什么依据，还是读者怎样理解它。一句“可回收”就能拆出这两个题目。"
+    }
   },
   {
     "id": "contest",
@@ -327,7 +387,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "repository"
+    "record": "repository",
+    "guide": {
+      "look": "先找仓库的进度表和题目变更说明，再看报名与评审分别依赖哪些数据。将“参赛者提交”和“评委可见”画成两条线。",
+      "boundary": "能确认项目范围及技术记录。实际赛事规则和评审公正性不能由代码目录推断。",
+      "insight": "比赛系统最棘手的常是规则一改，旧数据怎么办。可以从提交前的错误提醒入手，也可以研究评委怎样接收作品。"
+    }
   },
   {
     "id": "union",
@@ -352,7 +417,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "fulltext"
+    "record": "fulltext",
+    "guide": {
+      "look": "从英文摘要找到校园体验的各个维度，再挑一项支持服务，查看论文如何界定比较对象。",
+      "boundary": "论文比较特定国家的学生体验。下面聚焦学生组织，服务清单要回到本校核对。",
+      "insight": "一句“满不满意”会把从没听过、没有资格、用过却不满意的人混在一起。先弄清谁有机会用，再问体验。"
+    }
   },
   {
     "id": "ar",
@@ -377,7 +447,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "fulltext"
+    "record": "fulltext",
+    "guide": {
+      "look": "先读论文摘要里的导览员和参观者需求，再看原型评估与讨论。用两种颜色标出模拟条件和真实参观环境之间的差异。",
+      "boundary": "涉及特定文化遗产导览情境，模拟测试无法直接证明部署效果，也不能推断馆方许可。",
+      "insight": "导览员说到一处细节时，观众的设备要能对准它，讲解也要跟得上。追踪是否稳定和讲解是否同步可以分开做。"
+    }
   },
   {
     "id": "lunch",
@@ -402,7 +477,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "abstract"
+    "record": "abstract",
+    "guide": {
+      "look": "公开页能读到摘要。先标出问卷对象、服务质量和满意度三个信息点，再确认自己能取得哪一种证据。",
+      "boundary": "页面不含完整量表或逐人数据。排队计时和菜单分析都是新方案，不能说成原论文已经验证过的因素。",
+      "insight": "一顿午餐包含选餐、等候、付款等不同体验。只追踪其中一个环节，才有办法解释学生究竟遇到了什么。"
+    }
   },
   {
     "id": "market",
@@ -427,7 +507,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "repository"
+    "record": "repository",
+    "guide": {
+      "look": "先看顾客端的搜索、分类与购物车，再对照管理端的商品维护。跟着一条自拟商品记录，想想名称变化后会影响哪些页面。",
+      "boundary": "公开界面和目录能说明功能组织，没有独立验证部署、销量统计或推荐准确率。",
+      "insight": "买家叫它“随身杯”，商家却写“保温水壶”。名称对不上和同类太多不知道选什么，分别对应搜索与比较两个题目。"
+    }
   },
   {
     "id": "xiangbo",
@@ -452,7 +537,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "把原作图中的文物、角色与界面分别列成三列。先看哪些细节来自藏品，再看这些细节有没有变成玩家要做的动作。",
+      "boundary": "校方展示了创作内容和画面。仅凭展板不能推断游戏已上架、真实玩家的通关率或学习效果。",
+      "insight": "从一件文物里找出一个必须仔细观察才能回答的问题。它可以变成一道谜题，也可以变成一张帮助观众看懂细节的图卡。"
+    }
   },
   {
     "id": "coffee",
@@ -477,7 +567,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "这是多人毕业展。页内查找“任艺”或“七点咖啡”，定位第 12 项，分清地区故事、插画元素与品牌表达。",
+      "boundary": "材料介绍了品牌形象和创作动机。没有给出菜单价格、门店运营数据或用户测试结果。",
+      "insight": "一张产地插画能讲清咖啡从哪里来。放进点单页或贴在小杯套上以后，插画还要给价格和产地文字留出位置。这就是可以接着做的题目。"
+    }
   },
   {
     "id": "flow",
@@ -502,7 +597,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "repository"
+    "record": "repository",
+    "guide": {
+      "look": "在 README 中区分历史客流查询和未来预测，再把历史、天气、节假日等输入按“预测当天能否提前知道”分两组。",
+      "boundary": "公开说明不能独立证明训练数据来源、数据许可和准确率。模拟结果不能用于安排实际景区运营。",
+      "insight": "预测前先问两件事。最简单的参照方法能做到什么程度？如果某天没有上传数据，程序会不会错当成没人来？"
+    }
   },
   {
     "id": "enrollment",
@@ -527,7 +627,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "fulltext"
+    "record": "fulltext",
+    "guide": {
+      "look": "先在摘要区分网站分析数据和专家访谈各自能回答的问题，再查转化指标的定义。",
+      "boundary": "原研究有特定的数据和访谈条件。公开页面的查找步骤或一次试读都不能代表真实报名转化率。",
+      "insight": "报名是一连串决定。拆出一个考生必须回答的问题，就能在没有后台权限时观察信息是否够用。"
+    }
   },
   {
     "id": "weave",
@@ -552,7 +657,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "在展页内查找作者李爽，核对原题。先顺着长卷找四类信息，再反向查一道工序和它使用的工具，留意同页其他作品的署名。",
+      "boundary": "展览能说明信息设计方式。工艺次序和工具用途应再查专业资料，不把同页其他作者的图归到这件作品。",
+      "insight": "一张长卷擅长把来龙去脉串起来，但有人只想临时查一件工具。顺着读和跳着查，是两种不同的设计任务。"
+    }
   },
   {
     "id": "study-room",
@@ -577,7 +687,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "repository"
+    "record": "repository",
+    "guide": {
+      "look": "阅读 README 的项目背景与服务器说明，从座位查询和预约页面整理出座位号、日期、起止时间、取消动作。",
+      "boundary": "作者标出演示服务器已到期。可阅读仓库与流程说明，不承诺能直接在线预约。",
+      "insight": "预约时最容易忽略的是时间边界。想坐某个座位要查是否冲突，想连续学习两小时则要查哪段空闲时间足够长。"
+    }
   },
   {
     "id": "returns",
@@ -602,7 +717,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "fulltext"
+    "record": "fulltext",
+    "guide": {
+      "look": "读摘要中的受访者身份和退货流转环节，画出零售商视角的路径，再找消费者在哪一步需要信息。",
+      "boundary": "论文的访谈对象来自供应链端。下方两个建议都转向消费者可见的说明，无法据此还原商家内部成本。",
+      "insight": "退货跨越多个交接点。选一个顾客必须做决定的时刻，问清“谁先付费”或“接下来等什么”，题目就有了边界。"
+    }
   },
   {
     "id": "campus-print",
@@ -627,7 +747,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "showcase"
+    "record": "showcase",
+    "guide": {
+      "look": "在原作页找李家星的设计简介，分别看校园元素、图形风格和不同文创载体。先说出哪些元素能让你认出学校。",
+      "boundary": "学生喜好调查是作者介绍的创作依据。展页未提供可供复算的完整调查数据，年份也存在栏目与发布时间差异。",
+      "insight": "同一个校园符号换到日历或小贴纸上，会和数字、裁切边界争空间。先决定哪部分即使被缩小也必须保留。"
+    }
   },
   {
     "id": "eshop",
@@ -652,7 +777,12 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "repository"
+    "record": "repository",
+    "guide": {
+      "look": "先看仓库需求分析里会员与管理员分别要做什么，再把加购、下单、处理订单三个动作沿时间顺序排列。",
+      "boundary": "能核实作者的毕业设计自述和需求描述，不能证明某套促销、退款或支付规则已经实现。",
+      "insight": "下单时每件商品付了多少钱，退掉一件以后又该怎么核对？把一张订单往前算和往后算，可以分成两个独立的工程题。"
+    }
   },
   {
     "id": "city-walk",
@@ -677,6 +807,281 @@
     "checkedAt": "2026-12-15",
     "status": "published",
     "rights": "reference-only",
-    "record": "catalogue"
+    "record": "catalogue",
+    "guide": {
+      "look": "在校方公示第 6 项核对苏州城市漫游题名，从中提取城市、步行方式和空间三个线索。",
+      "boundary": "只有题名和作者等公开信息。下面的路线资料分析与实地走查都是新设计，不能作为原论文结论引用。",
+      "insight": "一条漫游路线既是出发前的一份承诺，也是一串要在现场做的选择。可以查它有没有说清，也可以亲自走一段找出断点。"
+    }
+  },
+  {
+    "id": "travelee",
+    "title": "Travelee · 城市实景导览",
+    "original": "Next-Generation Tour Guide - an AR Travel Assistant",
+    "field": "software",
+    "industry": "culture",
+    "school": "南洋理工大学",
+    "author": "ycrao573",
+    "year": null,
+    "tags": [
+      "实景导览",
+      "位置筛选",
+      "移动应用"
+    ],
+    "teaser": "街口站着几十个地点标记，先让旅客看到哪几个？",
+    "description": "作者以新加坡旅行为场景，为 Android 设计移动导览。实景视图可以显示地点标记和距离，并提供商场、地铁站、景点等类别及距离筛选。",
+    "evidence": "README 开头说明这是作者在南洋理工大学的毕业项目，并给出原题。Highlights 介绍导览范围，仓库有 lib 和 samples 目录。",
+    "url": "https://github.com/ycrao573/ar-tour-guide-fyp",
+    "feature": null,
+    "source": "author",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "repository",
+    "guide": {
+      "look": "在 README 的 Highlights 里先找 Live View AR Experience。对照类别与距离两个开关，再去 samples 目录看地点分组。",
+      "boundary": "作者把部分功能标为预览。仓库可供阅读，无法证明定位精度、接口可用性或景区落地效果。",
+      "insight": "想象你站在景区门口，屏幕同时标出一百个地点。实景只是呈现方式，值得拆出来的难题是哪些地点应该出现、谁排在最前。"
+    }
+  },
+  {
+    "id": "faculty",
+    "title": "选题系统 · 从申报到结题",
+    "original": "基于本科高校实际情况的毕业论文选题信息管理系统",
+    "field": "software",
+    "industry": "campus",
+    "school": "商洛学院",
+    "author": "Lars Cheng",
+    "year": 2018,
+    "tags": [
+      "毕业选题",
+      "流程管理",
+      "选题系统"
+    ],
+    "teaser": "两个同学同时选了最后一个名额，系统应该怎么处理？",
+    "description": "作者把毕业论文从选题到结题的管理流程搬到线上。仓库说明还记录了后续不同年级协作维护、为旧版本保留分支的做法。",
+    "evidence": "README 的“商洛学院毕业论文选题系统说明”列明作者、2018 年本科毕设身份和题名。src/main 含 java、resources 和 webapp。",
+    "url": "https://github.com/larscheng/select",
+    "feature": null,
+    "source": "author",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "repository",
+    "guide": {
+      "look": "先读 README 的“说明”和“分支”，区分最初的毕设与后续维护。再从 src/main 看页面和服务逻辑如何分放。",
+      "boundary": "来源为作者说明。不同分支可能属于不同维护阶段，不能把后续代码、当前部署情况都算成原始毕设成果。",
+      "insight": "从申报到结题跨度很长。只挑一件容易出错的事，例如两个学生争最后一个名额，或申请退回后再提交，就能写出有判断标准的题目。"
+    }
+  },
+  {
+    "id": "mall",
+    "title": "小程序商城 · 从搜索到下单",
+    "original": "小程序网上商城",
+    "field": "software",
+    "industry": "retail",
+    "school": null,
+    "author": "tjs5945111",
+    "year": null,
+    "tags": [
+      "商城",
+      "小程序",
+      "购物车"
+    ],
+    "teaser": "改了地址、换了优惠券，刚才挑的商品还在吗？",
+    "description": "这个商城项目把商品详情、搜索、购物车、地址、优惠券和订单分成不同页面。仓库同时保留了页面文件和一组编号展示图，方便顺着购物步骤找对应界面。",
+    "evidence": "作者在仓库简介中称它是自己的毕业设计。“成品展示”下有 1 至 21 号图片，页面目录含 cart、coupon、order 等。原题采用仓库简介中的项目称呼。",
+    "url": "https://github.com/tjs5945111/Graduation-project",
+    "feature": null,
+    "source": "author",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "repository",
+    "guide": {
+      "look": "先翻“成品展示”里的编号图片。再对应到“小程序商城项目/pages”中的 details、cart、coupon 与 order 目录，找一件商品经过的页面。",
+      "boundary": "演示图能说明界面形态，文件名能说明模块存在。价格计算、支付成功和实际经营情况需要独立验证。",
+      "insight": "商城页面很多，最值得追的是一件商品在页面之间传递时，规格、价格和选中状态会不会悄悄改变。"
+    }
+  },
+  {
+    "id": "ceramic",
+    "title": "马王堆 · 纹样入器",
+    "original": "马王堆美食文创陶瓷设计",
+    "field": "design",
+    "industry": "culture",
+    "school": "湖南工商大学",
+    "author": "周建",
+    "year": 2026,
+    "tags": [
+      "陶瓷设计",
+      "汉代纹样",
+      "博物馆文创"
+    ],
+    "teaser": "拿掉器物表面的花纹，轮廓里还能看出它的来处吗？",
+    "description": "周建从马王堆汉墓的饮食文化与卷草、狸猫、凤鸟等传统纹饰入手，把纹样的曲线和轮廓融入当代日用陶瓷造型。",
+    "evidence": "校方 2026 毕业展的视觉传达设计系作品页列出作者、专业班级、设计简介和多张作品图。",
+    "url": "https://art.hutb.edu.cn/yxzp1/2025byz1/sjcdsjx4/content_90039",
+    "feature": null,
+    "source": "university",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "showcase",
+    "guide": {
+      "look": "先读简介中列出的纹样，再看下方作品图。任选一张，把器物外轮廓和表面装饰分两次描在自己的观察纸上。",
+      "boundary": "公开图版可以说明造型思路。没有尺寸、烧制和使用测试记录时，不推断握持舒适度或量产可行性。",
+      "insight": "传统纹饰可以留在器物表面，也可以变成杯柄或边缘的转折。试着把同一条线放到两个位置，比较它怎样改变形状。"
+    }
+  },
+  {
+    "id": "meal",
+    "title": "预制生活 · 食物的旅程",
+    "original": "《预制生活信息可视化》",
+    "field": "design",
+    "industry": "retail",
+    "school": "湖南工商大学",
+    "author": "朱子洁",
+    "year": null,
+    "tags": [
+      "信息可视化",
+      "食品零售",
+      "包装信息"
+    ],
+    "teaser": "一份预制菜从生产到餐桌，哪些环节能从包装上看出来？",
+    "description": "作者用数据图形与视觉隐喻梳理预制菜的生产和日常消费，把分散在食品链条上的议题串成一段可阅读的视觉叙事。",
+    "evidence": "校方视觉传达设计系作品页列出作者、简介与图版。页面发表于 2025 年，栏目名含 2026，未据此推定毕业年份。",
+    "url": "https://art.hutb.edu.cn/yxzp1/2025byz1/sjcdsjx4/content_54042",
+    "feature": null,
+    "source": "university",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "showcase",
+    "guide": {
+      "look": "先读作品简介中关于生产到餐桌的叙述，再对照图版，分辨哪些内容在交代先后次序，哪些在表达作者立场。",
+      "boundary": "展页呈现了信息设计思路。食品事实须另查原始资料，不能用一幅展板推断健康影响或整个市场的情况。",
+      "insight": "把一份食品的经历画成图，难点在于同时标清先后顺序、信息来源和尚未披露的部分。一个空白节点本身就值得研究。"
+    }
+  },
+  {
+    "id": "portal",
+    "title": "转动旋钮，走进一个专业",
+    "original": "Using Tangible Interaction to Showcase BSc Creative Technology",
+    "field": "design",
+    "industry": "campus",
+    "school": "特文特大学",
+    "author": "Tomas Rendon Felix",
+    "year": 2025,
+    "tags": [
+      "交互装置",
+      "实体原型",
+      "专业开放日"
+    ],
+    "teaser": "如果一只旋钮能带新生逛完一个专业，它每转一下该出现什么？",
+    "description": "作者参与 Portal to CreaTe 招生活动装置，负责探索怎样用实体交互展示创意技术专业的信息。报告用分层浏览情境解释旋钮动作，再单列测试章节。",
+    "evidence": "特文特大学毕业项目报告署名及日期见封面。第 5 章展示原型与交互情境，第 7 章区分用户评价和功能评价。装置涉及两项协作毕业项目。",
+    "url": "https://essay.utwente.nl/fileshare/file/107984/RendonFelix_BA_EEMCS.pdf#page=1",
+    "feature": null,
+    "source": "university",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "fulltext",
+    "guide": {
+      "look": "先翻 PDF 第 24 页附近的第 5 章，追着图 31 至 33 看旋钮怎样改变信息层级。再到第 7 章看功能测试和用户评价各自回答的问题。",
+      "boundary": "论文记录的是特定专业和联合装置的一部分。原型图可帮助理解交互，不能证明所有招生现场都适用。",
+      "insight": "开放日的访客常常只有一分钟。把“了解一个专业”拆成浏览、深入、返回三种动作，再决定是用一个实体旋钮，还是用屏幕上的一个按钮。"
+    }
+  },
+  {
+    "id": "agency",
+    "title": "旅行社遇上在线预订",
+    "original": "Business model dynamics in the tourism industry",
+    "field": "research",
+    "industry": "culture",
+    "school": "特文特大学",
+    "author": "Julia Henne",
+    "year": 2014,
+    "tags": [
+      "旅游管理",
+      "商业模式",
+      "案例研究"
+    ],
+    "teaser": "到了同一个目的地，线下旅行社和在线平台卖的是同一种服务吗？",
+    "description": "论文从旅游业的技术和消费者行为变化出发，用传统旅游经营者和在线旅行商两个案例，比较它们组织服务、应对变化的方式。",
+    "evidence": "论文首页注明作者与 2014 年 IBA 本科论文会议。第 3 节介绍文献梳理、案例选择与分析思路。",
+    "url": "https://essay.utwente.nl/fileshare/file/65327/Henne_BA_MB.pdf#page=1",
+    "feature": null,
+    "source": "university",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "fulltext",
+    "guide": {
+      "look": "从摘要里圈出“传统经营者”和“在线旅行商”，再到第 3 节找案例选择和资料来源。先弄明白两类企业是按什么维度比较的。",
+      "boundary": "论文发表于 2014 年，适合参考比较框架。今天的平台条款、收费与业务状态需要重新采集并注明日期。",
+      "insight": "把“旅游业怎么变了”缩到一笔预订。哪几项服务写进价格，临时变更由谁处理，学生只凭公开资料就能先做一轮比较。"
+    }
+  },
+  {
+    "id": "stylist",
+    "title": "有人替我挑衣服",
+    "original": "Elimination of the online shopping experience: An initial Examination",
+    "field": "research",
+    "industry": "retail",
+    "school": "特文特大学",
+    "author": "Sandra Katharina Bredthauer",
+    "year": 2015,
+    "tags": [
+      "服饰电商",
+      "购物决策",
+      "访谈"
+    ],
+    "teaser": "当商家替顾客挑好衣服，省下的是哪几步？",
+    "description": "论文关注不喜欢逛店的消费者如何看待代选衣物服务。作者讨论两家服装网店如何减少顾客自己挑选的环节，并结合访谈分析吸引力。",
+    "evidence": "首页列出作者和 2015 年 IBA 本科论文会议。摘要说明研究涉及十二名有网购经验的男性，方法与样本有限。",
+    "url": "https://essay.utwente.nl/fileshare/file/67391/Bredthauer_BA_MB.pdf#page=1",
+    "feature": null,
+    "source": "university",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "fulltext",
+    "guide": {
+      "look": "先在摘要里找哪一类顾客不喜欢逛店，再看作者怎样用两家服饰网店和访谈研究这种需求。读到结论时回头核对受访者构成。",
+      "boundary": "研究情境与样本都有边界。十二名男性的访谈不能直接代表本地学生、全部服装消费者或真实转化率。",
+      "insight": "替顾客挑选省去了翻找商品的时间，也可能让顾客失去控制。抓住省下的步骤和新增的顾虑，就有两个可比较的问题。"
+    }
+  },
+  {
+    "id": "adoption",
+    "title": "学生为什么愿意用 AI",
+    "original": "The relationship between AI adoption and the character traits openness and neuroticism in healthcare students during their studies",
+    "field": "research",
+    "industry": "campus",
+    "school": "特文特大学",
+    "author": "Baran Ali Cangir",
+    "year": 2024,
+    "tags": [
+      "技术采纳",
+      "学习工具",
+      "问卷"
+    ],
+    "teaser": "一个工具看起来有用，学生就会在下一次学习时使用吗？",
+    "description": "这篇心理学本科论文以健康相关专业学生为对象，通过问卷研究 AI 采纳意愿，讨论人格特征、直接使用经验及对工具有用性、易用性的感受。",
+    "evidence": "题名页标注 BSc Thesis PSY 和 2024 年。摘要说明 106 名学生的问卷样本。这里按技术采纳问题归入经管选题，原学科为心理学。",
+    "url": "https://essay.utwente.nl/fileshare/file/98584/Cangir_BA_BMS.pdf#page=1",
+    "feature": null,
+    "source": "university",
+    "checkedAt": "2026-12-15",
+    "status": "published",
+    "rights": "reference-only",
+    "record": "fulltext",
+    "guide": {
+      "look": "先读题名页和第 3 页的摘要，分开记录研究对象、以往使用经验和未来使用意愿。回到方法部分看问卷怎样界定这些变量。",
+      "boundary": "原学科是心理学，研究对象为特定专业学生。不要据此判断个人性格、工具效果或本校对 AI 的许可。",
+      "insight": "把“学生用不用 AI”拆开。知道工具、觉得有用、打算用、已经用过是不同的事。测量哪一件事，决定了你能下什么结论。"
+    }
   }
 ]

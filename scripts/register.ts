@@ -6,7 +6,7 @@ import {
   sectors,
   recordLabels,
   sourceLabels,
-  mainDirection,
+  directionsFor,
   type Catalog,
 } from "../web/lib/model"
 
@@ -26,7 +26,9 @@ export function register(raw: Catalog) {
       universities +
       " 件高校公开资料、" +
       (cat.works.length - universities) +
-      " 件作者自述。另列 " +
+      " 件作者自述。编辑另拟 " +
+      cat.directions.length +
+      " 个选题方向。另列 " +
       cat.industries.length +
       " 个行业观察入口。核对日期只说明查阅时间，不代表持续可访问或已获得转载授权。",
     "",
@@ -51,14 +53,16 @@ export function register(raw: Catalog) {
       .filter((w) => w.industry === sector.id)
       .sort((a, b) => a.field.localeCompare(b.field))
     for (const w of works) {
-      const d = mainDirection(cat, w)
+      const choices = directionsFor(cat, w)
       lines.push(
         "| " +
           esc(w.title) +
           " · " +
           fields[w.field] +
           "<br>" +
-          (d ? "可研究「" + esc(d.title) + "」" : "暂不推荐") +
+          (choices.length
+            ? choices.map((d, i) => String(i + 1) + ". " + esc(d.title)).join("<br>")
+            : "暂不推荐") +
           " | " +
           link(w.original, w.url) +
           " | " +
@@ -73,7 +77,14 @@ export function register(raw: Catalog) {
       )
     }
     lines.push("", "### " + sector.title + "的证据边界", "")
-    for (const w of works) lines.push("- **" + esc(w.title) + "** " + esc(w.evidence))
+    for (const w of works)
+      lines.push(
+        "- **" +
+          esc(w.title) +
+          "** " +
+          esc(w.evidence) +
+          (w.guide ? " 先看 · " + esc(w.guide.look) + " " + esc(w.guide.boundary) : ""),
+      )
     lines.push("", "**行业观察** " + link(sector.name, sector.url) + "。" + esc(sector.sourceNote))
   }
   lines.push(
