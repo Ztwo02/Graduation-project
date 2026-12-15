@@ -64,6 +64,9 @@ export function cleanLine(s: string) {
   return s.replace(/\s+/gu, " ").trim()
 }
 
+export function sameReport(a: Report | undefined, b: Report) {
+  return !!a && reportFields.every((k) => a[k] === b[k])
+}
 export function checkReport(pair: Pair, report: Report) {
   const labels = reportLabels(pair)
   for (const k of reportFields) {

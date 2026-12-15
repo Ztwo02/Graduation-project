@@ -159,3 +159,136 @@ test("两个标签分字段合并，另一页刚改过的记录不能用旧确�
   await button(b, "确认删除方案").click()
   await expect(page.getByText(/这份方案已被删除/)).toBeVisible()
 })
+
+test("对照的两次被固定，另一页新增不会换组，删除要重新核对关联的复盘草稿", async ({
+  page,
+  context,
+}) => {
+  await two(page)
+  await button(page, "对照两次").click()
+  await button(page, "整理一页复盘单").click()
+  await input(page, "请导师确认").fill("一二这组的提问")
+  await workbench(page)
+  const b = await context.newPage()
+  await b.goto(planURL)
+  await resume(b)
+  await button(b, "再记一次").click()
+  await input(b, "实际看到了什么").fill("这是新增的一次")
+  await workbench(b)
+  await expect(input(page, "请导师确认")).toHaveValue("一二这组的提问")
+  await b.getByLabel("切换试做记录").selectOption({ index: 1 })
+  await button(b, "删除这次记录").click()
+  await expect(b.getByRole("dialog")).toContainText("1 张复盘草稿")
+  await input(page, "请导师确认").fill("更新了一二这组的问题")
+  await expect(button(b, "确认清除记录")).toBeDisabled()
+  await button(b, "取消").click()
+  await button(b, "删除这次记录").click()
+  await button(b, "确认清除记录").click()
+  await expect(page.getByText(/选中的记录已在另一页删除/)).toBeVisible()
+  await expect(input(page, "请导师确认")).toHaveCount(0)
+  await button(page, "查看现有记录").click()
+  await button(page, "对照两次").click()
+  await expect(page.locator(".trial-table")).toContainText("这是新增的一次")
+  await button(page, "整理一页复盘单").click()
+  await expect(input(page, "请导师确认")).toHaveValue("")
+})
+
+test("采纳建议时留给学生改写，再做一次不代填观察", async ({ page }) => {
+  await begin(page)
+  await input(page, "用了什么材料或输入").fill("同一个预约表")
+  await input(page, "实际看到了什么").fill("同座交接可以约")
+  await button(page, "符合预期").click()
+  await button(page, "把建议写入「准备怎么改」").click()
+  await expect(input(page, "准备怎么改")).toBeFocused()
+  await expect(input(page, "准备怎么改")).toHaveValue(/09:59/)
+  await input(page, "准备怎么改").fill("结束前一分钟开始")
+  await button(page, "还不能判断").click()
+  await expect(input(page, "准备怎么改")).toHaveValue("结束前一分钟开始")
+  await button(page, "再记一次").click()
+  await input(page, "用了什么材料或输入").fill("同一座位")
+  await input(page, "实际看到了什么").fill("重叠一分钟仍能约")
+  await button(page, "与预期不同").click()
+  await button(page, "对照两次").click()
+  await button(page, "把建议写入第 2 次的下一步").click()
+  await button(page, "按计划再记一次").click()
+  await expect(page.locator(".trial-book")).toContainText("第 2 次留下的计划")
+  await expect(page.locator(".trial-keep")).toContainText("第 3 次")
+  await expect(input(page, "实际看到了什么")).toHaveValue("")
+})
+
+test("复盘单生成后若作品库变化，拦下下载并保留摘要", async ({ page }) => {
+  await two(page)
+  await button(page, "对照两次").click()
+  await button(page, "整理一页复盘单").click()
+  await input(page, "这次改变了什么").fill("只改时刻的记录精度")
+  for (const k of ["第 1 次观察", "第 2 次观察", "还不能说明什么", "下一步怎么做", "请导师确认"])
+    await button(page, "采用这句，" + k).click()
+  await button(page, "预览复盘单").click()
+  await page.locator(".review-preview").getByRole("checkbox").check()
+  let calls = 0,
+    downloads = 0
+  page.on("download", () => {
+    downloads++
+  })
+  await page.route("**/api/catalog", (route) =>
+    ++calls === 1 ? route.continue() : route.fulfill({ json: { version: "c".repeat(64) } }),
+  )
+  await button(page, "导出试做复盘单 PDF").click()
+  await expect(page.getByRole("heading", { name: "原方向有变化，请重新核对" })).toBeVisible()
+  await expect(page.locator(".review-preview")).toContainText("只改时刻的记录精度")
+  await expect(button(page, "导出试做复盘单 PDF")).toHaveCount(0)
+  await expect(button(page, "整理一页复盘单")).toHaveCount(0)
+  expect(downloads).toBe(0)
+  expect(calls).toBeGreaterThanOrEqual(2)
+})
+
+test("读取 v0.4.0 两个存储键，首条反馈可续写，原笔记不复制", async ({ page }) => {
+  await begin(page)
+  await input(page, "实际看到了什么").fill("旧版记录的原文")
+  await workbench(page)
+  await page.evaluate(async () => {
+    await new Promise<void>((resolve, reject) => {
+      const db = indexedDB.open("grad-compass")
+      db.onerror = () => reject(db.error)
+      db.onsuccess = () => {
+        const tx = db.result.transaction("student", "readwrite")
+        tx.objectStore("student").delete("notebooks-v1")
+        tx.onabort = () => reject(tx.error)
+        tx.oncomplete = () => {
+          db.result.close()
+          resolve()
+        }
+      }
+    })
+  })
+  await page.reload()
+  await resume(page)
+  await expect(input(page, "实际看到了什么")).toHaveValue("旧版记录的原文")
+  await input(page, "原先预期什么").fill("新版继续写预期")
+  await button(page, "再记一次").click()
+  const after = await workbench(page)
+  expect(after["projects-v1"]).toContain("旧版记录的原文")
+  expect(after["notebooks-v1"]).toContain("新版继续写预期")
+  expect(after["notebooks-v1"]).not.toContain("旧版记录的原文")
+})
+
+test("禁用本机数据库，在同一标签页重载仍能找到两次试做和摘要", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "indexedDB", {
+      get() {
+        throw Error("未授权")
+      },
+    }),
+  )
+  await two(page)
+  await button(page, "对照两次").click()
+  await button(page, "整理一页复盘单").click()
+  await input(page, "请导师确认").fill("标签页里的摘要")
+  await page.reload()
+  await resume(page)
+  await expect(page.locator(".trial-book")).toContainText("仅临时保存")
+  await expect(input(page, "实际看到了什么")).toHaveValue("相接时可以预约")
+  await button(page, "对照两次").click()
+  await button(page, "继续编辑复盘单").click()
+  await expect(input(page, "请导师确认")).toHaveValue("标签页里的摘要")
+})

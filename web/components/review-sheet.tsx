@@ -8,13 +8,14 @@ import { usePortal } from "./portal"
 import { originalLabel, type Direction } from "@/lib/model"
 import type { Project } from "@/lib/projects"
 import { outcomes, reportFor, type Trial, type TrialEdit, type Notebook } from "@/lib/notebook"
-import { guideFor, compareCheck } from "@/lib/review"
+import { guideFor, compareCheck, nextCheck } from "@/lib/review"
 import {
   compareTrials,
   fieldLimits,
   reportFields,
   reportLabels,
   checkReport,
+  sameReport,
   cleanLine,
   emptyReport,
   prepareDebrief,
@@ -45,6 +46,7 @@ export function TrialComparison({
   setPair,
   write,
   prepare,
+  continueTrial,
   book,
 }: {
   rows: Trial[]
@@ -55,6 +57,7 @@ export function TrialComparison({
   setPair: (a: Trial, b: Trial) => void
   write: (id: string) => void
   prepare: () => void
+  continueTrial?: (task?: string) => void
   book?: Notebook
 }) {
   const { pair, first, second } = comparison
@@ -132,6 +135,20 @@ export function TrialComparison({
           <strong>{hint.title}</strong>
           <p>{hint.task}</p>
           {second.next.trim() && <p>你写的下一步　{second.next}</p>}
+          {continueTrial &&
+            (!second.next && hint.task.length <= 180 ? (
+              <button className="text-link adopt-step" onClick={() => continueTrial(hint.task)}>
+                把建议写入第 {second.no} 次的下一步
+                <ArrowRight size={15} />
+              </button>
+            ) : (
+              second.next.trim() && (
+                <button className="text-link adopt-step" onClick={() => continueTrial()}>
+                  按计划再记一次
+                  <ArrowRight size={15} />
+                </button>
+              )
+            ))}
         </div>
       )}
       {!guide && draft && (
@@ -225,14 +242,18 @@ export function ReviewSheet({
     next: "下次只改变一项，准备留下什么证据？",
     ask: "请导师帮忙决定的一个具体问题。",
   }
+  const suggestion = compareCheck(d, project.decision.focus, first, second)
+  const advice = second.outcome && nextCheck(d, project.decision.focus, second.outcome)
   const choices: Partial<Record<ReportField, string>> = {
     before: first.result,
     after: second.result,
     limit: guide.limit,
-    next: second.next,
-    ask: guide.ask,
+    next: second.next.trim() || suggestion?.task,
+    ask: advice ? advice.ask : guide.ask,
   }
-  const previewing = preview && !reportFields.some((k) => preview[k] !== report[k])
+  const previewing = preview && sameReport(report, preview)
+  if (preview && !previewing) show(undefined)
+  const draftChanged = deleting && !sameReport(draft, deleting)
   function set(field: ReportField, value: string) {
     warn("")
     show(undefined)
@@ -328,7 +349,7 @@ export function ReviewSheet({
         {reportFields.map((k) => {
           const reference = choices[k]?.trim()
           const canUse = reference && reference.length <= fieldLimits[k] && !report[k].length
-          const useNote = k === "before" || k === "after" || k === "next"
+          const useNote = k === "before" || k === "after" || (k === "next" && !!second.next.trim())
           return (
             <div key={k} className="report-line">
               <label className="plan-field">
@@ -398,15 +419,21 @@ export function ReviewSheet({
           onClose={() => confirm(undefined)}
         >
           <p>
-            只清除第 {pair[0]} 次和第 {pair[1]}{" "}
+            只清除第 {pair[0]} 次和第 {pair[1]}
             次之间的复盘摘要。试做记录、导师反馈和其他草稿会保留。
           </p>
+          {draftChanged && (
+            <p role="alert" className="form-error">
+              草稿已在另一页更改，请取消后重新核对。
+            </p>
+          )}
           <div className="actions">
             <button className="btn secondary" onClick={() => confirm(undefined)}>
               取消
             </button>
             <button
               className="btn danger"
+              disabled={!!draftChanged}
               onClick={() => {
                 edit({ kind: "eraseReport", pair, before: deleting })
                 warn("")

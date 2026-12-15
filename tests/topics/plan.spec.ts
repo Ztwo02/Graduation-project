@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test"
 import { readFile } from "node:fs/promises"
 import { localCatalog } from "../../web/lib/catalog"
 import { published, resourceLabels } from "../../web/lib/model"
+import { guideFor } from "../../web/lib/review"
 import { rehearsalFor } from "../../web/lib/rehearsals"
 import { button, planURL, save } from "../helpers/planner"
 
@@ -19,7 +20,7 @@ for (const [i, { d, choice, index }] of cases.entries()) {
       hasTouch: width < 900,
       isMobile: width < 900,
     })
-    test("试做、核对和第二周复查 · " + width, async ({ page }) => {
+    test("试做、复查、对照和导师问题 · " + width, async ({ page }) => {
       const unexpected: string[] = []
       page.on("pageerror", (e) => unexpected.push(e.message))
       await page.route("**/api/coach", (route) => {
@@ -68,6 +69,24 @@ for (const [i, { d, choice, index }] of cases.entries()) {
       await done.check()
       await expect(today).toContainText(choice.followUp.task)
       await expect(today).toContainText(choice.followUp.proof)
+      const guide = guideFor(d, index === 0 ? 0 : 1)
+      if (!guide) throw Error("缺少复盘提示")
+      await button(page, "记录第 1 次试做").click()
+      await expect(page.locator(".trial-keep")).toContainText(guide.keep)
+      await button(page, "符合预期").click()
+      const hint = page.locator(".trial-tip")
+      await expect(hint).toContainText(guide.probe)
+      await expect(hint).toContainText(guide.limit)
+      await expect(hint).toContainText(guide.ask)
+      await button(page, "再记一次").click()
+      await button(page, "缺材料或许可").click()
+      await expect(hint).toContainText("标明模拟")
+      await button(page, "对照两次").click()
+      await expect(page.locator(".pair-tip")).toContainText(choice.proof)
+      await button(page, "整理一页复盘单").click()
+      await expect(page.getByRole("textbox", { name: "第 2 次观察" })).toHaveValue("")
+      await expect(page.locator(".report-fields")).toContainText(guide.limit)
+      await expect(page.locator(".report-fields")).toContainText(choice.title)
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       ).toBe(true)

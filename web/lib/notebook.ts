@@ -3,7 +3,7 @@ import {
   reportSchema,
   pairSchema,
   pairKey,
-  reportFields,
+  sameReport,
   emptyReport,
   type Pair,
 } from "./debrief"
@@ -32,13 +32,14 @@ const identity = { id: trialId, no: z.int().positive() }
 const trialSchema = entrySchema.extend({ ...identity, ...extrasSchema.shape })
 export type Trial = z.infer<typeof trialSchema>
 
+const draftList = z.array(z.strictObject({ pair: pairSchema, fields: reportSchema }))
 export const notebookSchema = z
   .strictObject({
     first: extrasSchema,
     more: z.array(trialSchema.extend({ id: key, no: z.int().min(2) })),
     highWater: z.int().positive(),
     recent: trialId,
-    reports: z.array(z.strictObject({ pair: pairSchema, fields: reportSchema })).default([]),
+    reports: draftList.default([]),
   })
   .refine(
     ({ more, highWater, recent, reports }) =>
@@ -73,6 +74,7 @@ const editSchema = z.discriminatedUnion("kind", [
   reportEdit,
   z.strictObject({ kind: z.literal("eraseReport"), pair: pairSchema, before: reportSchema }),
   z.strictObject({ kind: z.literal("append"), id: key }),
+  z.strictObject({ kind: z.literal("suggest"), id: trialId, task: z.string().min(1).max(180) }),
   z.strictObject({
     kind: z.literal("write"),
     id: trialId,
@@ -86,7 +88,7 @@ const editSchema = z.discriminatedUnion("kind", [
     assignment: extrasSchema.shape.assignment,
     on: z.boolean(),
   }),
-  z.strictObject({ kind: z.literal("remove"), before: trialSchema }),
+  z.strictObject({ kind: z.literal("remove"), before: trialSchema, drafts: draftList.optional() }),
 ])
 export const notebookChange = z.strictObject({ type: z.literal("trial"), key, edit: editSchema })
 export type TrialEdit = z.infer<typeof editSchema>
@@ -106,6 +108,31 @@ export function sameTrial(a: Trial, b: Trial) {
     trialFields.every((k) => a[k] === b[k])
   )
 }
+// A confirmation covers the exact trial AND any drafts it would erase.
+export function removalFor(book: Notebook | undefined, before: Trial) {
+  return {
+    kind: "remove" as const,
+    before,
+    drafts: book?.reports.filter((r) => r.pair.includes(before.no)) ?? [],
+  }
+}
+export function matchesRemoval(
+  book: Notebook | undefined,
+  current: Trial,
+  action: Extract<TrialEdit, { kind: "remove" }>,
+) {
+  if (!sameTrial(current, action.before)) return false
+  const proposals = action.drafts ?? []
+  const { drafts } = removalFor(book, current)
+  return (
+    drafts.length === proposals.length &&
+    drafts.every(
+      (draft, i) =>
+        pairKey(draft.pair) === pairKey(proposals[i].pair) &&
+        sameReport(draft.fields, proposals[i].fields),
+    )
+  )
+}
 export function editNotebook(project: Project, previous: Notebook | undefined, edit: TrialEdit) {
   const book = previous ?? fresh()
   if (edit.kind === "append") {
@@ -123,7 +150,7 @@ export function editNotebook(project: Project, previous: Notebook | undefined, e
     const draft = reportFor(book, pair)
     const reports = book.reports.filter((r) => pairKey(r.pair) !== pairKey(pair))
     if (edit.kind === "eraseReport") {
-      if (!draft || reportFields.some((k) => draft[k] !== edit.before[k])) return
+      if (!sameReport(draft, edit.before)) return
     } else {
       const fields = { ...(draft ?? emptyReport()), [edit.field]: edit.value }
       if (Object.values(fields).some(Boolean)) reports.push({ pair, fields })
@@ -134,7 +161,7 @@ export function editNotebook(project: Project, previous: Notebook | undefined, e
   const current = trialsFor(project, book).find((t) => t.id === id)
   if (!current) return
   if (edit.kind === "remove") {
-    if (!sameTrial(current, edit.before)) return
+    if (!matchesRemoval(book, current, edit)) return
     const reports = book.reports.filter((r) => !r.pair.includes(current.no))
     if (id !== "first") {
       const more = book.more.filter((t) => t.id !== id)
@@ -151,6 +178,10 @@ export function editNotebook(project: Project, previous: Notebook | undefined, e
     if (row[edit.field] === edit.value) return
     row[edit.field] = edit.value
     if (edit.field === "assignment") row.done = false
+  }
+  if (edit.kind === "suggest") {
+    if (row.next) return
+    row.next = edit.task
   }
   if (edit.kind === "judge") row.outcome = edit.value
   if (edit.kind === "check") {

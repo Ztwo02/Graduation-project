@@ -360,3 +360,10 @@
     font-size: 14px;
   }
 }
+
+.trial-book .adopt-step {
+  margin-top: 8px;
+  min-height: 44px;
+  color: var(--green);
+  text-align: left;
+}

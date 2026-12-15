@@ -16,7 +16,7 @@ import {
   type Pair,
 } from "../web/lib/debrief"
 import { debriefPdf } from "../web/lib/pdf"
-import { editNotebook, reportFor, trialsFor, type Notebook } from "../web/lib/notebook"
+import { editNotebook, reportFor, removalFor, trialsFor, type Notebook } from "../web/lib/notebook"
 
 const font = readFile("web/public/fonts/discussion.ttf")
 const valid = {
@@ -56,7 +56,16 @@ test("复盘草稿按对照组合保存。删记录同时清理相关草稿，�
     editNotebook(p, book, { kind: "eraseReport", pair, before: emptyReport() }),
     undefined,
   )
-  book = editNotebook(p, book, { kind: "remove", before: second })!.book
+  const snapshot = removalFor(book, second)
+  const later = editNotebook(p, book, {
+    kind: "report",
+    pair,
+    field: "next",
+    value: "刚修改过的草稿",
+  })!.book
+  assert.equal(editNotebook(p, later, snapshot), undefined)
+  assert.equal(editNotebook(p, book, { kind: "remove", before: second }), undefined)
+  book = editNotebook(p, book, snapshot)!.book
   assert.equal(reportFor(book, pair), undefined)
   assert.equal(reportFor(book, [1, 3])?.ask, "问题1-3")
   assert.equal(reportFor(book, [2, 3]), undefined)

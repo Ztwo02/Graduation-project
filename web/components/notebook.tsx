@@ -9,7 +9,8 @@ import { guideFor, nextCheck } from "@/lib/review"
 import {
   trialsFor,
   trialFields,
-  sameTrial,
+  removalFor,
+  matchesRemoval,
   pendingTasks,
   outcomes,
   outcomeSchema,
@@ -40,13 +41,15 @@ export function useTrialBook(project: Project) {
   const [view, move] = useState<View>("write")
   const row = rows.find((t) => t.id === selected) ?? rows.at(-1)!
   const partner = rows.find((t) => t.id === other && t !== row) ?? rows.findLast((t) => t !== row)
+  // Pin both ids while comparing. A second tab may add or erase a row.
+  const invalid = row.id !== selected || (view !== "write" && partner?.id !== other)
   function edit(edit: TrialEdit) {
     change({ type: "trial", key: project.key, edit })
   }
   function open(stage: View, id = row.id, focus = "book-heading") {
     move(stage)
     choose(id)
-    if (stage === "write") setOther(undefined)
+    setOther(stage === "write" ? undefined : partner?.id)
     jump(focus, focus === "trial-material" ? "center" : "start")
   }
   function start() {
@@ -72,6 +75,7 @@ export function useTrialBook(project: Project) {
     open,
     start,
     append,
+    invalid,
     view: partner ? view : "write",
   }
 }
@@ -137,7 +141,7 @@ function TrialInput({ state, field }: { state: Controller; field: TrialField }) 
         rows={2}
         value={row[field]}
         aria-label={names[field]}
-        id={field === "material" ? "trial-material" : undefined}
+        id={field === "material" ? "trial-material" : field === "next" ? "trial-next" : undefined}
         placeholder={hints[field]}
         onChange={(e) => edit({ kind: "write", id: row.id, field, value: e.target.value })}
       />
@@ -197,6 +201,19 @@ function TrialGuidance({
             <p>
               <strong>可以问导师</strong>　{hint.ask}
             </p>
+            {!row.next && hint.task.length <= 180 && (
+              <button
+                type="button"
+                className="text-link adopt-step"
+                onClick={() => {
+                  edit({ kind: "suggest", id: row.id, task: hint.task })
+                  jump("trial-next", "center")
+                }}
+              >
+                把建议写入「准备怎么改」
+                <ArrowRight size={15} />
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -255,15 +272,15 @@ function MentorTask({ state }: { state: Controller }) {
 
 function EraseTrial({ state }: { state: Controller }) {
   const { row, edit, book, open, rows } = state
-  const [snapshot, set] = useState<Trial>()
-  const changed = snapshot && !sameTrial(snapshot, row)
+  const [snapshot, set] = useState<ReturnType<typeof removalFor>>()
+  const changed = snapshot && !matchesRemoval(book, row, snapshot)
   const related = book?.reports.filter((r) => r.pair.includes(row.no)).length ?? 0
   if (row.id === "first" && !row.outcome && !trialFields.some((k) => row[k]) && !related)
     return null
   const title = row.id === "first" ? "清空首条记录" : "删除这次记录"
   return (
     <>
-      <button className="text-link erase" onClick={() => set(row)}>
+      <button className="text-link erase" onClick={() => set(removalFor(book, row))}>
         <Trash2 size={15} />
         {title}
       </button>
@@ -279,7 +296,7 @@ function EraseTrial({ state }: { state: Controller }) {
           </p>
           {changed && (
             <p role="alert" className="form-error">
-              记录已被另一页修改，请取消后重新核对。
+              记录或关联的复盘草稿已被另一页修改，请取消后重新核对。
             </p>
           )}
           <div className="actions">
@@ -290,7 +307,7 @@ function EraseTrial({ state }: { state: Controller }) {
               className="btn danger"
               disabled={!!changed}
               onClick={() => {
-                edit({ kind: "remove", before: snapshot })
+                edit(snapshot)
                 set(undefined)
                 open("write", row.id === "first" ? "first" : rows.findLast((t) => t !== row)!.id)
               }}
@@ -317,6 +334,20 @@ export function TrialBook({
 }) {
   const { row, rows, view, partner, book, open, append, select, setPair, edit } = state
   const { storage } = usePortal()
+  if (state.invalid)
+    return (
+      <section className="evidence trial-book" aria-labelledby="book-heading">
+        <h3 id="book-heading" tabIndex={-1}>
+          我的试做记录
+        </h3>
+        <p role="alert" className="plan-help">
+          选中的记录已在另一页删除，请重新选择要对照的两次试做。
+        </p>
+        <button className="btn secondary" onClick={() => open("write")}>
+          查看现有记录
+        </button>
+      </section>
+    )
   const comparison = partner && view !== "write" ? compareTrials(partner, row) : undefined
   const guide = direction && guideFor(direction, project.decision.focus)
   return (
@@ -357,7 +388,7 @@ export function TrialBook({
       {comparison ? (
         view === "report" && guide && direction ? (
           <ReviewSheet
-            key={pairKey(comparison.pair)}
+            key={pairKey(comparison.pair) + String(project.aided)}
             project={project}
             comparison={comparison}
             book={book}
@@ -375,6 +406,14 @@ export function TrialBook({
             setPair={setPair}
             write={(id) => open("write", id)}
             prepare={() => open("report")}
+            continueTrial={
+              direction && comparison.second === rows.at(-1)
+                ? (task) => {
+                    if (!task) append()
+                    else edit({ kind: "suggest", id: comparison.second.id, task })
+                  }
+                : undefined
+            }
             book={book}
           />
         )
