@@ -19,12 +19,17 @@ import {
   tabShelf,
   recoverPending,
 } from "@/lib/shelf-journal"
+import type { SearchFilters } from "@/lib/match"
 import type { BriefPlan } from "@/lib/brief-plan"
 import type { Catalog } from "@/lib/model"
 import { emptyShelf, readShelf, changeShelf, type ShelfChange, type Shelf } from "@/lib/shelf"
 
 type StorageState = "reading" | "local" | "session" | "temporary"
-type AssistantSeed = { focus?: string; industry?: string }
+type AssistantSeed = {
+  focus?: string
+  industry?: string
+  filters?: Pick<SearchFilters, "field" | "industry" | "level" | "plan">
+}
 interface PortalState {
   catalog: Catalog
   shelf: Shelf

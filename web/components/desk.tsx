@@ -309,7 +309,7 @@ function PlanPreview({
         )}
         <p>
           <strong>本次计划</strong>
-          {plan.schedule}
+          {plan.limits}
         </p>
         <ol>
           {milestones(item, plan.weeks).map(({ when, task }) => (

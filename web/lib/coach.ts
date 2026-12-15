@@ -170,7 +170,9 @@ export function summarize(c: Constraints): string {
     c.weeks && c.weeks + " 周",
     c.budget !== undefined ? c.budget + " 元" : null,
     c.teamSize && c.teamSize + " 人",
-    ...(c.excluded ?? []).map((r) => "无" + resourceLabels[r]),
+    ...(new Set(c.excluded).size === Object.keys(resourceLabels).length
+      ? ["无外部资源"]
+      : (c.excluded ?? []).map((r) => "无" + resourceLabels[r])),
   ]
   return parts.filter(Boolean).join(" · ") || "暂无硬性条件"
 }

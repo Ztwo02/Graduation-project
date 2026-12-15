@@ -61,7 +61,7 @@ export function CoachForm({
         onConfirm(parsed.data)
       }}
     >
-      <h3>{manual ? "手动选条件" : "这些条件对吗？"}</h3>
+      <h3 tabIndex={-1}>{manual ? "手动选条件" : "这些条件对吗？"}</h3>
       <p className="tip">
         {manual ? "这次只在本机筛选。" : "请核对剩余周数和预算，日期不会自动换算成周数。"}
         留空代表不限，预算填 0 表示不另花钱。

@@ -321,6 +321,11 @@
   color: var(--ink);
   background: var(--wash);
 }
+.active-filters .plan-handoff {
+  color: var(--green);
+  min-height: 34px;
+  font-weight: 620;
+}
 .active-filters .text-link {
   font-size: 13px;
 }

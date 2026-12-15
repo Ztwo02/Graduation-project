@@ -10,6 +10,7 @@
       .manual,
       .choice,
       .filter-open,
+      .quick-plan > span,
       .categories button,
       .search-trigger,
       .saved-link,
@@ -31,6 +32,12 @@
         .menu-trigger
       ):not(:disabled):active {
       transform: scale(0.97);
+    }
+    .quick-plan:active > span {
+      transform: scale(0.92);
+    }
+    .plan-heading svg {
+      transition: transform 150ms var(--ease-out-ui);
     }
     .frame {
       transition: opacity 260ms var(--ease-out-ui);

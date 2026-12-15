@@ -51,11 +51,22 @@ export default function CoachPanel() {
       ? (assistant.industry as Sector)
       : work?.industry
   const [conditions, set] = useState<Constraints>({ focus: work?.id, industry: sector })
-  const [draft, editDraft] = useState<Constraints>(conditions)
+  const filters = assistant?.filters
+  const [draft, editDraft] = useState<Constraints>(() =>
+    filters?.plan
+      ? {
+          ...soloConstraints(filters.plan === "month"),
+          field: filters.field,
+          industry: filters.industry,
+          level: filters.level,
+        }
+      : conditions,
+  )
   const [assisted, markAssisted] = useState(false)
-  const [step, move] = useState<Step>("start")
+  const [step, move] = useState<Step>(filters?.plan ? "edit" : "start")
   const [text, input] = useState("")
-  const [manual, hand] = useState(false)
+  const [manual, hand] = useState(!!filters?.plan)
+  const [fromGallery, markGallery] = useState(!!filters?.plan)
   const [confirmed, permit] = useState(false)
   const [consent, accept] = useState(false)
   const [source, record] = useState<Mode>({ via: "rules" })
@@ -79,6 +90,9 @@ export default function CoachPanel() {
   )
   useEffect(() => {
     scroll.current?.scrollTo({ top: 0 })
+    if (!pending && document.documentElement.dataset.input === "keyboard") {
+      scroll.current?.querySelector<HTMLElement>("h3[tabindex]")?.focus({ preventScroll: true })
+    }
   }, [step, pending])
   function begin() {
     controller.current?.abort()
@@ -105,6 +119,7 @@ export default function CoachPanel() {
       permit(false)
       accept(false)
     }
+    markGallery(false)
     editDraft(next)
     hand(byHand)
     warn("")
@@ -380,6 +395,11 @@ export default function CoachPanel() {
             )}
             {step === "edit" && (
               <>
+                {fromGallery && manual && !result && (
+                  <p className="tip generation">
+                    已带入作品展的资源条件与所选专业、行业。难度作为上限，关键词和来源只用于浏览。
+                  </p>
+                )}
                 {source.via === "ai" && (
                   <p className="tip generation">AI 已整理条件，提交前请检查。</p>
                 )}
@@ -392,6 +412,7 @@ export default function CoachPanel() {
                   cloud={cloud}
                   onConfirm={rank}
                   back={() => {
+                    markGallery(false)
                     move(result ? "result" : "start")
                     hand(false)
                     record({ via: "rules" })
@@ -407,24 +428,28 @@ export default function CoachPanel() {
                     修改条件
                   </button>
                 </div>
-                {focus && reasons.length > 0 && (
+                {focus && reasons.length > 0 && !!result?.items.length && (
                   <p className="tip generation">
                     《{focus.title}》对应方向{reasons.join("，")}，已排除。
                   </p>
                 )}
                 {result && (
                   <>
-                    <h3>
+                    <h3 tabIndex={-1}>
                       {!result.items.length
                         ? "暂时没有合适方向"
-                        : result.items.length + " 个方向值得对比"}
+                        : result.items.length === 1
+                          ? "找到 1 个匹配方向"
+                          : result.items.length + " 个方向可对比"}
                     </h3>
                     <p className="result-note">
-                      {result.via === "ai"
-                        ? "AI 辅助排序 · 请核对原作与估算条件"
-                        : candidates.length > 3
-                          ? "按本地条件显示最相关的三项"
-                          : "基于已确认条件筛选"}
+                      {!result.items.length
+                        ? "已保留所有确认条件"
+                        : result.via === "ai"
+                          ? "AI 辅助排序 · 请核对原作与估算条件"
+                          : candidates.length > 3
+                            ? "按本地条件显示最相关的三项"
+                            : "基于已确认条件筛选"}
                     </p>
                     {result.issue && (
                       <div className="tip generation">

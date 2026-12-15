@@ -211,7 +211,7 @@ function parseFilters(p: Params): SearchFilters {
   }
 }
 export function Explore() {
-  const { catalog } = usePortal()
+  const { catalog, ask } = usePortal()
   const params = useSearchParams()
   const [showFilters, toggle] = useState(false)
   const filter = parseFilters(params)
@@ -280,12 +280,18 @@ export function Explore() {
           </label>
           <button
             className="filter-open"
-            aria-label="筛选"
             aria-expanded={showFilters}
+            aria-haspopup="dialog"
             onClick={() => toggle(true)}
           >
             <SlidersHorizontal size={17} />
-            筛选{count > 0 && <b>{count}</b>}
+            筛选
+            {count > 0 && (
+              <>
+                <b>{count}</b>
+                <span className="sr-only"> 项条件已启用</span>
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -307,6 +313,17 @@ export function Explore() {
               可单人完成，无需招募受访者、到场、专用设备或企业数据。
               {filter.plan === "month" && "四周仅指最小验证。"}
             </span>
+          )}
+          {filter.plan && !!works.length && (
+            <button
+              className="text-link plan-handoff"
+              onClick={() => {
+                const { field, industry, level, plan } = filter
+                ask({ filters: { field, industry, level, plan } })
+              }}
+            >
+              带入选题助手 <ArrowUpRight size={15} />
+            </button>
           )}
           {!!works.length && (
             <button className="text-link" onClick={() => apply({})}>

@@ -19,6 +19,7 @@ import { draftFor, type Draft } from "./shelf"
 export interface BriefPlan {
   id: string
   weeks: number
+  limits: string
   schedule: string
   ask: string
 }
@@ -50,10 +51,12 @@ export function planFor(catalog: Catalog, item: Direction, constraints: Constrai
   ]
     .filter(Boolean)
     .join(" · ")
+  const limits = summary + "。" + resources
   return {
     id: d.id,
     weeks,
-    schedule: summary + "。" + resources + "首周" + d.firstWeek,
+    limits,
+    schedule: limits + "首周" + d.firstWeek,
     ask: weeks + " 周内完成" + d.deliverable + "，能满足本阶段要求吗？" + prompts[group],
   }
 }
