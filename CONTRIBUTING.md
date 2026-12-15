@@ -34,6 +34,7 @@ npm test
 npm run eval
 npm run eval:pilot
 npm run eval:mentor
+npm run eval:review
 npm run register -- --check
 npm run build
 ```
