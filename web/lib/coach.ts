@@ -23,10 +23,6 @@ const toNumber = (s: string) => {
   }
   return group + current
 }
-const picked = (s: string, pattern: RegExp) => {
-  const digits = pattern.exec(s)?.[1]
-  return digits ? toNumber(digits) : undefined
-}
 const exclusion: Record<Resource, RegExp> = {
   people:
     /(?:没|无|不|拒绝|避免|排除|缺少|无法|不方便|难以)[^，。；,!]{0,7}(?:问卷|受访|访谈|招募|被试|采访|用户调研|找人|样本|志愿者|参与者)/,
@@ -65,6 +61,42 @@ function obsolete(s: string, start: number) {
       before,
     ) || /(?:原来|原本|之前|过去|最初)[^,。;!]{0,8}$/.test(before)
   )
+}
+function teamCount(text: string) {
+  const s = text.replace(/\s+/g, "")
+  // A count of respondents is not an offer of help. Inspect the context
+  // on both sides, then keep looking for an actual team in the same input.
+  const counts = /([0-9一二两三四五六七八九十]+)个?(?:人(?!民币)|[位名](?:同学|队员|伙伴))/g
+  for (const m of s.matchAll(counts)) {
+    const n = toNumber(m[1])
+    if (n < 1 || n > 50 || obsolete(s, m.index)) continue
+    const before =
+      s
+        .slice(0, m.index)
+        .split(/[,;。!?\n]/)
+        .at(-1) ?? ""
+    const after = s.slice(m.index + m[0].length).split(/[,;。!?\n]/)[0]
+    if (/^(?:一组|组队|团队|小组|合作|分工|共同完成|一起做|做毕设)/.test(after)) {
+      return /我和$/.test(before) && /[位名]/.test(m[0]) ? Math.min(50, n + 1) : n
+    }
+    if (
+      /(?:问卷|调研|调查|受访|采访|访谈|招募|样本|被试|志愿者|测试|试用|邀请|参与者|找|访问|实验)/.test(
+        before,
+      ) ||
+      /^(?:的)?(?:可|能|愿意|接受|参加|参与|受访|访谈|试用|样本|做问卷|反馈|数据|回答|测试|填写|被试|买|预约|座位)/.test(
+        after,
+      )
+    )
+      continue
+    if (
+      !before ||
+      /(?:小组|团队|我们|组员|组内|组队)(?:共有|一共|总共|有|共|人数为?)?$/.test(before) ||
+      /(?:只剩|还剩|有|是|只有|现在|改成|我|同学|室友)$/.test(before) ||
+      /^(?:做|完成|负责|一起|独立|共同)/.test(after)
+    )
+      return n
+  }
+  return /独立|单人|个人完成|自己做/.test(s) ? 1 : undefined
 }
 function limits(text: string): Pick<Constraints, "weeks" | "budget"> {
   const s = text.replace(/\s+/g, "")
@@ -136,9 +168,8 @@ export function extractLocal(text: string): Constraints {
   )
     p.industry = "campus"
   Object.assign(p, limits(s))
-  const team = picked(s, /([0-9一二两三四五六七八九十]+)\s*(?:个)?\s*(?:人(?!民币)|位同学|名同学)/)
-  if (team && team <= 50) p.teamSize = team
-  else if (/独立|单人|个人完成|自己做/.test(s)) p.teamSize = 1
+  const team = teamCount(s)
+  if (team) p.teamSize = team
   if (/入门|新手|简单|小白|零基础|基础薄弱|不会编程/.test(s)) p.level = 1
   else if (/进阶|中等/.test(s)) p.level = 2
   else if (/挑战|高难度/.test(s)) p.level = 3
@@ -152,7 +183,7 @@ export function mergeInput(previous: Constraints, text: string, ai: Constraints 
   // Numerical limits require explicit evidence in the text or manual confirmation.
   // A model cannot reinterpret a calendar date or a negated amount as a hard limit.
   for (const key of ["field", "industry", "weeks", "budget", "teamSize", "level"] as const) {
-    const guess = key === "weeks" || key === "budget" ? undefined : ai[key]
+    const guess = key === "weeks" || key === "budget" || key === "teamSize" ? undefined : ai[key]
     const candidate = parsed[key] ?? previous[key] ?? guess
     if (candidate !== undefined) Object.assign(next, { [key]: candidate })
   }

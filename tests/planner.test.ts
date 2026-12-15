@@ -174,3 +174,31 @@ test("直接说出想研究的具体问题时，保留题意。没有同题作�
     }
   }
 })
+
+test("资源只有在明确能使用时才预选，不把方法、假设或借到的场地算成设备", () => {
+  const available = (message: string) => {
+    const { excluded } = fromMessage(message).conditions
+    return ["people", "venue", "device", "company"].filter((r) => !excluded?.some((e) => e === r))
+  }
+  assert.deepEqual(available("能借到学校的教室"), ["venue"])
+  assert.deepEqual(available("我们有 20 人愿意接受访谈"), ["people"])
+  assert.deepEqual(available("团队三人，能借到投影仪，可以访谈8人"), ["people", "device"])
+  assert.deepEqual(available("没设备，能实地走访，可以用企业数据"), ["venue", "company"])
+  for (const text of [
+    "不一定能做问卷",
+    "可以做问卷设计",
+    "我想做访谈，有样本代码",
+    "可以做访谈提纲",
+    "想知道能借到开发板吗？",
+    "不确定是否有企业数据",
+    "希望可以访谈同学",
+    "有问卷设计能力，没有受访者",
+    "我可以做问卷设计，没法招募",
+    "如果能去现场就好了",
+    "能借到同学的书",
+  ]) {
+    assert.deepEqual(available(text), [], text)
+  }
+  assert.deepEqual(skillHits("会计专业关注问卷，参加过社会调查"), [])
+  assert.deepEqual(skillHits("我是会计专业，学过 Excel，也会做问卷"), ["table", "survey"])
+})

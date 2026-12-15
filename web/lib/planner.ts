@@ -123,7 +123,7 @@ export function skillHits(text: string) {
   const clean = positive(text).split(/[,。;!\n]|但是?|不过|而且/)
   const abilities = clean.flatMap((phrase) => {
     const marker =
-      /(?:会(?!不会)|擅长|熟悉|掌握|学过|做过|用过|能独立|技能(?:是|有)?|能用|学了|熟练)/.exec(
+      /(?:(?<!社|协|机|班|开|展)会(?!不会|计|议|员|场|展)|擅长|熟悉|掌握|学过|做过|用过|能独立|技能(?:是|有)?|能用|学了|熟练)/.exec(
         phrase,
       )
     if (!marker) return []
@@ -158,12 +158,25 @@ export function fromMessage(message: string, pin?: string) {
   const c = extractLocal(message)
   const access: Record<Resource, RegExp> = {
     people:
-      /可(?:以)?(?:做)?(?:问卷|招募|访谈)|能(?:做)?(?:访谈|问卷|招募)|有受访者|有样本|能找到同学|有同学愿意/,
-    venue: /能去现场|可以到场|有场地|可(?:以)?实地|能实地|能到场/,
+      /(?:可以?|能)(?:做)?(?:访谈|问卷|招募)(?!设计|大纲|提纲|方案|练习|模拟)|有受访者|能找到同学|(?:同学|人)愿意(?:参加|参与|测试|接受|受访|访谈|填写|试用|做问卷)/,
+    venue:
+      /能去现场|可以到场|有场地|可(?:以)?实地|能实地|能到场|能借到(?:学校的)?(?:教室|场馆|场地|实验室)/,
     company: /有企业数据|可(?:以)?用企业数据/,
-    device: /有(?:专用)?设备|有硬件|能借到|有开发板/,
+    device:
+      /有(?:专用)?设备|有硬件|有开发板|能借到(?:专用)?(?:设备|硬件|头显|相机|开发板|显卡|投影仪)/,
   }
+  // Plans, hypotheses and questions do not establish resource access.
   const yes = positive(message)
+    .replace(/[ \t]/g, "")
+    .replace(/[^,。!;?\n]*\?/g, " ")
+    .split(/[,。!;\n]|但是?|不过/)
+    .filter(
+      (part) =>
+        !/不确定|不知道|未必|不一定|可能|也许|如果|假设|希望|打算|计划|想要|能否|是否|能不能|吗/.test(
+          part,
+        ),
+    )
+    .join(",")
   const excluded = resources.filter((r) => c.excluded?.includes(r) || !access[r].test(yes))
   return toProfile({ ...c, excluded, interest: message.trim().slice(0, 180) }, pin)
 }

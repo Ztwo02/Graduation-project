@@ -263,3 +263,29 @@ test("日历日期不放宽工期，零头、被否定的条件和先后修正�
   assert.equal(extractLocal("还剩四到六周").weeks, 4)
   assert.equal(extractLocal("两周到四周，预算 50 到 100 元").budget, 50)
 })
+
+test("受访者、样本与队友分开计数，模型不能单凭访谈规模改写团队人数", () => {
+  for (const text of [
+    "想招募 20 人做问卷",
+    "有 2 位同学参加访谈",
+    "我能采访三名同学",
+    "二十人可参加测试",
+    "我们有 20 人愿意接受访谈",
+    "我有 8 位同学愿意参加测试",
+    "样本量是三十人",
+    "可访谈的有 5 人",
+    "需要 15 人的反馈",
+    "上次访谈了4人",
+  ]) {
+    assert.equal(extractLocal(text).teamSize, undefined, text)
+    assert.equal(mergeInput({}, text, { teamSize: 20 }).teamSize, undefined, text)
+  }
+  assert.equal(extractLocal("能访谈20人，我一个人做").teamSize, 1)
+  assert.equal(extractLocal("招募12名同学参与测试，我和室友两人一组").teamSize, 2)
+  assert.equal(extractLocal("团队3人，想采访10位同学").teamSize, 3)
+  assert.equal(extractLocal("我和两位同学一起做，能访问12人").teamSize, 3)
+  assert.equal(extractLocal("2人小组能访谈二十人").teamSize, 2)
+  assert.equal(extractLocal("单人调研，5人接受访谈").teamSize, 1)
+  assert.equal(extractLocal("原来三人，现在两个人做").teamSize, 2)
+  assert.equal(mergeInput({ teamSize: 2 }, "有12人愿意试用", { teamSize: 12 }).teamSize, 2)
+})
