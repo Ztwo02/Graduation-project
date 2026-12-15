@@ -69,6 +69,10 @@ test("按可查材料筛选，查阅完整论文、仓库和公示时说明不�
   await page.locator('[data-work="portal"] .tile-link').click()
   const archive = page.locator("#source")
   await expect(archive).toContainText("图 31 至 33")
+  await expect(archive.getByRole("link", { name: /看交互原型/ })).toHaveAttribute(
+    "href",
+    /\.pdf#page=24$/,
+  )
   await expect(archive.getByRole("link", { name: /前往论文全文/ })).toHaveAttribute(
     "href",
     /essay\.utwente\.nl.*pdf/,
@@ -80,6 +84,10 @@ test("按可查材料筛选，查阅完整论文、仓库和公示时说明不�
   await expect(page.locator("[data-work]")).toHaveCount(11)
   await page.locator('[data-work="travelee"] .tile-link').click()
   await expect(archive).toContainText("Live View AR")
+  await expect(archive.getByRole("link", { name: /看导览样例/ })).toHaveAttribute(
+    "href",
+    "https://github.com/ycrao573/ar-tour-guide-fyp/tree/master/samples",
+  )
   await expect(archive).toContainText("未取得校方认证")
   await page.goto("/works/exhibits")
   await expect(archive).toContainText("题名公示")

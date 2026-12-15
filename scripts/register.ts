@@ -6,6 +6,7 @@ import {
   sectors,
   recordLabels,
   sourceLabels,
+  sourceEntry,
   directionsFor,
   type Catalog,
 } from "../web/lib/model"
@@ -54,6 +55,7 @@ export function register(raw: Catalog) {
       .sort((a, b) => a.field.localeCompare(b.field))
     for (const w of works) {
       const choices = directionsFor(cat, w)
+      const entry = sourceEntry(w)
       lines.push(
         "| " +
           esc(w.title) +
@@ -65,6 +67,7 @@ export function register(raw: Catalog) {
             : "暂不推荐") +
           " | " +
           link(w.original, w.url) +
+          (entry ? "<br>" + link(entry.label, entry.href) : "") +
           " | " +
           esc([w.author, w.school, w.year].filter(Boolean).join(" · ")) +
           " | " +

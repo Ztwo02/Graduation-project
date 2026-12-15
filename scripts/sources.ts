@@ -1,8 +1,14 @@
 import { localCatalog } from "../web/lib/catalog"
+import { sourceEntry } from "../web/lib/model"
 import { checkLink } from "./link-check"
 async function inspect() {
   let review = 0
-  for (const item of [...localCatalog.works, ...localCatalog.industries]) {
+  const shortcuts = localCatalog.works.flatMap((w) => {
+    const entry = sourceEntry(w)
+    return entry && w.record === "repository" ? [{ id: w.id + "-entry", url: entry.href }] : []
+  })
+  // PDF fragments refer to the same HTTP resource. Check page numbers manually.
+  for (const item of [...localCatalog.works, ...localCatalog.industries, ...shortcuts]) {
     const check = await checkLink(item.url)
     console.log([item.id, check.state, check.detail, item.url].join("\t"))
     if (check.state !== "reachable") review++

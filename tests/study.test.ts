@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { localCatalog } from "../web/lib/catalog"
-import { published, parseCatalog, directionsFor, type Catalog } from "../web/lib/model"
+import { published, parseCatalog, directionsFor, sourceEntry, type Catalog } from "../web/lib/model"
 import { explore, filterWorks, candidateDirections, soloConstraints } from "../web/lib/match"
 
 test("36 件作品都有原文阅读位置和依据边界，两个方向各自提供一个可复查的小样", () => {
@@ -100,4 +100,38 @@ test("旧记录能缺省阅读指引，损坏的样例和重复路线不能发�
   const dupe = structuredClone(localCatalog)
   dupe.directions.push(dupe.directions[0])
   assert.throws(() => parseCatalog(dupe))
+})
+
+test("论文定位只改原文件页码，仓库入口限定在原作者项目，题名公示不冒充原型", () => {
+  let total = 0
+  for (const w of localCatalog.works) {
+    const entry = sourceEntry(w)
+    if (w.record === "fulltext" || w.record === "repository") {
+      assert.ok(entry?.label && entry.href, w.id)
+      const link = new URL(entry.href)
+      const root = new URL(w.url)
+      assert.equal(root.origin, link.origin)
+      if (w.record === "fulltext") {
+        assert.equal(root.pathname, link.pathname)
+        assert.match(link.hash, /^#page=\d+$/)
+      } else {
+        assert.ok(link.pathname.startsWith(root.pathname + "/"))
+        assert.ok(link.pathname.includes("/tree/") || link.pathname.includes("/blob/"))
+      }
+      total++
+    } else assert.equal(entry, undefined)
+  }
+  assert.equal(total, 21)
+  for (const [id, entry] of [
+    ["portal", { page: 0 }],
+    ["exhibits", { page: 3 }],
+    ["mall", { page: 7 }],
+    ["mall", { location: "tree/main/../..", label: "任意文件" }],
+    ["mall", { location: "https://example.com", label: "外链" }],
+    ["portal", { location: "tree/main/docs", label: "文件" }],
+  ] as const) {
+    const invalid = structuredClone(localCatalog)
+    Object.assign(invalid.works.find((w) => w.id === id)!.guide!, { entry })
+    assert.throws(() => parseCatalog(invalid), id)
+  }
 })

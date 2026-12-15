@@ -9,6 +9,7 @@ import { Gallery, Cover, External, AskButton, BookmarkButton, Empty } from "./co
 import {
   fields,
   sourceLabels,
+  sourceEntry,
   recordLabels,
   originalLabel,
   sectors,
@@ -29,6 +30,7 @@ export function WorkDetail({ id }: { id: string }) {
         <Link href="/">返回作品展</Link>
       </Empty>
     )
+  const entry = sourceEntry(work)
   const choices = directionsFor(catalog, work)
   const related = catalog.works
     .filter((w) => w.id !== id && w.industry === work.industry && w.field === work.field)
@@ -51,7 +53,9 @@ export function WorkDetail({ id }: { id: string }) {
             <Cover work={work} kind="full" eager />
           </div>
           <figcaption>
-            AI 策展配图，仅作主题示意。<External href={work.url}>{originalLabel(work)}</External>
+            <span>AI 策展配图，仅作主题示意。</span>
+            <External href={work.url}>{originalLabel(work)}</External>
+            {entry && <External href={entry.href}>{entry.label}</External>}
           </figcaption>
         </figure>
         <div className="work-meta">
@@ -116,7 +120,10 @@ export function WorkDetail({ id }: { id: string }) {
               毕业设计身份来自项目作者的公开说明，未取得校方认证。{!work.school ? "校名暂缺。" : ""}
             </p>
           )}
-          <External href={work.url}>前往{recordLabels[work.record]}</External>
+          <div className="reference-links">
+            <External href={work.url}>前往{recordLabels[work.record]}</External>
+            {entry && <External href={entry.href}>{entry.label}</External>}
+          </div>
         </div>
       </section>
       {related.length > 0 && (

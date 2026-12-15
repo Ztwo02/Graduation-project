@@ -1,3 +1,15 @@
+.work-intro figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.work-intro figcaption .line-link {
+  min-height: 32px;
+}
+.source-info .reference-links {
+  gap: 0 20px;
+}
 .work-meta {
   padding-block: 0 22px;
 }

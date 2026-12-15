@@ -32,6 +32,15 @@ export type Resource = keyof typeof resourceLabels
 const id = z.string().regex(/^[a-z0-9-]{2,60}$/)
 const line = z.string().trim().min(1)
 const url = z.url({ protocol: /^https$/ })
+// A reading shortcut must point inside the original document or repository.
+// Authors of catalogue entries cannot use it to supply an unrelated URL.
+const readingEntry = z.union([
+  z.strictObject({ page: z.int().min(1).max(2000), label: line.max(24) }),
+  z.strictObject({
+    location: line.regex(/^(?:tree|blob)\/[\w-]+\/[\p{L}\p{N}_-]+(?:\.[a-z0-9]+)?$/u),
+    label: line.max(24),
+  }),
+])
 const work = z.strictObject({
   id,
   title: line,
@@ -50,7 +59,9 @@ const work = z.strictObject({
   source: z.enum(["university", "author"]),
   record: z.enum(["showcase", "catalogue", "abstract", "fulltext", "repository", "report"]),
   // Older snapshots omit these optional fields. Never fabricate a source guide.
-  guide: z.strictObject({ look: line, boundary: line, insight: line }).optional(),
+  guide: z
+    .strictObject({ look: line, boundary: line, insight: line, entry: readingEntry.optional() })
+    .optional(),
   checkedAt: z.iso.date(),
   status: z.enum(["published", "paused", "draft"]),
   rights: z.enum(["reference-only", "licensed"]),
@@ -131,6 +142,18 @@ export function parseCatalog(raw: unknown): Catalog {
   const workIds = new Set(data.works.map((w) => w.id))
   if (data.works.some((w) => (w.source === "author") !== (w.record === "repository")))
     throw Error("来源类型与材料不符")
+  for (const work of data.works) {
+    const entry = work.guide?.entry
+    if (!entry) continue
+    const url = new URL(work.url)
+    const valid =
+      "page" in entry
+        ? work.record === "fulltext" && url.pathname.toLowerCase().endsWith(".pdf")
+        : work.record === "repository" &&
+          url.hostname === "github.com" &&
+          /^\/[\w.-]+\/[\w.-]+$/.test(url.pathname)
+    if (!valid) throw Error("阅读入口与原作不符 " + work.id)
+  }
   const industries = new Set(data.industries.map((i) => i.id))
   for (const d of data.directions) {
     if (d.workIds.some((k) => !workIds.has(k))) throw Error("无效的原作引用 " + d.id)
@@ -191,3 +214,15 @@ export const originalLabel = (w: Work) =>
 
 export const pathHref = (direction: Direction, jump = true) =>
   "/works/" + direction.workIds[0] + "?direction=" + direction.id + (jump ? "#direction" : "")
+
+export function sourceEntry(work: Work) {
+  const entry = work.guide?.entry
+  if (!entry) return
+  const url = new URL(work.url)
+  if ("page" in entry) {
+    url.hash = "page=" + entry.page
+    return { label: entry.label + " · 第 " + entry.page + " 页", href: url.href }
+  }
+  url.pathname += "/" + entry.location
+  return { label: entry.label, href: url.href }
+}
