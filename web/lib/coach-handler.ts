@@ -2,8 +2,9 @@ import { z } from "zod"
 import { constraintsSchema, published, type Catalog } from "./model"
 import { sensitive, refusal } from "./coach"
 import { advise, parseProfile, type ModelOptions } from "./provider"
-import { turnSchema } from "./mentoring"
-import { consult } from "./mentor-agent"
+import { reviewTurnSchema, turnSchema } from "./mentoring"
+import { guideFor } from "./review"
+import { reviewTrial, consult } from "./mentor-agent"
 import type { Feed } from "./selection"
 
 const consent = {
@@ -13,6 +14,12 @@ const consent = {
 }
 const requestSchema = z.discriminatedUnion("mode", [
   z.strictObject({ ...consent, mode: z.literal("mentor"), turn: turnSchema }),
+  z.strictObject({
+    ...consent,
+    service: z.enum(["openai", "qwen"]),
+    mode: z.literal("review"),
+    turn: reviewTurnSchema,
+  }),
   z.strictObject({ ...consent, mode: z.literal("parse"), text: z.string().trim().min(1).max(180) }),
   z.strictObject({ ...consent, mode: z.literal("rank"), constraints: constraintsSchema }),
 ])
@@ -56,6 +63,12 @@ export function makeCoachHandler(load: () => Promise<Catalog>, options: ModelOpt
     // Old clients only offered Qwen consent. A provider change requires fresh consent.
     if (value.service !== (options.service ?? "qwen")) return reject(403)
     const requestOptions = { ...options, signal: request.signal }
+    if (value.mode === "review") {
+      const { turn } = value
+      const d = published(await load()).directions.find((d) => d.id === turn.id)
+      if (!d || !guideFor(d, turn.focus)) return reject(409)
+      return Response.json(await reviewTrial(d, turn, requestOptions), { headers })
+    }
     if (value.mode === "mentor") {
       const { turn } = value
       const text = turn.profile.conditions.interest ?? ""

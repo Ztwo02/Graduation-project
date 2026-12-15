@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { outcomeSchema } from "./notebook"
 import { type Catalog, skillLabels } from "./model"
 import { plain, profileSchema, rankPaths, type Picked } from "./planner"
 import { issues, type Issue } from "./selection"
@@ -58,6 +59,11 @@ export function validateCounsel(data: unknown, pool: Picked[], turn: Turn) {
   const { conditions: c } = turn.profile
   const chosen = pool.find((p) => p.item.id === value.id)
   if (!chosen) throw new SyntaxError("选择了范围外的题目")
+  validateResources(value, c)
+  return value
+}
+
+function validateResources(value: Counsel, c: Turn["profile"]["conditions"]) {
   const all = [value.reason, value.action, value.question].join(" ")
   const extra = {
     people: /访谈|受访|招募|招人|发放问卷|找同学|请同学|找人试|让同学|找.{0,6}参与者/,
@@ -70,6 +76,40 @@ export function validateCounsel(data: unknown, pool: Picked[], turn: Turn) {
     (c.budget === 0 && /购买|付费|租用|打印店/.test(value.action))
   )
     throw new SyntaxError("建议超出资源范围")
-  return value
 }
 export const summarizeSkills = (turn: Turn) => turn.profile.skills.map((k) => skillLabels[k])
+
+// A review is a fresh, stateless consultation. No trial fields, project ID,
+// personal subject, original conversation or permission from the planner.
+export const reviewQuestion = plain(72).refine(
+  (s) =>
+    !/(?:sk-[\w-]{8,}|api[_ -]?key|密钥|令牌|\bwww\.|微信|QQ号|住址|[\w-]+\.(?:com|cn|net|org)\b)/iu.test(
+      s.normalize("NFKC"),
+    ),
+)
+export const reviewTurnSchema = z.strictObject({
+  id,
+  focus,
+  outcome: outcomeSchema,
+  question: reviewQuestion,
+})
+export type ReviewTurn = z.infer<typeof reviewTurnSchema>
+
+export function validateReview(raw: unknown, turn: ReviewTurn) {
+  const value = counselSchema.parse(raw)
+  if (value.id !== turn.id || value.focus !== turn.focus) throw new SyntaxError("选题或问题不一致")
+  validateResources(value, {
+    weeks: 1,
+    budget: 0,
+    teamSize: 1,
+    excluded: ["people", "venue", "device", "company"],
+  })
+  const text = [value.reason, value.action, value.question].join(" ").normalize("NFKC")
+  if (
+    /(?:你已|可见你|证明了|验证了|成功率|说明了?你|根据你的记录|据你(?:提供|上传)的|你的(?:试做|观察|实验|数据|结果|笔记)(?:说明|显示|证实|表明|可见)|可以得出|证据充分|导师同意|结论是|联系老师索取|现场采集|收集个人|联系受访者|招募|去问同学|[0-9]+%|网址|密钥|令牌|api[_ -]?key)/iu.test(
+      text,
+    )
+  )
+    throw new SyntaxError("不能把建议当作结论或要求私密资料")
+  return value
+}
