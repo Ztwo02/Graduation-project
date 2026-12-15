@@ -442,7 +442,7 @@ export function planLesson(
     schedule: shortLimits + "。首周" + today,
     risk: d.risk + d.fallback,
     ask: d.route?.mentor ?? "这一范围适合本专业的开题要求吗？",
-    aiUse: aid ? "使用" + creditFor(aid) + "辅助梳理选题与行动建议，具体方案由本人选择。" : "",
+    aiUse: aid ? "使用" + creditFor(aid) + "辅助梳理选题或复盘思路，具体方案由本人选择。" : "",
   }
   return {
     draft,

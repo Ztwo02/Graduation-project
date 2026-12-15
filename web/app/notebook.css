@@ -305,3 +305,58 @@
     font-size: 15px;
   }
 }
+
+.review-trigger,
+.review-coach {
+  margin-top: 15px;
+}
+.review-trigger {
+  min-height: 44px;
+}
+.review-coach {
+  scroll-margin-top: 16px;
+}
+.review-coach .plan-consent {
+  background: white;
+  border: 1px solid var(--edge);
+  padding: 16px 20px;
+}
+.review-coach .plan-field {
+  margin-top: 4px;
+}
+.review-payload {
+  font-size: 15px;
+  margin-block: 14px;
+}
+.review-payload > div {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  gap: 8px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.review-payload dt {
+  color: var(--muted);
+}
+.review-coach .plan-consent label {
+  align-items: start;
+  padding: 7px 0;
+}
+.review-coach input {
+  margin-top: 5px;
+}
+.review-coach .actions {
+  margin-top: 12px;
+}
+@media (max-width: 500px) {
+  .review-coach .plan-consent {
+    padding: 13px 15px;
+  }
+  .review-payload > div {
+    display: block;
+  }
+  .review-payload dt {
+    margin-bottom: 3px;
+    font-size: 14px;
+  }
+}

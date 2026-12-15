@@ -368,7 +368,7 @@ export function Practice({
         </dl>
         <p className="plan-help">
           {project.aided
-            ? creditFor(project.aided) + " 曾辅助选题，须自行核对并按学校要求披露。"
+            ? creditFor(project.aided) + " 曾辅助选题或复盘，须自行核对并按学校要求披露。"
             : "本方案由选定内容整理。"}
           导出包含选定的对象、回答和周计划，不包含试做笔记。
         </p>

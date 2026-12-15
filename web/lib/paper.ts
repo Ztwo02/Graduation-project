@@ -28,10 +28,10 @@ export async function paper(ttf: Uint8Array, identity: Identity) {
   doc.setCreator("GradCompass")
   doc.setProducer("GradCompass · pdf-lib")
   const ai = identity.assisted
-    ? creditFor(identity.assisted) + " 曾辅助选题，内容需本人核对。"
+    ? creditFor(identity.assisted) + " 曾辅助选题或复盘，内容需本人核对。"
     : "请按实际情况披露 AI 使用。"
   doc.setSubject((identity.sample ? "演示样本。" : "") + "选题讨论材料。" + ai)
-  doc.setKeywords(["毕业设计", "讨论材料", identity.assisted ? "AI 辅助筛选" : "个人整理"])
+  doc.setKeywords(["毕业设计", "讨论材料", identity.assisted ? "AI 辅助" : "个人整理"])
   doc.setLanguage("zh-CN")
   const supported = new Set(font.getCharacterSet())
   const advances = new Map<string, number>()

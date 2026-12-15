@@ -89,6 +89,7 @@ const changeSchema = z.discriminatedUnion("type", [
     type: z.literal("assisted"),
     id,
     service: z.enum(["openai", "qwen"]).optional(),
+    project: z.string().uuid().optional(),
   }),
   notebookChange,
   z.strictObject({ type: z.literal("project"), value: projectSchema }),
@@ -135,7 +136,7 @@ export function draftFor(d: Direction, aiAssisted: Assistance = false): Draft {
     risk: d.risk + d.fallback,
     ask: "",
     aiUse: aiAssisted
-      ? "使用" + creditFor(aiAssisted) + "辅助筛选选题方向，已由本人确认筛选条件。"
+      ? "使用" + creditFor(aiAssisted) + "辅助梳理选题或复盘思路，具体用途由本人补充。"
       : "",
   }
 }
@@ -149,7 +150,17 @@ export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
       return emptyShelf()
     case "assisted": {
       const field = c.service === "openai" ? "openaiAssisted" : "aiAssisted"
-      return s[field].includes(c.id) ? s : { ...s, [field]: [...s[field], c.id] }
+      let next = s
+      if (c.project) {
+        const target = s.projects.find((p) => p.key === c.project && p.direction === c.id)
+        if (!target) return s
+        const source = c.service === "openai" ? "OpenAI" : "千问"
+        const credit = combined(target.aided, source)
+        const aided = credit === true ? "千问" : credit
+        if (aided !== target.aided)
+          next = { ...s, projects: s.projects.map((p) => (p === target ? { ...p, aided } : p)) }
+      }
+      return s[field].includes(c.id) ? next : { ...next, [field]: [...s[field], c.id] }
     }
     case "trial": {
       const current = s.projects.find((p) => p.key === c.key)

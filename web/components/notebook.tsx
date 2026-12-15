@@ -19,6 +19,7 @@ import {
 } from "@/lib/notebook"
 import { compareTrials, pairKey } from "@/lib/debrief"
 import type { Direction } from "@/lib/model"
+import { ReviewCoach } from "./review-coach"
 import { ReviewSheet, TrialComparison } from "./review-sheet"
 
 function jump(id: string, block: ScrollLogicalPosition = "start") {
@@ -199,6 +200,15 @@ function TrialGuidance({
           </div>
         )}
       </div>
+      {row.outcome && (
+        <ReviewCoach
+          key={row.id + row.outcome}
+          focus={focus}
+          projectKey={project.key}
+          direction={direction}
+          outcome={row.outcome}
+        />
+      )}
     </>
   )
 }
