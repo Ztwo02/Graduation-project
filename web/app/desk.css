@@ -1,0 +1,100 @@
+.desk{max-width:1320px}
+.desk-title,.desk-head,.desk-title>div,.desk-nav,.desk-nav a,.unavailable,.note>span,.input-field>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.desk-title>div,.desk-head p,.save-meta,.save-status,.editor aside p{font-size:14px;color:var(--muted);line-height:1.75}
+.desk-title>div{gap:23px}
+.erase{color:#686b64;text-decoration:none;font-size:13px;font-weight:500}
+.erase:hover,.invalid{color:#a52b21}
+.danger{background:#a52b21;color:#fff}
+.confirm-panel{max-width:min(440px,92vw);margin:auto}
+.confirm-panel .actions{justify-content:flex-end}
+.confirm-panel p{color:var(--muted);line-height:1.8}
+.desk-nav{margin:24px 0 38px;border-bottom:1px solid var(--line);justify-content:flex-start;gap:clamp(26px,3vw,48px)}
+.desk-nav a{padding:16px 0;color:var(--muted);gap:7px;font-size:16px;font-weight:520;position:relative}
+.desk-nav a[aria-current]{color:var(--ink);font-weight:650}
+.desk-nav a[aria-current]::after{position:absolute;content:"";background:var(--ink);height:3px;inset:auto 0 -1px;border-radius:4px}
+.desk-nav span{background:var(--wash);padding:2px 7px;font-size:12px;font-weight:610;border-radius:24px;color:var(--ink);font-variant-numeric:tabular-nums}
+.desk-nav a[aria-current] span{background:var(--lime)}
+.desk-head{margin-bottom:29px;gap:20px}
+.desk-head p{margin-top:8px}
+.desk-head h2{font-size:clamp(23px,2vw,28px)}
+.saved-list article{display:grid;grid-template-columns:minmax(185px,22%) minmax(285px,.9fr) minmax(250px,1fr);align-items:center;gap:clamp(20px,2.4vw,44px);padding-block:27px;border-top:1px solid var(--line)}
+.save-visual{aspect-ratio:1.45;position:relative;border-radius:var(--round);overflow:hidden}
+.save-visual a{display:block;height:100%}
+.save-summary h3{font-size:21px}
+.save-summary p{margin-top:8px}
+.save-summary p:not(.save-meta){font-size:15px}
+.save-summary .actions{margin-top:18px;gap:9px}
+.save-summary .btn{min-height:38px;font-size:14px;padding:0 14px;gap:6px}
+.note>span,.input-field>div{margin-bottom:8px;font-size:15px;font-weight:570}
+.note small,.input-field span{font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+.note small,.input-field span:not(.invalid){color:var(--muted)}
+.note textarea,.input-field textarea,.input-field input,.select-direction select,.archived textarea{border:1px solid var(--edge);background:var(--paper);border-radius:10px;padding:11px 13px;line-height:1.8;width:100%;font-size:16px;vertical-align:top}
+.note textarea{background:var(--wash);border-color:transparent;min-height:125px;resize:vertical}
+textarea:focus-visible,input:not([type="search"]):focus-visible,select:focus-visible{outline:2px solid #516c0c;outline-offset:2px}
+.archived{margin-top:24px;color:var(--muted)}
+.archived summary{font-size:14px;cursor:pointer}
+.archived article,.archived textarea{margin-block:18px}
+.archived h3,.archived p{margin-block:12px;overflow-wrap:anywhere}
+.unavailable{padding-block:30px;color:var(--muted);border-bottom:1px solid var(--line)}
+.comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 clamp(22px,2.5vw,45px)}
+.comparison article{display:grid;grid-row:span 11;grid-template-rows:subgrid}
+.comparison dl{display:contents}
+.compare-hero{position:relative;aspect-ratio:1.85;border-radius:var(--round);overflow:hidden}
+.compare-hero button{position:absolute;top:11px;right:11px;width:33px;height:33px;background:var(--paper)}
+.comparison h3{padding:20px 0 4px;font-size:clamp(18px,1.45vw,25px)}
+.comparison .text-link{color:var(--muted);margin-bottom:15px;justify-self:start}
+.comparison dl>div{padding-block:16px;line-height:1.8;border-top:1px solid var(--line)}
+.comparison dt{font-size:14px;color:var(--muted);margin-bottom:4px}
+.comparison dd{font-size:16px}
+.comparison .btn{justify-self:start;margin-top:10px}
+.select-direction{display:flex;align-items:center;position:relative;max-width:100%}
+.select-direction select{appearance:none;padding:9px 40px 9px 13px;min-height:44px;font-size:14px;cursor:pointer}
+.select-direction svg{position:absolute;right:12px;pointer-events:none}
+.editor{display:grid;grid-template-columns:1.95fr 1fr;gap:clamp(36px,6vw,94px);align-items:start}
+.editor-fields{display:grid;gap:23px}
+.input-field label{font-size:16px}
+.input-field [aria-invalid=true]{border-color:#a52b21}
+.input-field textarea{resize:vertical;min-height:66px}
+.editor aside{background:var(--wash);padding:clamp(22px,2vw,33px);border-radius:var(--round);position:sticky;top:calc(var(--top) + 24px)}
+.editor aside h3{font-size:22px}
+.editor aside p{margin-top:12px}
+.editor aside h4{margin:25px 0 5px;font-size:15px}
+.sources>div{margin-top:5px}
+.sources small{display:block;font-size:13px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.sources .line-link{line-height:1.8;overflow-wrap:anywhere}
+.editor aside .save-status{margin:22px 0 8px;border-top:1px solid var(--edge);padding-top:17px;font-size:13px}
+.editor aside .erase{display:flex;margin-top:10px}
+@media(max-width:940px){
+ .saved-list article{grid-template-columns:1fr 1.55fr}
+ .note{grid-column:1/-1}
+ .note textarea{min-height:80px;height:98px}
+ .save-visual{aspect-ratio:4/3}
+ .comparison dd{font-size:15px}
+ .editor{grid-template-columns:1.5fr 1fr;gap:22px}
+}
+@media(max-width:750px){
+ .comparison,.editor{grid-template-columns:1fr;gap:38px}
+ .comparison article{display:block}
+ .comparison dl>div{padding-block:12px}
+ .comparison .btn{width:100%}
+ .editor aside{position:static}
+ .desk-title>div{gap:15px}
+}
+@media(max-width:600px){
+ .desk-nav{gap:clamp(15px,5.2vw,30px);margin:14px 0 25px}
+ .desk-nav a{font-size:14px;gap:4px}
+ .desk-title>div{font-size:13px}
+ .desk-head{margin-bottom:20px;gap:13px}
+ .saved-list article{grid-template-columns:35% 1fr;padding-block:20px;gap:15px}
+ .save-summary{display:contents}
+ .save-summary h3,.save-summary p{grid-column:2;align-self:end;margin:0;line-height:1.4}
+ .save-summary h3{font-size:17px}
+ .save-summary p{font-size:13px;align-self:center}
+ .save-summary p:not(.save-meta){font-size:14px;align-self:start}
+ .save-visual{grid-row:span 3;min-height:115px;aspect-ratio:auto;height:100%}
+ .save-summary .actions{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;margin:2px 0 0}
+ .save-summary .btn{padding:0 7px}
+ .note>span{font-size:14px}
+ .select-direction,.select-direction select{width:100%}
+ .desk .input-field label{font-size:15px}
+}

@@ -1,0 +1,5 @@
+@import "tailwindcss" source("../");
+@import "./base.css";
+@import "./exhibit.css";
+@import "./reading.css";
+@import "./desk.css";

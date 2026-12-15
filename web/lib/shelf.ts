@@ -1,0 +1,61 @@
+import {z} from 'zod'
+import {period, price, type Direction} from './model'
+
+export const formFields = [
+ {key:"title",label:"暂定题目",limit:38,rows:1},
+ {key:"question",label:"想解决的问题",limit:90,rows:2},
+ {key:"difference",label:"我的不同之处",limit:100,rows:2,placeholder:"换一个对象、场景或方法，我能做出哪一点不同？"},
+ {key:"scope",label:"最小范围",limit:100,rows:2},
+ {key:"deliverable",label:"预期成果",limit:70,rows:2},
+ {key:"method",label:"方法与验证",limit:140,rows:3},
+ {key:"schedule",label:"时间与资源",limit:96,rows:2},
+ {key:"risk",label:"风险与备选方案",limit:100,rows:2},
+ {key:"ask",label:"想请导师确认",limit:86,rows:2,placeholder:"例如，能否只测试一类用户？学校对样本有何要求？"},
+ {key:"aiUse",label:"AI 使用说明",limit:78,rows:2,placeholder:"按实际使用情况填写。没用过可写“未使用”。"},
+] as const
+const paragraph=z.string().max(5000)
+const draftSchema=z.strictObject({title:paragraph,question:paragraph,difference:paragraph,
+ scope:paragraph,deliverable:paragraph,method:paragraph,schedule:paragraph,risk:paragraph,ask:paragraph,aiUse:paragraph})
+const id=z.string().regex(/^[a-z0-9-]{2,60}$/)
+const schema=z.strictObject({
+ saved:z.array(id),compared:z.array(id).max(3),notes:z.record(id,paragraph),drafts:z.record(id,draftSchema),
+})
+export type Draft=z.infer<typeof draftSchema>
+export type Shelf=z.infer<typeof schema>
+export const emptyShelf=():Shelf=>({saved:[],compared:[],notes:{},drafts:{}})
+export const readShelf=(value:unknown)=>value===undefined?emptyShelf():schema.parse(value)
+export type ShelfChange=
+ |{type:'save'|'compare',id:string,on:boolean}
+ |{type:'note',id:string,value:string}
+ |{type:'draft',id:string,value:Draft}
+ |{type:'discard',id:string}
+ |{type:'reset'}
+export const noteLimit=180
+export function draftFor(d:Direction):Draft{
+ return {title:d.title,question:d.question,difference:"",scope:d.scope,deliverable:d.deliverable,
+ method:d.method+d.measure,schedule:[period(d),price(d),d.firstWeek].join("。"),risk:d.risk+d.fallback,ask:"",aiUse:""}
+}
+export function changeShelf(s:Shelf,c:ShelfChange):Shelf {
+ switch(c.type){
+  case "reset":return emptyShelf()
+  case "save":
+  case "compare":{
+   const key=c.type==='save'?'saved':'compared'
+   const items=s[key]
+   if(c.on && (items.includes(c.id) || (key==='compared' && items.length>=3)))return s
+   return {...s,[key]:c.on?[...items,c.id]:items.filter(k=>k!==c.id)}
+  }
+  case "note":{
+   const notes={...s.notes}
+   if(c.value.length)notes[c.id]=c.value
+   else delete notes[c.id]
+   return {...s,notes}
+  }
+  case "draft":return {...s,drafts:{...s.drafts,[c.id]:c.value}}
+  case "discard":{
+   const drafts={...s.drafts}
+   delete drafts[c.id]
+   return {...s,drafts}
+  }
+ }
+}

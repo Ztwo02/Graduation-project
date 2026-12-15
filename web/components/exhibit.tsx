@@ -1,0 +1,133 @@
+"use client"
+import {useMemo, useState} from 'react'
+import {useSearchParams} from "next/navigation"
+import Link from "next/link"
+import {ArrowUpRight,ChevronLeft,ChevronRight,ChevronDown,SlidersHorizontal, X, Check} from "lucide-react"
+import {fields,sectors,levels,sourceLabels,facts, type Work,type Field,type Sector} from "@/lib/model"
+import {filterWorks,type SearchFilters} from "@/lib/match"
+import {usePortal} from "./portal"
+import {Gallery,Cover,BookmarkButton,Empty,Dialog} from "./common"
+
+const two=(n:number)=>String(n).padStart(2,'0')
+export function Spotlight(){
+ const {catalog}=usePortal()
+ const featured=useMemo(()=>catalog.works.filter(w=>w.feature!==null).sort((a,b)=>a.feature!-b.feature!),[catalog])
+ const [pos,setPos]=useState(0)
+ const work=featured[pos]??featured[0]
+ if(!work)return null
+ const count=featured.length
+ return <section className="hero" aria-label="精选作品" aria-roledescription="手动轮播">
+  <div className="stage" aria-hidden="true">
+   {featured.map((w,i)=><div key={w.id} className={'frame'+(i===pos?' selected':'')}><Cover work={w} kind="hero" eager={i===0}/></div>)}
+  </div>
+  <div className="wrap stage-inner">
+    <div className="stage-copy" aria-live="polite" aria-atomic="true">
+     <h1 className={['xiangbo','herbal','travel'].includes(work.id)?'brush':''}>{work.title}</h1>
+     <p className="stage-meta">{facts(work)}</p>
+     <p className="stage-intro">{work.teaser}</p>
+     <div className="stage-links">
+      <Link className="btn lime" href={'/works/'+work.id}>查看作品<ArrowUpRight size={19}/></Link>
+      <BookmarkButton work={work} className="circle glass"/>
+     </div>
+    </div>
+    <div className="hero-tools">
+      {count>1&&<div className="progress" aria-label="切换精选作品">
+        <span>{two(pos+1)}</span>
+        <div>{featured.map((w,i)=><button key={w.id} aria-label={'第 '+(i+1)+' 件，'+w.title} title={w.title} onClick={()=>setPos(i)} aria-pressed={pos===i}/>)}</div>
+        <span>{two(count)}</span>
+      </div>}
+      <div className="hero-next">
+       <small>AI 策展配图</small>
+       {count>1&&<><button className="glass circle" aria-label="上一件" onClick={()=>setPos((pos+count-1)%count)}><ChevronLeft/></button>
+       <button className="glass circle" aria-label="下一件" onClick={()=>setPos((pos+1)%count)}><ChevronRight/></button></>}
+      </div>
+    </div>
+  </div>
+ </section>
+}
+function Filters({current,finish,close}:{current:SearchFilters;finish:(updated:SearchFilters)=>void;close:()=>void}){
+ const {catalog}=usePortal()
+ const [f,set]=useState(current)
+ const groups=[
+  {label:'行业',key:'industry',list:Object.entries(sectors)},
+  {label:'作品来源',key:'source',list:Object.entries(sourceLabels)},
+  {label:'衍生选题难度',key:'level',list:levels.slice(1).map((s,i)=>[String(i+1),s])}
+ ] as const
+ const count=filterWorks(catalog,f).length
+ return <Dialog title="筛选作品" onClose={close}>
+  <div className="panel-body">
+   {groups.map(g=><fieldset key={g.key} className="group">
+     <legend>{g.label}</legend>
+     <div className="options">
+     {[['','不限'],...g.list].map(([value,label])=>{
+       const check=String(f[g.key]??'')===value
+       return <button key={value} type="button" className="choice" aria-pressed={check} onClick={()=>set({...f,[g.key]:value?(g.key==="level"?Number(value):value):undefined})}>{label}{check&&<Check size={14}/>}</button>
+     })}
+     </div>
+   </fieldset>)}
+   <p className="tip">难度根据衍生方向的技能和验证要求估算。作品详情中可以查看具体范围。</p>
+  </div>
+  <div className="panel-actions"><button className="btn secondary" onClick={()=>set({field:current.field,q:current.q,order:current.order})}>重置</button><button className="btn primary" onClick={()=>finish(f)}>查看 {count} 件作品</button></div>
+ </Dialog>
+}
+type Params={get:(key:string)=>string|null}
+function parseFilters(p:Params):SearchFilters {
+ const known=<V extends string,>(k:string,dict:Record<V,unknown>)=>{
+  const value=p.get(k)
+  return value&&Object.hasOwn(dict,value)?value as V:undefined
+ }
+ const level=Number(p.get("level"))
+ const order=p.get("order")
+ return {
+  q:p.get("q")?.trim().slice(0,80),field:known<Field>("field",fields),industry:known<Sector>("industry",sectors),
+  source:known<Work['source']>('source',sourceLabels),level:[1,2,3].includes(level)?level:undefined,
+  order:order==='year'||order==='short'?order:undefined
+ }
+}
+export function Explore(){
+ const {catalog}=usePortal()
+ const params=useSearchParams()
+ const [showFilters,toggle]=useState(false)
+ const filter=parseFilters(params)
+ const works=filterWorks(catalog,filter)
+ function apply(update:SearchFilters){
+  const p=new URLSearchParams()
+  for(const [key,val] of Object.entries(update))if(val&&val!=='curated')p.set(key,String(val))
+  window.history.pushState(null,'',"/"+(p.size?'?'+p:'')+'#exhibits')
+  toggle(false)
+ }
+ const count=[filter.industry,filter.level,filter.source].filter(Boolean).length
+ const active=[
+   {key:'q',val:filter.q?'“'+filter.q+'”':undefined},
+   {key:'industry',val:filter.industry&&sectors[filter.industry]},
+   {key:'level',val:filter.level&&levels[filter.level]},
+   {key:'source',val:filter.source&&sourceLabels[filter.source]},
+ ].filter(t=>t.val)
+ return <section className="wrap exploration" id="exhibits" aria-label="探索作品">
+  <div className="filter-bar">
+    <h2>探索作品</h2>
+    <div className="categories" aria-label="选择专业">
+      <button aria-pressed={!filter.field} onClick={()=>apply({...filter,field:undefined})}>全部</button>
+      {Object.entries(fields).map(([id,title])=><button key={id} aria-pressed={id===filter.field} onClick={()=>apply({...filter,field:id as Field})}>{title}</button>)}
+    </div>
+    <div className="filter-actions">
+      <label className="sort-control">
+       <select aria-label="排序方式" value={filter.order??'curated'} onChange={e=>apply({...filter,order:e.target.value as SearchFilters['order']})}>
+        <option value="curated">精选排序</option>
+        <option value="year">年份最新</option>
+        <option value="short">周期最短</option>
+       </select><ChevronDown size={16}/>
+      </label>
+      <button className="filter-open" aria-label="筛选" aria-expanded={showFilters} onClick={()=>toggle(true)}><SlidersHorizontal size={17}/>筛选{count>0&&<b>{count}</b>}</button>
+    </div>
+  </div>
+  {!!active.length&&<div className="active-filters">
+   {active.map(t=><button key={t.key} onClick={()=>apply({...filter,[t.key]:undefined})}>{t.val}<X size={14}/></button>)}
+   <span>共 {works.length} 件</span>
+   {!!works.length&&<button className="text-link" onClick={()=>apply({})}>清空筛选</button>}
+  </div>}
+  <div role="status" className="sr-only">找到 {works.length} 件作品</div>
+  {works.length?<Gallery works={works}/>:<Empty title="没有找到匹配的作品"><p>可以减少一个条件，或者换个关键词再试。</p><button className="btn primary" onClick={()=>apply({})}>清空筛选</button></Empty>}
+  {showFilters&&<Filters current={filter} close={()=>toggle(false)} finish={apply}/>}
+ </section>
+}
