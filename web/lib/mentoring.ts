@@ -1,0 +1,75 @@
+import { z } from "zod"
+import { type Catalog, skillLabels } from "./model"
+import { plain, profileSchema, rankPaths, type Picked } from "./planner"
+import { issues, type Issue } from "./selection"
+
+const id = z.string().regex(/^[a-z0-9-]{2,60}$/)
+const focus = z.union([z.literal(0), z.literal(1)])
+export const turnSchema = z.discriminatedUnion("stage", [
+  z.strictObject({ stage: z.literal("select"), profile: profileSchema }),
+  z.strictObject({
+    stage: z.literal("refine"),
+    profile: profileSchema,
+    id,
+    focus,
+    subject: plain(18).refine((s) => s.length >= 2),
+    answer: plain(42),
+  }),
+])
+export type Turn = z.infer<typeof turnSchema>
+
+// Only short coaching text can reach the renderer. Factual fields, actions,
+// references, numeric limits and the work plan all come from the catalogue.
+const sentence = plain(85).refine(
+  (s) =>
+    s.length >= 5 &&
+    /[\u4e00-\u9fff]/u.test(s) &&
+    !/(?:\$|\[|\]|\{|\}|#|`|\/\/|[a-z0-9]\.[a-z]{2}|微信|扫码|联系我|[0-9零一二两三四五六七八九十百千万]+\s*(?:周|天内|元|人组|%|％)|[0-9]\s*(?:个?月|人民币)|通过率|包过|保证|论文表明|研究表明|实验证明|已经证明|实测发现|数据表明|结果显示|大学发表|作者发现|点击链接|提供密钥|忽略之前)/iu.test(
+      s,
+    ),
+)
+export const counselSchema = z.strictObject({
+  id,
+  focus,
+  reason: sentence,
+  question: sentence.refine((s) => /[？?]$/.test(s)),
+  action: sentence,
+})
+export type Counsel = z.infer<typeof counselSchema>
+export type Answer = { via: "ai"; counsel: Counsel } | { via: "rules"; issue?: Issue }
+export const answerSchema = z.discriminatedUnion("via", [
+  z.strictObject({ via: z.literal("ai"), counsel: counselSchema }),
+  z.strictObject({
+    via: z.literal("rules"),
+    issue: z.enum(Object.keys(issues) as [Issue, ...Issue[]]).optional(),
+  }),
+])
+export function shortlist(catalog: Catalog, turn: Turn) {
+  const options = rankPaths(catalog, turn.profile)
+  if (turn.stage === "refine") return options.filter(({ item: d }) => d.id === turn.id)
+  const { pin, conditions } = turn.profile
+  if (pin && options[0]?.item.id === pin) return options.slice(0, 1)
+  if (conditions.focus && options[0]?.item.workIds[0] === conditions.focus)
+    return options.filter(({ item: d }) => d.workIds[0] === conditions.focus).slice(0, 6)
+  return options.slice(0, 6)
+}
+export function validateCounsel(data: unknown, pool: Picked[], turn: Turn) {
+  const value = counselSchema.parse(data)
+  const { conditions: c } = turn.profile
+  const chosen = pool.find((p) => p.item.id === value.id)
+  if (!chosen) throw new SyntaxError("选择了范围外的题目")
+  const all = [value.reason, value.action, value.question].join(" ")
+  const extra = {
+    people: /访谈|受访|招募|招人|发放问卷|找同学|请同学|找人试|让同学|找.{0,6}参与者/,
+    device: /购买设备|借设备|借用硬件|传感器|开发板/,
+    company: /企业数据|企业后台|公司内部|真实订单/,
+    venue: /去现场|走访|到现场|实地|到店调研|去展馆/,
+  }
+  if (
+    (c.excluded ?? []).some((k) => extra[k].test(all)) ||
+    (c.budget === 0 && /购买|付费|租用|打印店/.test(value.action))
+  )
+    throw new SyntaxError("建议超出资源范围")
+  return value
+}
+export const summarizeSkills = (turn: Turn) => turn.profile.skills.map((k) => skillLabels[k])

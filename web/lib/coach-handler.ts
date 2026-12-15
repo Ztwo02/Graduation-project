@@ -2,6 +2,8 @@ import { z } from "zod"
 import { constraintsSchema, published, type Catalog } from "./model"
 import { sensitive, refusal } from "./coach"
 import { advise, parseProfile, type ModelOptions } from "./provider"
+import { turnSchema } from "./mentoring"
+import { consult } from "./mentor-agent"
 import type { Feed } from "./selection"
 
 const consent = {
@@ -10,6 +12,7 @@ const consent = {
   consent: z.literal(true),
 }
 const requestSchema = z.discriminatedUnion("mode", [
+  z.strictObject({ ...consent, mode: z.literal("mentor"), turn: turnSchema }),
   z.strictObject({ ...consent, mode: z.literal("parse"), text: z.string().trim().min(1).max(180) }),
   z.strictObject({ ...consent, mode: z.literal("rank"), constraints: constraintsSchema }),
 ])
@@ -53,6 +56,17 @@ export function makeCoachHandler(load: () => Promise<Catalog>, options: ModelOpt
     // Old clients only offered Qwen consent. A provider change requires fresh consent.
     if (value.service !== (options.service ?? "qwen")) return reject(403)
     const requestOptions = { ...options, signal: request.signal }
+    if (value.mode === "mentor") {
+      const { turn } = value
+      const text = turn.profile.conditions.interest ?? ""
+      if (sensitive(text) || refusal(text)) return reject(422)
+      const data = published(await load())
+      const { pin, conditions } = turn.profile
+      if (pin && !data.directions.some((d) => d.id === pin)) return reject(409)
+      if (conditions.focus && !data.works.some((w) => w.id === conditions.focus)) return reject(409)
+      const reply = await consult(data, turn, requestOptions)
+      return Response.json(reply, { headers })
+    }
     const raw = value.mode === "parse" ? value.text : (value.constraints.interest ?? "")
     if (sensitive(raw) || refusal(raw)) return reject(422)
     if (value.mode === "parse")
