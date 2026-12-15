@@ -361,6 +361,7 @@ export function ReviewSheet({
                 </span>
                 <textarea
                   rows={2}
+                  id={"debrief-" + k}
                   aria-label={labels[k]}
                   maxLength={fieldLimits[k]}
                   placeholder={tips[k]}
@@ -377,7 +378,10 @@ export function ReviewSheet({
                     <button
                       className="text-link"
                       aria-label={"采用这句，" + labels[k]}
-                      onClick={() => set(k, reference)}
+                      onClick={() => {
+                        set(k, reference)
+                        document.getElementById("debrief-" + k)?.focus()
+                      }}
                     >
                       采用这句
                     </button>

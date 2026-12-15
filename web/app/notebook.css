@@ -27,11 +27,11 @@
 }
 .trial-book select {
   min-height: 44px;
-  border: 1px solid #a6aaa1;
+  border: 1px solid var(--quiet);
   border-radius: 9px;
   font-size: 16px;
   color: var(--ink);
-  background: white;
+  background: var(--paper);
   padding: 6px 26px 6px 12px;
   min-width: 0;
   max-width: 100%;
@@ -58,7 +58,7 @@
   min-width: 0;
 }
 .trial-outcome .choice {
-  min-height: 43px;
+  min-height: 44px;
 }
 .trial-tip,
 .pair-tip {
@@ -84,7 +84,7 @@
   border-top: 1px solid var(--line);
 }
 .pending-tasks {
-  border-color: #c1d57b;
+  border-color: color-mix(in srgb, var(--green) 32%, var(--hint));
 }
 .pending-tasks button {
   display: flex;
@@ -241,7 +241,7 @@
   .pair-controls .text-link,
   .trial-book .text-link,
   .trial-shortcuts .text-link {
-    min-height: 43px;
+    min-height: 44px;
   }
   .trial-switch {
     gap: 9px 14px;
@@ -317,7 +317,7 @@
   scroll-margin-top: 16px;
 }
 .review-coach .plan-consent {
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--edge);
   padding: 16px 20px;
 }

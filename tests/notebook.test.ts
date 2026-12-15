@@ -117,3 +117,21 @@ test("待写操作逐字段校验，拒绝私自追加模型数据、未知状�
   }
   assert.throws(() => readShelf({ ...emptyShelf(), notebooks: { [key]: { more: [] } } }))
 })
+
+test("采纳一条复查动作时，不覆盖另一页刚写下的计划，也不写观察", () => {
+  const project = first()
+  const key = project.key
+  const current = create(emptyShelf(), project)
+  const action = { kind: "suggest" as const, id: "first", task: "只换到 B 座" }
+  const saved = edit(current, key, action)
+  const row = view(saved, key)[0]
+  assert.equal(row.next, action.task)
+  assert.equal(row.result, "")
+  const manual = edit(saved, key, {
+    kind: "write",
+    id: "first",
+    field: "next",
+    value: "换一个楼层",
+  })
+  assert.equal(edit(manual, key, action), manual)
+})

@@ -55,6 +55,7 @@ test("两次试做、主动摘录、预览和单页导出，不向模型发送�
   await input(page, "这次改变了什么").fill("把判断单位从整点改为分钟")
   for (const k of ["第 1 次观察", "第 2 次观察", "还不能说明什么", "下一步怎么做", "请导师确认"])
     await button(page, "采用这句，" + k).click()
+  await expect(input(page, "请导师确认")).toBeFocused()
   await expect(input(page, "第 2 次观察")).toHaveValue("相接时可以预约")
   await input(page, "第 1 次观察").fill("我叫小青，观察后希望讨论")
   await button(page, "预览复盘单").click()

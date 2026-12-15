@@ -19,7 +19,10 @@
 }
 .example-intro a {
   color: var(--green);
-  min-height: 42px;
+  min-height: 44px;
+}
+.lab-workspace aside > .text-link {
+  min-height: 44px;
 }
 .lab-workspace aside nav {
   margin-top: 16px;
@@ -64,7 +67,7 @@
   line-height: 1.75;
 }
 .trial-lab .choice {
-  min-height: 43px;
+  min-height: 44px;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
@@ -237,7 +240,7 @@
 }
 .fold-pages {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--edge);
   margin-top: 12px;
 }
@@ -250,7 +253,7 @@
   min-height: 161px;
 }
 .fold-page + .fold-page {
-  border-left: 1.5px dashed #a6aaa1;
+  border-left: 1.5px dashed var(--quiet);
 }
 .fold-page > span:first-child {
   font-size: 13px;
@@ -277,7 +280,7 @@
   font-size: 14px;
 }
 .fold-walk .circle {
-  background: white;
+  background: var(--paper);
   border: 1px solid var(--edge);
 }
 .term-example blockquote {
@@ -325,7 +328,7 @@
     display: none;
   }
   .lab-workspace aside nav a[aria-current] {
-    box-shadow: inset 0 0 0 1px #a9c359;
+    box-shadow: inset 0 0 0 1px var(--green);
   }
   .lab-workspace aside nav a:not([aria-current]) {
     background: var(--wash);
@@ -347,7 +350,7 @@
   .lab-caption,
   .lab-caption button {
     font-size: 13px;
-    min-height: 40px;
+    min-height: 44px;
   }
   .lab-workspace h2 {
     font-size: 21px;

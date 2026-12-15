@@ -27,6 +27,9 @@
   gap: clamp(36px, 6vw, 104px);
   padding-bottom: 50px;
 }
+.plan-workspace :is(.btn, .choice) {
+  min-height: 44px;
+}
 .plan-workspace aside {
   align-self: start;
   min-width: 0;
@@ -187,7 +190,7 @@
   max-width: 100%;
   min-height: 45px;
   padding: 10px 13px;
-  border: 1px solid #a6aaa1;
+  border: 1px solid var(--quiet);
   border-radius: 9px;
   background-color: var(--paper);
   font-size: 16px;
@@ -766,7 +769,7 @@
   }
   .plan-switch select {
     font-size: 14px;
-    min-height: 43px;
+    min-height: 44px;
     padding: 7px 9px;
     color: var(--ink);
   }
@@ -803,7 +806,7 @@
     appearance: textfield;
   }
   .plan-flow .choice {
-    min-height: 42px;
+    min-height: 44px;
     font-size: 14px;
     padding-inline: 13px;
   }
