@@ -17,7 +17,15 @@
       "design": "藏品上的哪种细节值得让观众停下来观察？",
       "research": "怎样分清游客对展品本身和对数字装置的兴趣？"
     },
-    "sourceNote": "观察官网怎样组织全景参观与藏品检索，记录找到一件展品要经过几步。"
+    "sourceNote": "观察官网怎样组织全景参观与藏品检索，记录找到一件展品要经过几步。",
+    "spotlight": {
+      "question": "周末去古城，怎么避开人潮、规划路线、读懂手艺？",
+      "directions": {
+        "design": "weave-01",
+        "software": "flow-01",
+        "research": "city-walk-01"
+      }
+    }
   },
   {
     "id": "retail",
@@ -37,7 +45,15 @@
       "design": "正面只看三秒，购物者能否区分口味与规格？",
       "research": "同一批评论换个顺序，会改变购买意愿吗？"
     },
-    "sourceNote": "参考平台公开的评价折叠和展示规则，区分信息展示与真实订单结果。"
+    "sourceNote": "参考平台公开的评价折叠和展示规则，区分信息展示与真实订单结果。",
+    "spotlight": {
+      "question": "从选规格到退货，顾客能算清每一笔钱吗？",
+      "directions": {
+        "design": "coffee-01",
+        "software": "eshop-01",
+        "research": "returns-01"
+      }
+    }
   },
   {
     "id": "campus",
@@ -57,6 +73,14 @@
       "design": "什么样的地图能帮第一次到校的人选对入口？",
       "research": "服务使用率不高，到底是因为不了解，还是因为不需要？"
     },
-    "sourceNote": "比较虚拟校园里的建筑分类、服务入口与活动场地，试走一条新生常用路线。"
+    "sourceNote": "比较虚拟校园里的建筑分类、服务入口与活动场地，试走一条新生常用路线。",
+    "spotlight": {
+      "question": "从报考到入校，学生怎样找到信息、安排时间和座位？",
+      "directions": {
+        "design": "campus-print-01",
+        "software": "study-room-01",
+        "research": "enrollment-01"
+      }
+    }
   }
 ]

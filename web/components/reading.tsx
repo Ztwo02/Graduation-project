@@ -1,4 +1,5 @@
 "use client"
+import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react"
@@ -24,6 +25,8 @@ import {
   resourceLabels,
   sectors,
   mainDirection,
+  primary,
+  type Industry,
   type Direction,
   type Field,
 } from "@/lib/model"
@@ -186,6 +189,48 @@ export function WorkDetail({ id }: { id: string }) {
   )
 }
 
+const perspectives = { question: "研究问题", firstWeek: "第一周", measure: "怎么验证" } as const
+
+function IndustryStudy({ study }: { study: NonNullable<Industry["spotlight"]> }) {
+  const { catalog } = usePortal()
+  const [perspective, setPerspective] = useState<keyof typeof perspectives>("question")
+  return (
+    <section className="industry-study" aria-label="跨专业选题对照">
+      <h2>{study.question}</h2>
+      <div className="options" role="group" aria-label="对照内容">
+        {(Object.keys(perspectives) as (keyof typeof perspectives)[]).map((key) => (
+          <button
+            type="button"
+            className="choice"
+            aria-pressed={perspective === key}
+            key={key}
+            onClick={() => setPerspective(key)}
+          >
+            {perspectives[key]}
+          </button>
+        ))}
+      </div>
+      <div className="study-rows" aria-live="polite" aria-atomic="true">
+        {(Object.keys(fields) as Field[]).map((field) => {
+          const d = catalog.directions.find((item) => item.id === study.directions[field])
+          if (!d) return null
+          const w = primary(catalog, d)
+          return (
+            <Link className="study-path" key={field} href={"/works/" + w.id + "#direction"}>
+              <Cover work={w} kind="small" />
+              <div>
+                <span>{fields[field]}</span>
+                <h3>{d.title}</h3>
+                <p>{d[perspective]}</p>
+              </div>
+              <ArrowRight size={19} aria-hidden="true" />
+            </Link>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
 export function Industries() {
   const { catalog } = usePortal()
   const params = useSearchParams()
@@ -233,19 +278,22 @@ export function Industries() {
         <small>AI 策展配图</small>
       </section>
       <div className="industry-grid">
-        <section>
-          <h2>三个专业，怎么切入？</h2>
-          <ul>
-            {(Object.keys(fields) as Field[]).map((key) => (
-              <li key={key}>
-                <Link href={"/?field=" + key + "&industry=" + industry.id + "#exhibits"}>
-                  <strong>{fields[key]}</strong>
-                  <span>{industry.questions[key]}</span>
-                  <ArrowRight size={19} />
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <section key={industry.id}>
+          {industry.spotlight && <IndustryStudy study={industry.spotlight} />}
+          <details className="field-questions" open={!industry.spotlight}>
+            <summary>{industry.spotlight ? "更多专业切入点" : "三个专业，怎么切入？"}</summary>
+            <ul>
+              {(Object.keys(fields) as Field[]).map((key) => (
+                <li key={key}>
+                  <Link href={"/?field=" + key + "&industry=" + industry.id + "#exhibits"}>
+                    <strong>{fields[key]}</strong>
+                    <span>{industry.questions[key]}</span>
+                    <ArrowRight size={19} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
           <AskButton
             text={"从" + industry.title + "开始选题"}
             industry={industry.id}

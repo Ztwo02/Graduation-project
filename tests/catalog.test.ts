@@ -97,3 +97,49 @@ test("预算、时间、资源与成果偏好必须同时满足，偏好不能�
   assert.equal(res[0].workIds[0], "virtual-museum")
   assert.ok(matchDirections(localCatalog, {}).length <= 3)
 })
+
+test("作品展的单人零预算条件与选题助手共用资源口径，四周筛选保留专业和来源", () => {
+  const solo = filterWorks(localCatalog, { plan: "solo" })
+  assert.equal(solo.length, 17)
+  assert.ok(solo.some((w) => w.id === "camera"))
+  assert.ok(!solo.some((w) => w.id === "campus-map"))
+  const short = filterWorks(localCatalog, { plan: "month" })
+  assert.equal(short.length, 11)
+  assert.deepEqual(
+    filterWorks(localCatalog, {
+      plan: "month",
+      field: "design",
+      industry: "retail",
+      source: "university",
+    }).map((w) => w.id),
+    ["coffee"],
+  )
+  assert.deepEqual(
+    filterWorks(localCatalog, { plan: "month", field: "design", source: "author" }),
+    [],
+  )
+  const paused = structuredClone(localCatalog)
+  paused.works.find((w) => w.id === "coffee")!.status = "paused"
+  assert.deepEqual(filterWorks(paused, { plan: "month", field: "design", industry: "retail" }), [])
+})
+test("行业专题的每条路径都属于指定行业与专业，撤下时回退，旧目录可读取", () => {
+  const old = structuredClone(localCatalog)
+  for (const industry of old.industries) {
+    assert.ok(industry.spotlight)
+    for (const [field, id] of Object.entries(industry.spotlight.directions)) {
+      const d = old.directions.find((d) => d.id === id)!
+      const w = old.works.find((w) => w.id === d.workIds[0])!
+      assert.equal(w.field, field)
+      assert.equal(w.industry, industry.id)
+    }
+    delete industry.spotlight
+  }
+  assert.doesNotThrow(() => parseCatalog(old))
+  const edit = structuredClone(localCatalog)
+  edit.works.find((w) => w.id === "coffee")!.status = "paused"
+  const active = published(edit)
+  assert.ok(!active.industries.find((i) => i.id === "retail")?.spotlight)
+  assert.equal(active.industries.filter((i) => i.spotlight).length, 2)
+  edit.industries.find((i) => i.id === "retail")!.spotlight!.directions.design = "flow-01"
+  assert.throws(() => parseCatalog(edit), /专题/)
+})

@@ -12,15 +12,25 @@ import {
 const normalize = (s: string) => s.normalize("NFKC").toLowerCase()
 export interface SearchFilters extends Pick<Constraints, "industry" | "field" | "level"> {
   q?: string
+  plan?: keyof typeof plans
   source?: Work["source"]
   order?: "year" | "short" | "curated"
 }
+export const plans = { solo: "单人零预算", month: "四周零预算" } as const
+export const soloConstraints = (short = false): Constraints => ({
+  teamSize: 1,
+  budget: 0,
+  excluded: ["people", "venue", "device", "company"],
+  ...(short ? { weeks: 4 } : {}),
+})
+
 export function filterWorks(catalog: Catalog, filter: SearchFilters): Work[] {
   const query = normalize(filter.q ?? "")
     .trim()
     .split(/\s+/)
     .filter(Boolean)
   const active = published(catalog)
+  const limits = filter.plan && soloConstraints(filter.plan === "month")
   const result = active.works.filter((w) => {
     if (
       (filter.industry && filter.industry !== w.industry) ||
@@ -30,6 +40,7 @@ export function filterWorks(catalog: Catalog, filter: SearchFilters): Work[] {
       return false
     const d = mainDirection(active, w)
     if (filter.level && filter.level !== d?.level) return false
+    if (limits && (!d || conflicts(active, d, limits).length)) return false
     const text = normalize(
       [
         w.title,

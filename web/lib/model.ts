@@ -84,6 +84,12 @@ const sector = z.strictObject({
   stages: z.array(line),
   questions: z.strictObject({ software: line, design: line, research: line }),
   sourceNote: line,
+  spotlight: z
+    .strictObject({
+      question: line,
+      directions: z.strictObject({ design: id, software: id, research: id }),
+    })
+    .optional(),
 })
 const catalogSchema = z.strictObject({
   works: z.array(work),
@@ -124,6 +130,15 @@ export function parseCatalog(raw: unknown): Catalog {
     data.works.some((w) => !industries.has(w.industry))
   )
     throw Error("无效的行业引用")
+  for (const group of data.industries) {
+    if (!group.spotlight) continue
+    for (const [field, id] of Object.entries(group.spotlight.directions)) {
+      const direction = data.directions.find((d) => d.id === id)
+      const work = data.works.find((w) => w.id === direction?.workIds[0])
+      if (work?.field !== field || work.industry !== group.id)
+        throw Error("行业专题引用了不匹配的方向 " + id)
+    }
+  }
   return data
 }
 
@@ -131,11 +146,18 @@ export function parseCatalog(raw: unknown): Catalog {
 export function published(data: Catalog): Catalog {
   const works = data.works.filter((w) => w.status === "published")
   const ids = new Set(works.map((w) => w.id))
-  return {
-    ...data,
-    works,
-    directions: data.directions.filter((d) => d.workIds.every((id) => ids.has(id))),
-  }
+  const directions = data.directions.filter((d) => d.workIds.every((id) => ids.has(id)))
+  const available = new Set(directions.map((d) => d.id))
+  const industries = data.industries.map((group) => {
+    if (
+      !group.spotlight ||
+      Object.values(group.spotlight.directions).every((id) => available.has(id))
+    )
+      return group
+    const { spotlight: _, ...fallback } = group
+    return fallback
+  })
+  return { works, directions, industries }
 }
 export const primary = (catalog: Catalog, direction: Direction) =>
   catalog.works.find((w) => w.id === direction.workIds[0])!

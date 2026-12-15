@@ -23,7 +23,7 @@ test("窄屏触摸能切展画、打开导航、筛选，长关键词仍可清�
   await expect(page).toHaveURL(/industries/)
   await assertFits()
   await page.getByRole("button", { name: "零售电商" }).tap()
-  await expect(page.locator("[data-work]")).toHaveCount(6)
+  await expect(page.locator("[data-work]")).toHaveCount(9)
   await page.getByRole("button", { name: "搜索作品" }).tap()
   const field = page.getByRole("searchbox")
   await field.fill("t".repeat(80))

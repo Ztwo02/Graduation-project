@@ -3,7 +3,16 @@ import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { Bookmark, X, Check, Columns2, ArrowUpRight, Sparkles, ArrowRight } from "lucide-react"
 import { usePortal } from "./portal"
-import { fields, sourceLabels, sectors, type Work, type Direction, attribution } from "@/lib/model"
+import {
+  fields,
+  sourceLabels,
+  sectors,
+  type Work,
+  type Direction,
+  attribution,
+  mainDirection,
+  period,
+} from "@/lib/model"
 
 export function Dialog({
   title,
@@ -191,29 +200,47 @@ export function AskButton({
     </button>
   )
 }
-export function Gallery({ works, source = false }: { works: Work[]; source?: boolean }) {
+export function Gallery({
+  works,
+  source = false,
+  showPlan = false,
+}: {
+  works: Work[]
+  source?: boolean
+  showPlan?: boolean
+}) {
+  const { catalog } = usePortal()
   return (
     <div className="gallery">
-      {works.map((work) => (
-        <article data-work={work.id} className="tile" key={work.id}>
-          <Link className="tile-link" href={"/works/" + work.id}>
-            <div className="tile-image">
-              <Cover work={work} />
-            </div>
-            <h3>{work.title}</h3>
-            <p>
-              {attribution(work)}
-              <span aria-hidden="true">·</span>
-              {source || work.source === "author" ? sourceLabels[work.source] : work.tags[0]}
-            </p>
-            <span className="sr-only">
-              {fields[work.field]}，{sectors[work.industry]}
-              {!source && work.source === "university" ? "，" + sourceLabels.university : ""}
-            </span>
-          </Link>
-          <BookmarkButton work={work} className="tile-save circle" />
-        </article>
-      ))}
+      {works.map((work) => {
+        const d = showPlan ? mainDirection(catalog, work) : undefined
+        return (
+          <article data-work={work.id} className="tile" key={work.id}>
+            <Link className="tile-link" href={"/works/" + work.id}>
+              <div className="tile-image">
+                <Cover work={work} />
+              </div>
+              <h3>{work.title}</h3>
+              <p>
+                {attribution(work)}
+                <span aria-hidden="true">·</span>
+                {source || work.source === "author" ? sourceLabels[work.source] : work.tags[0]}
+              </p>
+              {d && (
+                <div className="tile-plan">
+                  <span>{period(d)}</span>
+                  {d.title}
+                </div>
+              )}
+              <span className="sr-only">
+                {fields[work.field]}，{sectors[work.industry]}
+                {!source && work.source === "university" ? "，" + sourceLabels.university : ""}
+              </span>
+            </Link>
+            <BookmarkButton work={work} className="tile-save circle" />
+          </article>
+        )
+      })}
     </div>
   )
 }

@@ -21,7 +21,7 @@ import {
   type Field,
   type Sector,
 } from "@/lib/model"
-import { filterWorks, type SearchFilters } from "@/lib/match"
+import { filterWorks, plans, type SearchFilters } from "@/lib/match"
 import { usePortal } from "./portal"
 import { Gallery, Cover, BookmarkButton, Empty, Dialog } from "./common"
 
@@ -121,6 +121,8 @@ export function Spotlight() {
     </section>
   )
 }
+const planNote =
+  "都可单人用现有电脑完成，无需招募受访者、到场、专用设备或企业数据。四周指最小验证周期。"
 function Filters({
   current,
   finish,
@@ -134,6 +136,7 @@ function Filters({
   const [f, set] = useState(current)
   const groups = [
     { label: "行业", key: "industry", list: Object.entries(sectors) },
+    { label: "可用资源", key: "plan", list: Object.entries(plans) },
     { label: "作品来源", key: "source", list: Object.entries(sourceLabels) },
     {
       label: "衍生选题难度",
@@ -170,6 +173,7 @@ function Filters({
                 )
               })}
             </div>
+            {g.key === "plan" && <p className="plan-note">{planNote}</p>}
           </fieldset>
         ))}
         <p className="tip">难度根据衍生方向的技能和验证要求估算。作品详情中可以查看具体范围。</p>
@@ -200,6 +204,7 @@ function parseFilters(p: Params): SearchFilters {
     q: p.get("q")?.trim().slice(0, 80),
     field: known<Field>("field", fields),
     industry: known<Sector>("industry", sectors),
+    plan: known("plan", plans),
     source: known<Work["source"]>("source", sourceLabels),
     level: [1, 2, 3].includes(level) ? level : undefined,
     order: order === "year" || order === "short" ? order : undefined,
@@ -218,11 +223,12 @@ export function Explore() {
     window.history.pushState(null, "", "/" + (p.size ? "?" + p : "") + "#exhibits")
     toggle(false)
   }
-  const count = [filter.industry, filter.level, filter.source].filter(Boolean).length
+  const count = [filter.industry, filter.level, filter.source, filter.plan].filter(Boolean).length
   const active = [
     { key: "q", val: filter.q ? "“" + filter.q + "”" : undefined },
     { key: "industry", val: filter.industry && sectors[filter.industry] },
     { key: "level", val: filter.level && levels[filter.level] },
+    { key: "plan", val: filter.plan && plans[filter.plan] },
     { key: "source", val: filter.source && sourceLabels[filter.source] },
   ].filter((t) => t.val)
   return (
@@ -247,6 +253,17 @@ export function Explore() {
           ))}
         </div>
         <div className="filter-actions">
+          <button
+            type="button"
+            className="quick-plan"
+            aria-pressed={filter.plan === "month"}
+            onClick={() =>
+              apply({ ...filter, plan: filter.plan === "month" ? undefined : "month" })
+            }
+          >
+            <span aria-hidden="true">{filter.plan === "month" && <Check size={14} />}</span>
+            {plans.month}
+          </button>
           <label className="sort-control">
             <select
               aria-label="排序方式"
@@ -275,12 +292,22 @@ export function Explore() {
       {!!active.length && (
         <div className="active-filters">
           {active.map((t) => (
-            <button key={t.key} onClick={() => apply({ ...filter, [t.key]: undefined })}>
+            <button
+              key={t.key}
+              aria-label={"移除筛选 " + t.val}
+              onClick={() => apply({ ...filter, [t.key]: undefined })}
+            >
               {t.val}
               <X size={14} />
             </button>
           ))}
           <span>共 {works.length} 件</span>
+          {filter.plan && (
+            <span className="plan-explanation">
+              可单人完成，无需招募受访者、到场、专用设备或企业数据。
+              {filter.plan === "month" && "四周仅指最小验证。"}
+            </span>
+          )}
           {!!works.length && (
             <button className="text-link" onClick={() => apply({})}>
               清空筛选
@@ -292,7 +319,7 @@ export function Explore() {
         找到 {works.length} 件作品
       </div>
       {works.length ? (
-        <Gallery works={works} />
+        <Gallery works={works} showPlan={!!filter.plan} />
       ) : (
         <Empty title="没有找到匹配的作品">
           <p>可以减少一个条件，或者换个关键词再试。</p>
