@@ -26,6 +26,10 @@ test("两种提供方仅收到公开选题、困难与学生另写的提问，�
   const bodies: unknown[] = []
   for (const service of ["openai", "qwen"] as const) {
     for (const outcome of outcomeSchema.options) {
+      const answer =
+        outcome === "blocked"
+          ? { ...valid, action: "在空表里自拟两组时段，标出相邻和重叠的区别。" }
+          : valid
       const options = agentOptions(async (_, init) => {
         const body = JSON.parse(String(init?.body))
         const schema = service === "openai" ? body.text.format : body.response_format.json_schema
@@ -49,11 +53,11 @@ test("两种提供方仅收到公开选题、困难与学生另写的提问，�
         })
         bodies.push(data)
         return service === "openai"
-          ? responseFromOpenAI(valid)
-          : Response.json({ choices: [{ message: { content: JSON.stringify(valid) } }] })
+          ? responseFromOpenAI(answer)
+          : Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] })
       })
       const result = await reviewTrial(d, { ...turn, outcome }, { ...options, service })
-      assert.deepEqual(result, { via: "ai", counsel: valid }, service)
+      assert.deepEqual(result, { via: "ai", counsel: answer }, service)
     }
   }
   assert.equal(bodies.length, 8)
@@ -109,6 +113,8 @@ test("复盘请求拒绝隐私内容、附加笔记、缺少本次授权、提�
     { question: "长".repeat(73) },
     { question: "我叫小青" },
     { project: "A" },
+    { question: "联系我 139\u200b12345678" },
+    { question: "第一行\u2028另写一行" },
     { subject: "一楼" },
     { criterion: "结果" },
     { material: "私人" },
@@ -135,4 +141,25 @@ test("复盘请求拒绝隐私内容、附加笔记、缺少本次授权、提�
   copy.works.find((w) => w.id === d.workIds[0])!.status = "paused"
   assert.equal((await post()).status, 409)
   assert.equal(calls, 1)
+})
+
+test("缺材料或许可时只允许模拟方案，夹带真实记录要求则退回本地", async () => {
+  const request = { ...turn, outcome: "blocked" as const }
+  for (const action of [
+    "用已有预约记录核对同一座位。",
+    "做一张模拟表后请再采集真实预约。",
+    "用空表标记时间，请上传对应的原始数据。",
+  ]) {
+    const invalid = { ...valid, action }
+    assert.throws(() => validateReview(invalid, request))
+    const reply = await reviewTrial(
+      d,
+      request,
+      agentOptions(async () => responseFromOpenAI(invalid)),
+    )
+    assert.equal(reply.via, "rules")
+  }
+  assert.doesNotThrow(() =>
+    validateReview({ ...valid, action: "用空白表格演练两种交接时间，注明只作模拟。" }, request),
+  )
 })

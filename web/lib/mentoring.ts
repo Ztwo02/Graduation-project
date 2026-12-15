@@ -83,7 +83,7 @@ export const summarizeSkills = (turn: Turn) => turn.profile.skills.map((k) => sk
 // personal subject, original conversation or permission from the planner.
 export const reviewQuestion = plain(72).refine(
   (s) =>
-    !/(?:sk-[\w-]{8,}|api[_ -]?key|密钥|令牌|\bwww\.|微信|QQ号|住址|[\w-]+\.(?:com|cn|net|org)\b)/iu.test(
+    !/(?:sk-[\w-]{8,}|api[_ -]?key|密钥|令牌|\bwww\.|微信|QQ号|住址|[\u200b-\u200f\u2028\u2029\ufeff]|[\w-]+\.(?:com|cn|net|org)\b)/iu.test(
       s.normalize("NFKC"),
     ),
 )
@@ -111,5 +111,13 @@ export function validateReview(raw: unknown, turn: ReviewTurn) {
     )
   )
     throw new SyntaxError("不能把建议当作结论或要求私密资料")
+  if (
+    turn.outcome === "blocked" &&
+    (!/(?:模拟|自拟|空表|假设|虚构|示例|空白|自编|纸上演练)/u.test(value.action) ||
+      /(?:上传|提交原始|联系商家|私有资料|采集|收集|调取|索取|获取真实|抓取|导出后台|绕过|无须许可|无需许可|直接访问|访客记录|实测数据)/u.test(
+        text,
+      ))
+  )
+    throw new SyntaxError("缺材料或许可时仅可建议模拟演练")
   return value
 }
