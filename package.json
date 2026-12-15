@@ -19,6 +19,7 @@
     "db:import": "node --env-file-if-exists=web/.env.local --import tsx database/import.ts",
     "check:sources": "node --import tsx scripts/sources.ts",
     "test:cloud": "playwright test -c playwright.cloud.config.ts",
+    "test:openai": "playwright test -c playwright.openai.config.ts",
     "plan:pdf": "node scripts/briefing.mjs",
     "samples": "node --import tsx scripts/samples.ts",
     "register": "node --import tsx scripts/register.ts",

@@ -12,6 +12,9 @@ export default defineConfig({
     reuseExistingServer: false,
     env: {
       NEXT_TELEMETRY_DISABLED: "1",
+      AI_PROVIDER: "qwen",
+      OPENAI_API_KEY: "",
+      DASHSCOPE_WORKSPACE_ID: "",
       DASHSCOPE_API_KEY: "mock-only",
       ENABLE_AI: "true",
       DATABASE_URL: "",
