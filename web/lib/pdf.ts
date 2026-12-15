@@ -301,6 +301,18 @@ export async function projectPdf(
     pdf.rule(page, (y += 16))
     block(title, 13.7, green, 0, 6)
   }
+  function writingSpace(title: string, labels: string[]) {
+    // Keep the writing area together, without creating a nearly blank page.
+    const space = 774 - y
+    const lineCount = Math.min(2, Math.floor((space - 45) / (labels.length * 26)))
+    if (lineCount < 1) return
+    heading(title)
+    const step = Math.min(32, (774 - y) / (labels.length * lineCount))
+    for (const label of labels) {
+      pdf.text(page, label, margin, y + step - 6, 9.8, muted)
+      for (let line = 0; line < lineCount; line++) pdf.rule(page, (y += step))
+    }
+  }
   block(draft.title, 19)
   block(draft.question, 12)
   block(
@@ -340,6 +352,7 @@ export async function projectPdf(
   }
   if (refs[0].guide) block(refs[0].guide.look, 10, muted)
   block("原作仅供参考，题目与小样为另拟练习。请核对来源、许可和学院要求。", 9.4, muted)
+  writingSpace("换成我的材料试做", ["用了什么", "实际看到什么", "下次改哪里"])
   page = pdf.page("分周行动清单")
   y = 70
   block("用 " + timeline.length + " 周完成一次最小验证", 18)
@@ -366,5 +379,6 @@ export async function projectPdf(
   block(draft.risk, 10.6)
   block("问导师　" + draft.ask, 10.8, green)
   if (draft.aiUse) block(draft.aiUse, 9.4, muted)
+  writingSpace("和导师讨论后补充", ["确定的范围", "还缺的证据", "下一次交什么"])
   return pdf.save()
 }

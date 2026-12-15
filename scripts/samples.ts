@@ -4,11 +4,58 @@ import { draftWithPlan, planFor } from "../web/lib/brief-plan"
 import { soloConstraints } from "../web/lib/match"
 import { localCatalog } from "../web/lib/catalog"
 import { draftFor, emptyShelf } from "../web/lib/shelf"
-import { briefPdf, listPdf, practicePdf } from "../web/lib/pdf"
+import { newProject } from "../web/lib/projects"
+import { fromMessage, rankPaths } from "../web/lib/planner"
+import { blankSheet } from "../web/lib/rehearsals"
+import { briefPdf, listPdf, practicePdf, projectPdf } from "../web/lib/pdf"
+async function actions(font: Uint8Array) {
+  const cases = [
+    [
+      "action-plan",
+      "study-room-01",
+      "我学计算机，会一点编程，想做校园自习室预约，只有四周，零预算。",
+      "图书馆三楼",
+      "前一场刚好结束时，下一场能不能选？",
+      "比较重叠半小时和刚好接上的预约能否分别处理",
+    ],
+    [
+      "fold-action",
+      "xiangbo-02",
+      "我学设计，喜欢博物馆和插画，会排版，想做一张文物折页。",
+      "手绘瓷碗纹样",
+      "我担心折起来会挡住图。",
+      "每次只露出相邻两面，问题和需要观察的局部应同时出现",
+    ],
+    [
+      "returns-action",
+      "returns-01",
+      "我学经管，会用 Excel，想比较网店的退货运费，没法访谈。",
+      "两家文具网店",
+      "下单包邮能否说明退货也包邮？",
+      "承担方必须有明确的寄回条款，没有依据就记为未说明",
+    ],
+  ] as const
+  await mkdir("output/templates", { recursive: true })
+  for (const [name, id, interest, subject, aim, criterion] of cases) {
+    const profile = fromMessage(interest)
+    const top = rankPaths(localCatalog, profile)[0]
+    if (top.item.id !== id || top.focus !== 0) throw Error("请复核首选方向 " + id)
+    const project = newProject(top.item, profile, { subject, aim, criterion, focus: top.focus })
+    const csv = blankSheet(project.choice)
+    if (!csv) throw Error("缺少试做记录表 " + id)
+    await writeFile(
+      "output/pdf/" + name + ".pdf",
+      await projectPdf(font, localCatalog, project, true),
+    )
+    await writeFile("output/templates/" + id + ".csv", csv.replace(/\r\n$/, "\n"))
+  }
+}
 async function writeExamples() {
   const dir = "output/pdf"
   await mkdir(dir, { recursive: true })
   const font = await readFile("web/public/fonts/discussion.ttf")
+  if (!process.argv.includes("--four-week-only")) await actions(font)
+  if (process.argv.includes("--actions-only")) return
   const menu = localCatalog.directions.find((d) => d.id === "coffee-01")!
   const plan = planFor(localCatalog, menu, {
     ...soloConstraints(true),
