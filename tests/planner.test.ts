@@ -1,0 +1,133 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { localCatalog } from "../web/lib/catalog"
+import { conflicts } from "../web/lib/match"
+import { primary, published, type Skill } from "../web/lib/model"
+import {
+  fromMessage,
+  rankPaths,
+  toProfile,
+  planLesson,
+  skillHits,
+  type Profile,
+} from "../web/lib/planner"
+import { checkDraft } from "../web/lib/pdf-validate"
+
+test("同样的作品和条件，插画排版与交互原型给出不同的首选及指导", () => {
+  const pick = (skill: Skill) =>
+    rankPaths(localCatalog, {
+      conditions: {
+        field: "design",
+        industry: "culture",
+        focus: "xiangbo",
+        weeks: 6,
+        budget: 0,
+        teamSize: 1,
+      },
+      skills: [skill],
+    })[0]
+  const a = pick("layout"),
+    b = pick("prototype")
+  assert.equal(a.item.id, "xiangbo-02")
+  assert.equal(b.item.id, "xiangbo-01")
+  assert.match(a.why, /版式/)
+  assert.match(b.why, /原型/)
+  assert.notEqual(a.tool, b.tool)
+})
+test("自然语言中不会的技能不能变成熟练项，不能推荐明确排除的方式", () => {
+  assert.deepEqual(skillHits("不会写前端，熟悉 Excel，不想做问卷"), ["table"])
+  const profile = fromMessage("经管，校园主题，会 Excel，只有四周，不能访谈，想做午餐菜单价格")
+  assert.equal(profile.conditions.weeks, 4)
+  const picks = rankPaths(localCatalog, profile)
+  assert.equal(picks[0].item.id, "lunch-02")
+  assert.ok(picks.every((p) => !p.item.resources.includes("people")))
+  assert.deepEqual(rankPaths(localCatalog, fromMessage("软件工程，只剩两周，做校园选座")), [])
+})
+test("明确指定的方向不可行时要保留限制，可行时允许继续", () => {
+  const c: Profile = {
+    conditions: {
+      weeks: 4,
+      budget: 0,
+      teamSize: 1,
+      focus: "xiangbo",
+      industry: "culture",
+      field: "design",
+    },
+    skills: ["prototype"],
+    pin: "xiangbo-01",
+  }
+  const list = rankPaths(localCatalog, c)
+  assert.equal(list[0].item.id, "xiangbo-02")
+  assert.ok(list.every((v) => !conflicts(localCatalog, v.item, c.conditions).length))
+  assert.equal(
+    rankPaths(localCatalog, { ...c, conditions: { ...c.conditions, weeks: 8 } })[0].item.id,
+    "xiangbo-01",
+  )
+  const pause = structuredClone(localCatalog)
+  pause.works.find((w) => w.id === "xiangbo")!.status = "paused"
+  assert.ok(!rankPaths(pause, c).some((v) => v.item.id.startsWith("xiangbo-")))
+})
+test("三专业的真实用例保持对象、意图、条件和备选的一致性", () => {
+  const cases = [
+    ["计算机，校园自习室预约，我会编程测试，只有四周，别做推荐排序", "study-room-01"],
+    ["设计专业，想用 Figma 改咖啡菜单，四周个人完成，零预算", "coffee-01"],
+    ["经管电商，想用 Excel 比较退货运费，无法访谈", "returns-01"],
+    ["计算机，Python，景区客流预测，四周只能模拟", "flow-01"],
+    ["学设计，博物馆文物解谜，做交互原型，不用设备", "xiangbo-01"],
+    ["零基础，设计专业，想画一张藏品折页，四周", "xiangbo-02"],
+    ["计算机，网店购物车跨页，我会前端状态，六周", "mall-01"],
+    ["经济管理专业，想研究旅游费用披露，渠道比较，没法访谈", "agency-01"],
+  ] as const
+  for (const [text, expected] of cases) {
+    const p = fromMessage(text)
+    assert.equal(rankPaths(localCatalog, p)[0]?.item.id, expected, text)
+  }
+})
+test("全量路线的两个决定产生不同计划。每周可检查、进度受约束、不会写入原始对话", () => {
+  const active = published(localCatalog)
+  for (const d of active.directions) {
+    const work = primary(active, d)
+    const p = toProfile(
+      {
+        field: work.field,
+        industry: work.industry,
+        focus: work.id,
+        weeks: d.weeks[1] + 1,
+        budget: d.cost,
+        teamSize: d.teamSize,
+        interest: "未获准保存的原话",
+        excluded: [],
+      },
+      d.id,
+    )
+    const plans = ([0, 1] as const).map((focus) =>
+      planLesson(active, d.id, p, {
+        focus,
+        subject: d.studio!.examples[0],
+        aim: "比较两种做法的差异",
+      }),
+    )
+    const [a, b] = plans
+    assert.notEqual(a.today, b.today)
+    assert.notEqual(a.draft.title, b.draft.title)
+    for (const plan of plans) {
+      assert.ok(plan.draft.title.includes(d.studio!.examples[0]))
+      assert.equal(plan.timeline.length, d.weeks[1])
+      assert.equal(plan.reserve, 1)
+      assert.equal(new Set(plan.timeline.map((f) => f.task)).size, d.weeks[1])
+      assert.ok(plan.timeline.every((s) => s.task.length > 8 && s.proof.length > 1))
+      assert.doesNotMatch(JSON.stringify(plan), /未获准保存的原话/)
+      assert.deepEqual(checkDraft(plan.draft), [], d.id)
+    }
+  }
+})
+test("不能用伪造参数绕过限制、失效来源和个人资料保护", () => {
+  const profile = toProfile({ field: "design", weeks: 4, teamSize: 1, budget: 0 })
+  const choices = { focus: 0 as const, subject: "青花瓷碗", aim: "" }
+  assert.throws(() => planLesson(localCatalog, "xiangbo-01", profile, choices))
+  for (const subject of ["", "姓名测试", "13612345678", "https://example.test", "帮我写论文"])
+    assert.throws(() => planLesson(localCatalog, "xiangbo-02", profile, { ...choices, subject }))
+  const c = structuredClone(localCatalog)
+  c.works.find((w) => w.id === "xiangbo")!.status = "paused"
+  assert.throws(() => planLesson(c, "xiangbo-02", profile, choices))
+})
