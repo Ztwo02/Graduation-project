@@ -106,7 +106,8 @@ function Comparison(){
 
 function Editor({item}:{item:Direction}){
  const {shelf,change,catalog,storage}=usePortal()
- const draft=shelf.drafts[item.id]??draftFor(item)
+ const assisted=shelf.aiAssisted.includes(item.id)
+ const draft=shelf.drafts[item.id]??draftFor(item,assisted)
  const refs=item.workIds.map(id=>catalog.works.find(w=>w.id===id)!)
  const saved=!!shelf.drafts[item.id]
  const write=(key:keyof Draft,value:string)=>change({type:'draft',id:item.id,value:{...draft,[key]:value}})
@@ -129,6 +130,7 @@ function Editor({item}:{item:Direction}){
    <aside>
     <h3>一页讨论单</h3>
     <p>起始文字来自策展建议。请改成自己的想法，注明与原作的差异，并按学院要求记录 AI 使用情况。</p>
+    {assisted&&<p className="tip">本机曾使用千问辅助筛选该方向，导出时会保留这条说明。</p>}
     <h4>参考原作</h4>
     <div className="sources">{refs.map(w=><div key={w.id}><External href={w.url}>{w.original}</External><small>{w.author} · {sourceLabels[w.source]}</small></div>)}</div>
     <p className="save-status">{saved?(storage==='temporary'?'仅当前页面保留':'本机草稿 · 自动保存'):'修改任一字段后自动保存'}</p>
@@ -175,7 +177,7 @@ export function Desk(){
    <div className="desk-title">
     <h1>选题工作台</h1>
     <div><span>{storage==='temporary'?'仅当前页面':'仅保存在本机'}</span>
-     {(items.some(([, ,count])=>count>0)||Object.keys(shelf.notes).length>0)&&<Erase/>}</div>
+     {(items.some(([, ,count])=>count>0)||Object.keys(shelf.notes).length>0||shelf.aiAssisted.length>0)&&<Erase/>}</div>
    </div>
    <nav className="desk-nav" aria-label="工作台功能">
     {items.map(([id,name,n])=><Link key={id} aria-current={section===id?'page':undefined} href={'/desk?tab='+id}>{name}{n>0&&<span>{n}</span>}</Link>)}

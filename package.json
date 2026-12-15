@@ -14,7 +14,8 @@
     "test:e2e": "playwright test",
     "eval": "node --import tsx --test evals/*.test.ts",
     "db:import": "node --import tsx database/import.ts",
-    "check:sources": "node --import tsx scripts/sources.ts"
+    "check:sources": "node --import tsx scripts/sources.ts",
+    "test:cloud": "playwright test -c playwright.cloud.config.ts"
   },
   "dependencies": {
     "@json-render/core": "0.24.0",
@@ -38,8 +39,8 @@
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "prettier": "3.10.3",
     "postcss": "8.5.35",
+    "prettier": "3.10.3",
     "sharp": "0.34.5",
     "tailwindcss": "4.3.5",
     "tsx": "4.23.16",

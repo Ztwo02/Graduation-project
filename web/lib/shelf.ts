@@ -19,25 +19,28 @@ const draftSchema=z.strictObject({title:paragraph,question:paragraph,difference:
 const id=z.string().regex(/^[a-z0-9-]{2,60}$/)
 const schema=z.strictObject({
  saved:z.array(id),compared:z.array(id).max(3),notes:z.record(id,paragraph),drafts:z.record(id,draftSchema),
+ aiAssisted:z.array(id).default([]),
 })
 export type Draft=z.infer<typeof draftSchema>
 export type Shelf=z.infer<typeof schema>
-export const emptyShelf=():Shelf=>({saved:[],compared:[],notes:{},drafts:{}})
+export const emptyShelf=():Shelf=>({saved:[],compared:[],notes:{},drafts:{},aiAssisted:[]})
 export const readShelf=(value:unknown)=>value===undefined?emptyShelf():schema.parse(value)
 export type ShelfChange=
  |{type:'save'|'compare',id:string,on:boolean}
  |{type:'note',id:string,value:string}
  |{type:'draft',id:string,value:Draft}
  |{type:'discard',id:string}
+ |{type:'assisted',id:string}
  |{type:'reset'}
 export const noteLimit=180
-export function draftFor(d:Direction):Draft{
+export function draftFor(d:Direction,aiAssisted=false):Draft{
  return {title:d.title,question:d.question,difference:"",scope:d.scope,deliverable:d.deliverable,
- method:d.method+d.measure,schedule:[period(d),price(d),d.firstWeek].join("。"),risk:d.risk+d.fallback,ask:"",aiUse:""}
+ method:d.method+d.measure,schedule:[period(d),price(d),d.firstWeek].join("。"),risk:d.risk+d.fallback,ask:"",aiUse:aiAssisted?"使用千问辅助筛选选题方向，已由本人确认筛选条件。":""}
 }
 export function changeShelf(s:Shelf,c:ShelfChange):Shelf {
  switch(c.type){
   case "reset":return emptyShelf()
+  case "assisted":return s.aiAssisted.includes(c.id)?s:{...s,aiAssisted:[...s.aiAssisted,c.id]}
   case "save":
   case "compare":{
    const key=c.type==='save'?'saved':'compared'

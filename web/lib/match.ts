@@ -38,10 +38,13 @@ function preference(catalog:Catalog,d:Direction,c:Constraints):number{
  return (w.id===c.focus?1000:0)+overlap*10+(c.weeks && d.weeks[1]<=c.weeks?2:0)
 }
 
-export function matchDirections(catalog:Catalog,c:Constraints):Direction[]{
+export function candidateDirections(catalog:Catalog,c:Constraints):Direction[]{
  const active=published(catalog)
  return active.directions.filter(d=>conflicts(active,d,c).length===0)
-   .map(d=>({d,score:preference(active,d,c)})).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.d)
+   .map(d=>({d,score:preference(active,d,c)})).sort((a,b)=>b.score-a.score).map(x=>x.d)
+}
+export function matchDirections(catalog:Catalog,c:Constraints):Direction[]{
+ return candidateDirections(catalog,c).slice(0,3)
 }
 
 export function matchExplanation(d:Direction,c:Constraints){

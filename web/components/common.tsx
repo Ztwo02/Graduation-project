@@ -7,11 +7,19 @@ import {fields,sourceLabels,sectors,type Work,type Direction, attribution} from 
 
 export function Dialog({title,children,onClose,wide=false,styleName='panel'}:{title:string;children:ReactNode;onClose:()=>void;wide?:boolean;styleName?:string}){
  const ref=useRef<HTMLDialogElement>(null)
+ const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
+ function dismiss(){
+  if(document.documentElement.dataset.input!=="pointer"||matchMedia("(prefers-reduced-motion: reduce)").matches){onClose();return}
+  if(!ref.current||ref.current.dataset.leaving)return
+  ref.current.dataset.leaving="true"
+  timer.current=setTimeout(onClose,155)
+ }
  useEffect(()=>{
   const el=ref.current!
   const prev=document.activeElement
   el.showModal()
   return ()=>{
+   clearTimeout(timer.current)
    el.close()
    if(prev instanceof HTMLElement && prev.isConnected)prev.focus({preventScroll:true})
   }
@@ -19,9 +27,9 @@ export function Dialog({title,children,onClose,wide=false,styleName='panel'}:{ti
  return <dialog aria-label={title} ref={ref} className={styleName+(wide?' wide':'')} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{
   if(e.target!==ref.current)return
   const b=ref.current!.getBoundingClientRect()
-  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)onClose()
+  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dismiss()
  }}>
-  <div className="panel-heading"><h2>{title}</h2><button className="circle close" aria-label="关闭" onClick={onClose}><X/></button></div>
+  <div className="panel-heading"><h2>{title}</h2><button className="circle close" aria-label="关闭" onClick={dismiss}><X/></button></div>
   {children}
  </dialog>
 }
@@ -38,19 +46,19 @@ export function Cover({work,kind='tile',eager=false}:{work:Pick<Work,'id'|'featu
  loading={eager?"eager":"lazy"} decoding={eager?'sync':'async'} fetchPriority={eager?'high':undefined} className={'cover cover-'+work.id} width={w} height={work.feature?724:825}/>
 }
 
-export function BookmarkButton({work,className="",label=false}:{work:Work;className?:string;label?:boolean}){
+export function BookmarkButton({work,className="",label=false,onAdd}:{work:Work;className?:string;label?:boolean;onAdd?:()=>void}){
  const {shelf,storage,change}=usePortal()
  const saved=shelf.saved.includes(work.id)
  const action=saved?'取消收藏':'收藏'
  return <button type="button" className={className+' save-button'} aria-label={action+'《'+work.title+'》'} title={action}
-  aria-pressed={saved} disabled={storage==='reading'} onClick={()=>change({type:"save",id:work.id,on:!saved})}>
+  aria-pressed={saved} disabled={storage==='reading'} onClick={()=>{if(!saved)onAdd?.();change({type:"save",id:work.id,on:!saved})}}>
   <Bookmark size={20} fill={saved?"currentColor":"none"}/>{label&&(saved?'已收藏':'收藏')}
  </button>
 }
-export function CompareButton({item}:{item:Direction}){
+export function CompareButton({item,onAdd}:{item:Direction;onAdd?:()=>void}){
  const {shelf,storage,change}=usePortal()
  const active=shelf.compared.includes(item.id)
- return <button type="button" className="btn secondary" onClick={()=>change({type:"compare",id:item.id,on:!active})} disabled={storage==='reading'} aria-pressed={active}>
+ return <button type="button" className="btn secondary" onClick={()=>{if(!active&&shelf.compared.length<3)onAdd?.();change({type:"compare",id:item.id,on:!active})}} disabled={storage==='reading'} aria-pressed={active}>
   {active?<Check size={17}/>:<Columns2 size={17}/>}{active?'移出对比':'加入对比'}
  </button>
 }

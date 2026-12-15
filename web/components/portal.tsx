@@ -15,6 +15,7 @@ interface PortalState{
  assistant:AssistantSeed|null
  ask:(seed:AssistantSeed|null)=>void
  onlineModel:boolean
+ notice?:string
 }
 const Portal=createContext<PortalState|null>(null)
 export function usePortal(){
@@ -32,6 +33,16 @@ export function PortalProvider({catalog,onlineModel,children}:{catalog:Catalog;o
  const last=useRef(shelf)
  const dirty=useRef(0)
  const channel=useRef<BroadcastChannel|null>(null)
+ useEffect(()=>{
+  const pointer=()=>{document.documentElement.dataset.input="pointer"}
+  const keyboard=()=>{document.documentElement.dataset.input="keyboard"}
+  window.addEventListener("pointerdown",pointer,true)
+  window.addEventListener("keydown",keyboard,true)
+  return ()=>{
+    window.removeEventListener("pointerdown",pointer,true)
+    window.removeEventListener("keydown",keyboard,true)
+  }
+ },[])
  useEffect(()=>{
    let mounted=true
    const localOnly=()=>{if(mounted) setStorage("temporary")}
@@ -55,8 +66,14 @@ export function PortalProvider({catalog,onlineModel,children}:{catalog:Catalog;o
  },[])
  useEffect(()=>{
    if(!notification)return
-   const timer=setTimeout(()=>setNotification(undefined),2600)
-   return ()=>clearTimeout(timer)
+   let timer:ReturnType<typeof setTimeout>|undefined
+   const sync=()=>{
+    clearTimeout(timer)
+    if(!document.hidden)timer=setTimeout(()=>setNotification(undefined),2850)
+   }
+   sync()
+   document.addEventListener("visibilitychange",sync)
+   return ()=>{clearTimeout(timer);document.removeEventListener("visibilitychange",sync)}
  },[notification])
  function say(message:string){setNotification({message})}
  function change(action:ShelfChange){
@@ -83,7 +100,7 @@ export function PortalProvider({catalog,onlineModel,children}:{catalog:Catalog;o
     channel.current?.postMessage('sync')
    }).catch(()=>setStorage('temporary'))
  }
- return <Portal.Provider value={{catalog,onlineModel,shelf,storage,change,say,assistant,ask}}>
+ return <Portal.Provider value={{catalog,onlineModel,shelf,storage,change,say,assistant,ask,notice:notification?.message}}>
   {storage==='temporary'&&<div className="save-warning" role="alert">浏览器无法保存，内容仅保留在当前页面。离开前请导出或复制。</div>}
   {children}
   <div role="status" aria-live="polite" className="toast-area">{notification&&<span key={notification.message}>{notification.message}</span>}</div>

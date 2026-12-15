@@ -1,0 +1,72 @@
+"use client"
+import {createContext,useContext} from "react"
+import {z} from "zod"
+import Link from "next/link"
+import {ChevronDown} from "lucide-react"
+import {defineCatalog, type Spec} from "@json-render/core"
+import {JSONUIProvider, Renderer, defineRegistry} from "@json-render/react"
+import {schema} from "@json-render/react/schema"
+import {selectedSchema,angles,type Choice} from "@/lib/selection"
+import {primary,period,price,resourceLabels,sourceLabels,type Constraints} from "@/lib/model"
+import {conflicts,matchExplanation} from "@/lib/match"
+import {usePortal} from "./portal"
+import {External,CompareButton,DeskLink,Cover,BookmarkButton} from "./common"
+
+export const recommendationCatalog=defineCatalog(schema,{
+ components:{
+  Results:{props:z.strictObject({}),slots:["default"],description:"已确认条件下的结果，最多三个。"},
+  Direction:{props:selectedSchema,description:"展示已发布方向的原作、范围、验证依据和风险。只能传入已核验编号和一个依据键。"},
+ },actions:{}
+})
+const Request=createContext<{conditions:Constraints;assisted:boolean}>({conditions:{},assisted:false})
+function Item({choice}:{choice:Choice}){
+ const {catalog,ask,change}=usePortal()
+ const {conditions:constraints,assisted}=useContext(Request)
+ const d=catalog.directions.find(item=>item.id===choice.id)
+ if(!d||conflicts(catalog,d,constraints).length)return null
+ const w=primary(catalog,d)
+ const record=()=>{if(assisted)change({type:"assisted",id:d.id})}
+ const close=()=>{record();ask(null)}
+ return <article className="suggestion" data-choice={d.id}>
+  <div className="suggestion-head">
+    <Link href={'/works/'+w.id} onClick={close}><Cover work={w} kind="small"/><span>{w.title}<small>{sourceLabels[w.source]}</small></span></Link>
+    <BookmarkButton work={w} className="circle" onAdd={record}/>
+  </div>
+  <h4>{d.title}</h4>
+  <p className="suggestion-facts">{period(d)} · {price(d)} · {d.skills.slice(0,2).join(" / ")}</p>
+  <p>{d.question}</p>
+  <p className="advice"><strong>匹配理由</strong>{matchExplanation(d,constraints)}</p>
+  <p className="advice"><strong>{angles[choice.angle]}</strong>{d[choice.angle]}</p>
+  {choice.angle!=='scope'&&<p className="advice"><strong>最小范围</strong>{d.scope}</p>}
+  <p className="advice"><strong>注意</strong>{d.resources.length?'需要'+d.resources.map(r=>resourceLabels[r]).join("和")+"。":""}{d.risk}</p>
+  <details>
+   <summary>如何验证<ChevronDown size={15}/></summary>
+   <p>{d.measure}</p>
+  </details>
+  <div className="suggestion-sources">
+   {d.workIds.map(id=>{
+    const ref=catalog.works.find(item=>item.id===id)!
+    return <External key={id} href={ref.url}>查看原作《{ref.original}》</External>
+   })}
+  </div>
+  <div className="actions"><CompareButton item={d} onAdd={record}/><DeskLink item={d} onClick={close}/></div>
+ </article>
+}
+const {registry}=defineRegistry(recommendationCatalog,{
+ components:{
+  Results:({children})=><div className="suggestions">{children}</div>,
+  Direction:({props})=><Item choice={props}/>,
+ }
+})
+// No external object is interpreted as a Spec. Keys, hierarchy, props and all
+// click handlers belong to this code. No streamed URLs, actions or expressions.
+function toSpec(items:Choice[]):Spec{
+ const elements:Spec["elements"]={results:{type:"Results",props:{},children:items.map(i=>i.id)}}
+ for(const item of items)elements[item.id]={type:"Direction",props:selectedSchema.parse(item),children:[]}
+ return {root:"results",elements}
+}
+export function Recommendations({items,conditions,assisted}:{items:Choice[];conditions:Constraints;assisted:boolean}){
+ return <Request.Provider value={{conditions,assisted}}>
+  <JSONUIProvider registry={registry}><Renderer registry={registry} spec={toSpec(items)}/></JSONUIProvider>
+ </Request.Provider>
+}

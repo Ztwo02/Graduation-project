@@ -1,5 +1,7 @@
 import type {Metadata} from "next"
 import {getCatalog} from "@/lib/catalog"
+import {aiEnabled} from "@/lib/provider"
+import {CoachMount} from "@/components/coach-mount"
 import {PortalProvider} from "@/components/portal"
 import {Header,Footer} from "@/components/header"
 import "./globals.css"
@@ -15,10 +17,11 @@ export default async function Layout({children}:{children:React.ReactNode}){
  return <html lang="zh-CN">
   <head><link rel="preload" as="font" type="font/woff2" href="/fonts/exhibit.woff2" crossOrigin="anonymous"/></head>
   <body>
-   <PortalProvider catalog={catalog} onlineModel={Boolean(process.env.DASHSCOPE_API_KEY)}>
+   <PortalProvider catalog={catalog} onlineModel={aiEnabled()}>
     <Header/>
     <main id="main" tabIndex={-1}>{children}</main>
     <Footer/>
+    <CoachMount/>
    </PortalProvider>
   </body>
  </html>
