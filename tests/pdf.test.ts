@@ -109,3 +109,15 @@ test("全目录每个方向均能带上已确认的计划、问题与可点击�
     assert.ok(doc.getTitle()?.includes(d.title))
   }
 })
+
+test("灵感清单保留来自第二个方向的辅助标注，只按当前收藏核对", async () => {
+  const shelf = emptyShelf()
+  shelf.saved = ["xiangbo"]
+  shelf.aiAssisted = ["xiangbo-02"]
+  const pdf = await PDFDocument.load(await listPdf(await font, localCatalog, shelf))
+  assert.match(pdf.getSubject()!, /千问/)
+  assert.equal(refCount(pdf), 1)
+  shelf.saved = ["pear"]
+  const independent = await PDFDocument.load(await listPdf(await font, localCatalog, shelf))
+  assert.doesNotMatch(independent.getSubject()!, /千问/)
+})

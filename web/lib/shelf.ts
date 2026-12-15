@@ -95,6 +95,10 @@ export function draftFor(d: Direction, aiAssisted = false): Draft {
     aiUse: aiAssisted ? "使用千问辅助筛选选题方向，已由本人确认筛选条件。" : "",
   }
 }
+// Seed only on an explicit action. Blank fields in a saved draft are intentional.
+export function studyDraft(d: Direction, assisted = false): Draft {
+  return { ...draftFor(d, assisted), ask: d.route?.mentor ?? "" }
+}
 export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
   switch (c.type) {
     case "reset":

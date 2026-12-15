@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { ArrowRight, ArrowUp, Check, Link2 } from "lucide-react"
 import { levels, pathHref, period, price, resourceLabels, type Direction } from "@/lib/model"
-import { draftFor, formFields } from "@/lib/shelf"
+import { studyDraft, formFields } from "@/lib/shelf"
 import { CompareButton, DeskLink, External } from "./common"
 import { usePortal } from "./portal"
 
@@ -15,13 +15,7 @@ const sampleSteps = ["准备", "操作", "记录"]
 function PersonalIdea({ item }: { item: Direction }) {
   const { shelf, storage, change } = usePortal()
   const saved = shelf.drafts[item.id]
-  const initial = saved ?? {
-    ...draftFor(item, shelf.aiAssisted.includes(item.id)),
-    ask: item.route?.mentor ?? "",
-  }
-  const start = () => {
-    if (!saved && storage !== "reading") change({ type: "start", id: item.id, value: initial })
-  }
+  const initial = saved ?? studyDraft(item, shelf.aiAssisted.includes(item.id))
   return (
     <div className="personal-idea">
       <div className="idea-label">
@@ -59,7 +53,7 @@ function PersonalIdea({ item }: { item: Direction }) {
       </p>
       <div className="actions">
         <CompareButton item={item} />
-        <DeskLink item={item} onNavigate={start} />
+        <DeskLink item={item} />
       </div>
       {shelf.compared.length > 0 && (
         <Link className="text-link bench-link" href="/desk?tab=compare">

@@ -57,7 +57,7 @@ export function planFor(catalog: Catalog, item: Direction, constraints: Constrai
     weeks,
     limits,
     schedule: limits + "首周" + d.firstWeek,
-    ask: weeks + " 周内完成" + d.deliverable + "，能满足本阶段要求吗？" + prompts[group],
+    ask: weeks + " 周内完成" + d.deliverable + "。" + (d.route?.mentor ?? prompts[group]),
   }
 }
 

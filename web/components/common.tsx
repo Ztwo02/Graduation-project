@@ -2,6 +2,7 @@
 import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { Bookmark, X, Check, Columns2, ArrowUpRight, Sparkles, ArrowRight } from "lucide-react"
+import { studyDraft } from "@/lib/shelf"
 import type { ExhibitHit } from "@/lib/match"
 import { usePortal } from "./portal"
 import {
@@ -175,12 +176,19 @@ export function CompareButton({ item, onAdd }: { item: Direction; onAdd?: () => 
   )
 }
 export function DeskLink({ item, onNavigate }: { item: Direction; onNavigate?: () => void }) {
+  const { shelf, change, storage } = usePortal()
+  function start() {
+    if (onNavigate) return onNavigate()
+    if (item.route && storage !== "reading" && !shelf.drafts[item.id]) {
+      change({
+        type: "start",
+        id: item.id,
+        value: studyDraft(item, shelf.aiAssisted.includes(item.id)),
+      })
+    }
+  }
   return (
-    <Link
-      className="btn primary"
-      href={"/desk?tab=brief&direction=" + item.id}
-      onNavigate={onNavigate}
-    >
+    <Link className="btn primary" href={"/desk?tab=brief&direction=" + item.id} onNavigate={start}>
       写讨论单
       <ArrowRight size={17} />
     </Link>

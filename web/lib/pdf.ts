@@ -3,7 +3,7 @@ import {
   sourceLabels,
   recordLabels,
   originalLabel,
-  mainDirection,
+  directionsFor,
   period,
   type Catalog,
   type Work,
@@ -97,7 +97,7 @@ export async function listPdf(font: Uint8Array, catalog: Catalog, shelf: Shelf, 
   const works = shelf.saved.map((id) => active.works.find((w) => w.id === id))
   if (works.some((w) => !w))
     throw new ExportError("清单中有暂停收录的作品。请移除后导出，笔记会保留在本机。")
-  const ai = (w: Work) => shelf.aiAssisted.includes(mainDirection(active, w)?.id ?? "")
+  const ai = (w: Work) => directionsFor(active, w).some((d) => shelf.aiAssisted.includes(d.id))
   const pdf = await paper(font, {
     title: "毕业设计 · 灵感清单",
     assisted: works.some((w) => ai(w!)),
@@ -119,15 +119,19 @@ export async function listPdf(font: Uint8Array, catalog: Catalog, shelf: Shelf, 
     y = 120
   for (const [index, w] of (works as Work[]).entries()) {
     const note = shelf.notes[w.id]?.trim()
-    const d = mainDirection(active, w)
+    const choices = directionsFor(active, w)
     const blocks = [
       { value: credit(w) + (ai(w) ? "  ·  千问辅助筛选" : ""), size: 9.8, color: muted },
       { value: "原题    " + w.original, size: 10, color: muted },
-      ...(d
-        ? [{ value: "延伸方向    " + d.title + "（" + period(d) + "）", size: 10.6, color: ink }]
-        : []),
+      ...choices.map((d, index) => ({
+        value: (index === 0 ? "延伸方向    " : "另一方向    ") + d.title + "（" + period(d) + "）",
+        size: 10.6,
+        color: ink,
+      })),
       {
-        value: note ? "我的笔记    " + note : "借鉴角度    " + (d?.question ?? w.teaser),
+        value: note
+          ? "我的笔记    " + note
+          : "借鉴角度    " + (w.guide?.insight ?? choices[0]?.question ?? w.teaser),
         size: 11,
         color: ink,
       },

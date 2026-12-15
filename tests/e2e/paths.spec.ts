@@ -141,6 +141,8 @@ test("参考作品只有第二条符合条件时，助手保留该方向，收�
   await item.getByRole("button", { name: "加入对比" }).click()
   await page.goto("/desk?tab=compare")
   await expect(page.locator("[data-compare]")).toHaveAttribute("data-compare", "xiangbo-02")
+  await page.getByRole("link", { name: "写讨论单" }).click()
+  await expect(page.getByRole("textbox", { name: "想请导师确认" })).toHaveValue(/纸质样/)
 })
 
 test("复制链接只带作品和方向，键盘能从文末回到当前选项", async ({ page }) => {
