@@ -640,6 +640,14 @@
 }
 .plan-diff .panel-heading {
   padding-inline: 0;
+  flex-wrap: nowrap;
+}
+.plan-diff .panel-heading .close {
+  margin-right: 0;
+  flex: none;
+}
+.plan-diff .panel-heading h2 {
+  font-size: clamp(18px, 5vw, 23px);
 }
 .draft-differences {
   margin-top: 10px;

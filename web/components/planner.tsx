@@ -47,7 +47,8 @@ export default function Planner() {
   const pinned = catalog.directions.find((d) => d.id === id && hasStudio(d))
   const workKey = pinned?.workIds[0] ?? params.get("work")
   const w = catalog.works.find((w) => w.id === workKey)
-  const [stage, move] = useState<Stage>(w ? 1 : 0)
+  const ready = catalog.directions.some(hasStudio)
+  const [stage, move] = useState<Stage>(w && ready ? 1 : 0)
   const seed = pinned && starter?.profile.pin === pinned.id ? starter : undefined
   const [profile, edit] = useState<Profile>(
     () =>
@@ -56,6 +57,9 @@ export default function Planner() {
   )
   const [idea, setIdea] = useState("")
   const [decision, setDecision] = useState<Decision>(blank)
+  // Keep unfinished answers in this mounted session only. Switching a question
+  // must not attribute a test criterion to a different question.
+  const answers = useRef(new Map<string, Decision>())
   const [selected, select] = useState<string>()
   const [record, chooseRecord] = useState<string>()
   const [allowed, setAllowed] = useState<[boolean, boolean]>([false, false])
@@ -76,6 +80,7 @@ export default function Planner() {
       : []
   const item = choices.find((p) => p.item.id === selected) ?? choices[0]
   const startOver = () => {
+    answers.current.clear()
     request.current?.abort()
     working(undefined)
     select(undefined)
@@ -117,6 +122,7 @@ export default function Planner() {
   function enter(manual = false) {
     if (!manual && (sensitive(idea) || refusal(idea)))
       return warn(sensitive(idea) ? concerns.sensitive : concerns.refusal)
+    answers.current.clear()
     edit(manual ? toProfile() : fromMessage(idea))
     setUsed(false)
     recommend(undefined)
@@ -142,12 +148,32 @@ export default function Planner() {
   }
   function choose(p: Picked) {
     const suggestion = question?.id === p.item.id ? question : undefined
-    setDecision({
-      ...decision,
-      focus: decision.subject ? decision.focus : (suggestion?.focus ?? p.focus),
-    })
+    setDecision(answers.current.get(p.item.id) ?? { ...blank, focus: suggestion?.focus ?? p.focus })
     select(p.item.id)
     go(3)
+  }
+  function updateAnswer(key: string, values: Decision, adopt = false) {
+    warn("")
+    report("")
+    let next = values
+    if (values.focus !== decision.focus) {
+      answers.current.set(key + "/" + decision.focus, decision)
+      const old = answers.current.get(key + "/" + values.focus)
+      const match = old?.subject === values.subject ? old : undefined
+      next = {
+        ...values,
+        aim: adopt ? decision.aim : (match?.aim ?? ""),
+        criterion: match?.criterion,
+      }
+    }
+    if (
+      values.subject !== decision.subject ||
+      values.aim !== decision.aim ||
+      (values.focus !== decision.focus && !adopt)
+    )
+      respond(undefined)
+    answers.current.set(key, next)
+    setDecision(next)
   }
   function validate() {
     if (!decisionSchema.safeParse(decision).success) {
@@ -252,6 +278,7 @@ export default function Planner() {
       if (onlineModel && creditFor(data.aided).includes(serviceNames[onlineModel]))
         change({ type: "assisted", id: p.item.id, service: onlineModel })
       setAllowed([false, false])
+      answers.current.clear()
       chooseRecord(data.key)
       go(4)
     } catch {
@@ -261,6 +288,8 @@ export default function Planner() {
     }
   }
   function revise(project: Project) {
+    answers.current.clear()
+    answers.current.set(project.direction, project.decision)
     chooseRecord(undefined)
     setIdea("")
     setAllowed([false, false])
@@ -273,6 +302,7 @@ export default function Planner() {
     go(3)
   }
   function resume(key: string) {
+    answers.current.clear()
     setAllowed([false, false])
     chooseRecord(key)
     go(4)
@@ -349,12 +379,25 @@ export default function Planner() {
                   继续上次的「{shelf.projects[0].decision.subject}」<ArrowRight size={17} />
                 </button>
               )}
-              <Describe
-                idea={idea}
-                setIdea={setIdea}
-                next={() => enter()}
-                manual={() => enter(true)}
-              />
+              {ready ? (
+                <Describe
+                  idea={idea}
+                  setIdea={setIdea}
+                  next={() => enter()}
+                  manual={() => enter(true)}
+                />
+              ) : (
+                <>
+                  <h2>这版作品库还没有定制练习</h2>
+                  <p className="lead">
+                    仍可查看作品、比较方向和编辑讨论单。已存方案的试做记录可以从上方打开。
+                  </p>
+                  <Link className="btn primary" href="/#exhibits">
+                    浏览现有作品
+                    <ArrowRight size={17} />
+                  </Link>
+                </>
+              )}
             </>
           )}
           {stage === 1 && (
@@ -384,17 +427,7 @@ export default function Planner() {
               value={decision}
               initial={proposed}
               advice={advice}
-              set={(values) => {
-                warn("")
-                report("")
-                setDecision(values)
-                if (
-                  values.subject !== decision.subject ||
-                  values.aim !== decision.aim ||
-                  (values.focus !== decision.focus && values.focus !== advice?.focus)
-                )
-                  respond(undefined)
-              }}
+              set={(values, adopt) => updateAnswer(item.item.id, values, adopt)}
               back={() => go(2)}
               cloud={cloud}
               disable={disable}

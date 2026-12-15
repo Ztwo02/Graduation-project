@@ -215,7 +215,7 @@ export function Personalize({
 }: {
   picked: Picked
   value: Decision
-  set: (v: Decision) => void
+  set: (v: Decision, adopt?: boolean) => void
   advice?: Counsel
   initial?: Counsel
   back: () => void
@@ -312,7 +312,7 @@ export function Personalize({
               <button
                 type="button"
                 className="text-link"
-                onClick={() => set({ ...value, focus: advice.focus })}
+                onClick={() => set({ ...value, focus: advice.focus }, true)}
               >
                 采纳「{lab.choices[advice.focus].title}」
               </button>
