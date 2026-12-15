@@ -4,7 +4,7 @@ import { draftWithPlan, planFor } from "../web/lib/brief-plan"
 import { soloConstraints } from "../web/lib/match"
 import { localCatalog } from "../web/lib/catalog"
 import { draftFor, emptyShelf } from "../web/lib/shelf"
-import { briefPdf, listPdf } from "../web/lib/pdf"
+import { briefPdf, listPdf, practicePdf } from "../web/lib/pdf"
 async function writeExamples() {
   const dir = "output/pdf"
   await mkdir(dir, { recursive: true })
@@ -25,6 +25,25 @@ async function writeExamples() {
     await briefPdf(font, localCatalog, menu, menuDraft, false, true),
   )
   if (process.argv.includes("--four-week-only")) return
+  const fold = localCatalog.directions.find((d) => d.id === "xiangbo-02")!
+  await writeFile(
+    dir + "/first-week.pdf",
+    await practicePdf(font, localCatalog, fold.id, false, true),
+  )
+  const foldDraft = {
+    ...draftFor(fold),
+    title: "从碗沿到碗心的观察折页设计",
+    difference:
+      "改用一件有公开出处的陶碗，自绘碗沿和碗心细节。用展开顺序替代游戏提示，比较从整体到局部和反向阅读两种方案。",
+    question: "先给一处局部线索再展示整碗，能否让读者在同一跨页找到需要对照的位置？",
+    ask: fold.route!.mentor,
+    aiUse: "AI 协助整理练习示例。尚未实际测试，正式提交时需按校方要求填写。",
+  }
+  await writeFile(
+    dir + "/fold-brief.pdf",
+    await briefPdf(font, localCatalog, fold, foldDraft, false, true),
+  )
+  if (process.argv.includes("--study-only")) return
   const shelf = emptyShelf()
   shelf.notes = {
     "view-campus":

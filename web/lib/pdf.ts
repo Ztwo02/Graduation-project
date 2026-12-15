@@ -3,6 +3,7 @@ import {
   sourceLabels,
   recordLabels,
   originalLabel,
+  sourceEntry,
   directionsFor,
   period,
   type Catalog,
@@ -165,5 +166,93 @@ export async function listPdf(font: Uint8Array, catalog: Catalog, shelf: Shelf, 
       y += 5
     }
   }
+  return pdf.save()
+}
+
+// A blank worksheet for the first rehearsal. Resolve every line against the
+// current catalogue. A personal draft, chat or search query is never an input.
+export async function practicePdf(
+  font: Uint8Array,
+  catalog: Catalog,
+  id: string,
+  assisted: boolean,
+  sample = false,
+) {
+  const active = published(catalog)
+  const d = active.directions.find((item) => item.id === id)
+  if (!d) throw new ExportError("该方向的参考资料已暂停收录。请重新选择。")
+  const refs = d.workIds.map((id) => active.works.find((w) => w.id === id)!)
+  const guide = refs[0].guide
+  const route = d.route
+  if (!guide || !route) throw new ExportError("这个方向尚未提供首周练习。")
+  const pdf = await paper(font, { title: "首周练习单 · " + d.title, assisted, sample })
+  const page = pdf.page("首周练习单")
+  const right = width - margin
+  const shortcut = sourceEntry(refs[0])
+  const headings = pdf.wrap(d.title, 21, inner)
+  const lines = pdf.wrap(d.question, 12, inner)
+  let y = 92
+  for (const [i, line] of headings.entries()) {
+    if (i) y += 28
+    pdf.text(page, line, margin, y, 21)
+  }
+  y += 5
+  for (const line of lines) pdf.text(page, line, margin, (y += 18), 12, muted)
+
+  pdf.rule(page, (y += 17), 0.9, ink)
+  pdf.text(page, "从原作找线索", margin, (y += 24), 14)
+  if (shortcut) {
+    const link = shortcut.label + " ↗"
+    pdf.right(page, link, right, y, 10, green)
+    const w = pdf.measure(link, 10)
+    pdf.link(page, shortcut.href, right - w, y - 12, w, 16)
+  }
+  y += 6
+  for (const work of refs) {
+    const text = pdf.wrap(work.original + "  /  " + credit(work), 9.5, inner - 60)
+    const top = y
+    for (const row of text) pdf.text(page, row, margin, (y += 14), 9.5, muted)
+    pdf.right(page, originalLabel(work) + " ↗", right, top + 14, 9.5, green)
+    pdf.link(page, work.url, margin, top + 3, inner, y - top + 2)
+    y += 4
+  }
+  const row = (label: string, value: string, tone = ink, size = 11.2) => {
+    const offset = 57
+    y += 6
+    const rows = pdf.wrap(value, size, inner - offset)
+    for (const [i, line] of rows.entries()) {
+      y += size * 1.53
+      if (i === 0) pdf.text(page, label, margin, y, 10.4, green)
+      pdf.text(page, line, margin + offset, y, size, tone)
+    }
+  }
+  row("先看哪里", guide.look)
+  row("资料边界", guide.boundary, muted, 10)
+  pdf.rule(page, (y += 18), 0.9, ink)
+  pdf.text(page, "第一周小样", margin, (y += 24), 14)
+  pdf.right(page, "编辑拟定的练习，请自行验证并记录。", right, y, 9.5)
+  y += 4
+  for (const line of pdf.wrap(d.firstWeek, 12, inner)) pdf.text(page, line, margin, (y += 18), 12)
+  row("准备", route.sample[0])
+  row("操作", route.sample[1])
+  row("记录", route.sample[2])
+  row("如何判断", d.measure)
+  pdf.rule(page, (y += 18), 0.9, ink)
+  pdf.text(page, "我的记录", margin, (y += 24), 14)
+  pdf.text(page, "日期  __________________", right - 104, y, 9.5, muted)
+
+  const question = pdf.wrap(route.mentor, 11.2, inner - 78)
+  const bottom = 775 - question.length * 17
+  const lineHeight = (bottom - y - 17) / 4
+  if (lineHeight < 22) throw new ExportError("练习内容无法排入一页，请先在作品页查看步骤。")
+  for (const label of ["我换了什么材料或做法", "发现了什么，还要改哪里"]) {
+    pdf.text(page, label, margin, y + lineHeight - 5, 9.7, muted)
+    for (let i = 0; i < 2; i++) {
+      y += lineHeight
+      pdf.rule(page, y)
+    }
+  }
+  pdf.text(page, "和导师确认", margin, bottom + 17, 11, green)
+  question.forEach((line, i) => pdf.text(page, line, margin + 78, bottom + (i + 1) * 17, 11.2))
   return pdf.save()
 }

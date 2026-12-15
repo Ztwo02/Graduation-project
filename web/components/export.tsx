@@ -19,9 +19,11 @@ function getFont() {
     }))
 }
 
-type Props = { brief?: { item: Direction; draft: Draft; assisted: boolean } }
-export function ExportButton({ brief }: Props) {
-  const { catalog, shelf, say, verify, revisionIssue, refresh } = usePortal()
+type Props =
+  | { brief?: { item: Direction; draft: Draft; assisted: boolean }; practice?: never }
+  | { practice: Direction; brief?: never }
+export function ExportButton({ brief, practice }: Props) {
+  const { catalog, shelf, storage, say, verify, revisionIssue, refresh } = usePortal()
   const [pending, setPending] = useState(false)
   const mounted = useRef(true)
   useEffect(() => {
@@ -32,23 +34,29 @@ export function ExportButton({ brief }: Props) {
   }, [])
   const [warning, warn] = useState("")
   const error = brief ? checkDraft(brief.draft)[0] : undefined
-  const label = brief ? "讨论单" : "灵感清单"
+  const label = practice ? "首周练习单" : brief ? "讨论单" : "灵感清单"
+  const id = practice?.id ?? brief?.item.id
   async function download() {
     if (error || pending) return
     setPending(true)
     warn("")
     try {
       if (!(await verify())) return
-      const [{ briefPdf, listPdf }, font] = await Promise.all([import("@/lib/pdf"), getFont()])
-      const data = brief
-        ? await briefPdf(font, catalog, brief.item, brief.draft, brief.assisted)
-        : await listPdf(font, catalog, shelf)
+      const [{ briefPdf, listPdf, practicePdf }, font] = await Promise.all([
+        import("@/lib/pdf"),
+        getFont(),
+      ])
+      const data = practice
+        ? await practicePdf(font, catalog, practice.id, shelf.aiAssisted.includes(practice.id))
+        : brief
+          ? await briefPdf(font, catalog, brief.item, brief.draft, brief.assisted)
+          : await listPdf(font, catalog, shelf)
       if (!mounted.current) return
       if (!(await verify()) || !mounted.current) return
       const url = URL.createObjectURL(new Blob([new Uint8Array(data)], { type: "application/pdf" }))
       const a = document.createElement("a")
       a.href = url
-      a.download = "毕设指南针-" + label + (brief ? "-" + brief.item.id : "") + ".pdf"
+      a.download = "毕设指南针-" + label + (id ? "-" + id : "") + ".pdf"
       document.body.append(a)
       a.click()
       a.remove()
@@ -62,7 +70,13 @@ export function ExportButton({ brief }: Props) {
   }
   return (
     <div className="export-box">
-      <button className="btn primary" disabled={!!error || pending} onClick={download}>
+      <button
+        type="button"
+        className={practice ? "text-link download-practice" : "btn primary"}
+        disabled={!!error || pending || storage === "reading"}
+        aria-busy={pending}
+        onClick={download}
+      >
         <Download size={17} />
         {pending ? "正在生成 PDF…" : "导出" + label + " PDF"}
       </button>

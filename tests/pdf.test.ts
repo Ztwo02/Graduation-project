@@ -3,10 +3,10 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { PDFDocument, PDFName, PDFArray, PDFDict, PDFString } from "pdf-lib"
 import { draftWithPlan, planFor } from "../web/lib/brief-plan"
-import { resourceLabels, type Resource } from "../web/lib/model"
+import { sourceEntry, resourceLabels, type Resource } from "../web/lib/model"
 import { localCatalog } from "../web/lib/catalog"
 import { draftFor, emptyShelf, formFields } from "../web/lib/shelf"
-import { briefPdf, listPdf, checkDraft, ExportError } from "../web/lib/pdf"
+import { practicePdf, briefPdf, listPdf, checkDraft, ExportError } from "../web/lib/pdf"
 
 const font = readFile("web/public/fonts/discussion.ttf")
 const refCount = (doc: PDFDocument) =>
@@ -120,4 +120,36 @@ test("灵感清单保留来自第二个方向的辅助标注，只按当前收�
   shelf.saved = ["pear"]
   const independent = await PDFDocument.load(await listPdf(await font, localCatalog, shelf))
   assert.doesNotMatch(independent.getSubject()!, /千问/)
+})
+
+test("72 个首周练习均为单页，原作及定位均可点击，缺失依据时阻止生成", async () => {
+  const ttf = await font
+  for (const d of localCatalog.directions) {
+    const pdf = await PDFDocument.load(await practicePdf(ttf, localCatalog, d.id, true))
+    assert.equal(pdf.getPageCount(), 1, d.id)
+    assert.match(pdf.getSubject()!, /千问/)
+    assert.ok(pdf.getTitle()?.includes(d.title))
+    const page = pdf.getPage(0)
+    assert.equal(Math.round(page.getHeight()), 842)
+    const links = page.node.lookup(PDFName.of("Annots"), PDFArray)
+    const sources = d.workIds.map((id) => localCatalog.works.find((w) => w.id === id)!)
+    const entry = sourceEntry(sources[0])
+    const expected = [...sources.map((w) => w.url), ...(entry ? [entry.href] : [])]
+    const actual = links.asArray().map((_, i) => {
+      const annot = links.lookup(i, PDFDict)
+      const target = annot.lookup(PDFName.of("A"), PDFDict).lookup(PDFName.of("URI"), PDFString)
+      return target.decodeText()
+    })
+    assert.deepEqual(actual.sort(), expected.sort(), d.id)
+  }
+  const gone = structuredClone(localCatalog)
+  gone.works.find((w) => w.id === "campus-map")!.status = "paused"
+  await assert.rejects(practicePdf(ttf, gone, "view-campus-01", false), /暂停/)
+  await assert.doesNotReject(practicePdf(ttf, gone, "view-campus-02", false))
+  const old = structuredClone(localCatalog)
+  delete old.directions[0].route
+  await assert.rejects(practicePdf(ttf, old, old.directions[0].id, false), /练习/)
+  const huge = structuredClone(localCatalog)
+  huge.directions[0].route!.sample[0] = "见原作".repeat(600)
+  await assert.rejects(practicePdf(ttf, huge, huge.directions[0].id, false), /一页/)
 })

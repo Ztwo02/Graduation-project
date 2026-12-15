@@ -83,7 +83,7 @@
 }
 .path-choices button[aria-pressed="true"] {
   background: var(--hint);
-  border-color: #b6cf64;
+  border-color: var(--green);
   color: var(--green);
 }
 .path-choices strong {
@@ -124,7 +124,7 @@
   font-size: 14px;
 }
 .path-menu .text-link {
-  min-height: 42px;
+  min-height: 44px;
   text-decoration: underline;
 }
 .study-notes {
@@ -143,7 +143,7 @@
 }
 .study-notes .study-pivot {
   font-size: 17px;
-  color: #494f46;
+  color: var(--ink);
 }
 .read-list {
   margin-top: 12px;
@@ -169,6 +169,12 @@
 }
 .first-try li strong {
   color: var(--green);
+  font-weight: 600;
+}
+.first-try .download-practice {
+  color: var(--green);
+  min-height: 44px;
+  margin: 7px 0 -9px;
   font-weight: 600;
 }
 .first-try .sample-note {
@@ -298,5 +304,18 @@
   }
   .first-try li {
     grid-template-columns: 3em 1fr;
+  }
+}
+
+@media (pointer: coarse), (max-width: 800px) {
+  .reading .line-link,
+  .work-intro figcaption .line-link {
+    min-height: 44px;
+  }
+  .work-intro figcaption {
+    column-gap: 18px;
+  }
+  .reference-links {
+    row-gap: 0;
   }
 }

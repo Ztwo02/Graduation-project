@@ -181,3 +181,27 @@ test("复制链接只带作品和方向，键盘能从文末回到当前选项",
   await expect(page.locator("[data-direction]")).toHaveAttribute("data-direction", "xiangbo-02")
   expect(await button.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s")
 })
+
+test("首周练习单只带当前方向与来源，可独立导出，资料更新后拦截旧页面", async ({ page }) => {
+  let downloads = 0
+  page.on("download", () => downloads++)
+  await page.goto("/works/portal?direction=portal-02#direction")
+  const button = page.getByRole("button", { name: "导出首周练习单 PDF" })
+  const pending = page.waitForEvent("download")
+  await button.click()
+  const file = await pending
+  expect(file.suggestedFilename()).toMatch(/首周练习单-portal-02\.pdf$/)
+  const pdf = await PDFDocument.load(await readFile(await file.path()))
+  expect(pdf.getPageCount()).toBe(1)
+  expect(pdf.getTitle()).toContain(
+    await page.locator('.path-choices [aria-pressed="true"] strong').innerText(),
+  )
+  await page.route("**/api/catalog", (route) =>
+    route.fulfill({ json: { version: "a".repeat(64) } }),
+  )
+  await button.click()
+  await expect(page.getByRole("alert").filter({ hasText: "作品库已更新" }).first()).toBeVisible()
+  expect(downloads).toBe(1)
+  await page.goto("/desk?tab=brief")
+  await expect(page.getByRole("heading", { name: "先选一个方向" })).toBeVisible()
+})

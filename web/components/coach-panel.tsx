@@ -409,7 +409,7 @@ export default function CoachPanel() {
               <>
                 {fromGallery && manual && !result && (
                   <p className="tip generation">
-                    已带入作品展的资源条件与所选专业、行业。难度作为上限，关键词和来源只用于浏览。
+                    已带入作品展的资源条件与所选专业、行业。难度作为上限。关键词和来源、材料类型仅用于浏览。
                   </p>
                 )}
                 {source.via === "ai" && (

@@ -7,6 +7,7 @@ import { ArrowRight, ArrowUp, Check, Link2 } from "lucide-react"
 import { levels, pathHref, period, price, resourceLabels, type Direction } from "@/lib/model"
 import { studyDraft, formFields } from "@/lib/shelf"
 import { CompareButton, DeskLink, External } from "./common"
+import { ExportButton } from "./export"
 import { usePortal } from "./portal"
 
 const difference = formFields.find((field) => field.key === "difference")!
@@ -111,6 +112,7 @@ function PathNotes({ item: d, returnToMenu }: { item: Direction; returnToMenu?: 
               ))}
             </ol>
             <p className="sample-note">小样由编辑拟定，仅供练习。请用自己的材料验证并记录结果。</p>
+            {links[0].guide && <ExportButton practice={d} />}
           </>
         )}
       </section>
