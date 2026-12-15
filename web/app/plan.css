@@ -968,3 +968,13 @@
 .rehearsal-result :is(.text-link, .plan-help) {
   margin-top: 8px;
 }
+
+.evidence .plan-sheet {
+  margin-top: 18px;
+  padding-left: 15px;
+  border-left: 3px solid var(--lime);
+  font-size: 15px;
+}
+.plan-sheet .text-link {
+  margin-top: 5px;
+}

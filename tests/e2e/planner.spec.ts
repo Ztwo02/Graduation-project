@@ -44,6 +44,14 @@ test("从作品展到试做，练习不生成研究记录，行动方案和进�
   await expect(material).toBeFocused()
   await expect(material).toHaveValue("")
   await material.fill("我自己的三楼座位时间表")
+  const table = page.waitForEvent("download")
+  await button(page, "下载空白记录表 CSV").click()
+  const sheet = await table
+  expect(sheet.suggestedFilename()).toContain("座位预约的时段边界测试.csv")
+  const header = await readFile(await sheet.path(), "utf-8")
+  expect(header).toBe(
+    "\uFEFF座位编号,原预约开始,原预约结束,申请开始,申请结束,预期结果,实际结果,差异原因\r\n",
+  )
   await page.getByLabel("完成第 1 周").check()
   await expect(page.locator(".today h3")).toContainText("接着做第 2 周")
   await page.getByLabel("准备怎么改").fill("再测半小时重叠")
@@ -143,6 +151,7 @@ test("没有可行方向时先补条件，移除来源后只保留笔记，不�
   await button(page, "导出行动方案 PDF").click()
   await expect(page.getByText("原方向有变化，请重新核对")).toBeVisible()
   await expect(button(page, "导出行动方案 PDF")).toHaveCount(0)
+  await expect(button(page, "下载空白记录表 CSV")).toHaveCount(0)
   await expect(page.locator("#trial-material")).toHaveValue("一次独立观察")
   expect(files).toEqual([])
 })

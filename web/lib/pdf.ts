@@ -13,6 +13,7 @@ import {
 import { combined, creditFor, type Assistance } from "./services"
 import { assistance, type Shelf, type Draft, formFields } from "./shelf"
 import { paper, margin, width, inner, muted, ink, green } from "./paper"
+import { rehearsalFor } from "./rehearsals"
 import { planLesson } from "./planner"
 import { type Project, asProfile, unchanged } from "./projects"
 import { checkDraft, ExportError } from "./pdf-validate"
@@ -314,8 +315,16 @@ export async function projectPdf(
   block(lesson.tool, 10.5, muted)
   block("完成标志　" + timeline[0].proof + "，并标出还需要复查的地方。", 11)
   block(lesson.confirmation, 10.2, muted)
-  heading("小样示例　请替换材料后自己验证")
-  d.route.sample.forEach((s, i) => block(["准备", "操作", "记录"][i] + "　" + s, 10.6))
+  const trial = rehearsalFor(project.choice)
+  if (trial) {
+    heading("先用虚构情境试一次")
+    block(trial.scene, 10.9)
+    block("核对　" + trial.answer + "。" + trial.explain, 10.4)
+    block("换成自己的材料，按这些栏目记录　" + trial.columns.join(" · "), 10.2, muted)
+  } else {
+    heading("小样示例　请替换材料后自己验证")
+    d.route.sample.forEach((s, i) => block(["准备", "操作", "记录"][i] + "　" + s, 10.6))
+  }
   heading("查阅原作")
   const shortcut = sourceEntry(refs[0])
   if (shortcut) {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import entries from "../content/rehearsals.json"
 import { localCatalog } from "../web/lib/catalog"
-import { rehearsalFor } from "../web/lib/rehearsals"
+import { rehearsalFor, blankSheet } from "../web/lib/rehearsals"
 import { planLesson, toProfile } from "../web/lib/planner"
 
 test("每个可选问题都有专属情境、反馈和可以拿给导师看的第一份材料", () => {
@@ -20,6 +20,11 @@ test("每个可选问题都有专属情境、反馈和可以拿给导师看的�
       assert.ok(task, title)
       assert.ok(!used.has(title) && !scenes.has(task.scene))
       assert.ok(task.scene.endsWith("？"), title)
+      assert.ok(task.columns.length >= 4 && task.columns.length <= 9)
+      assert.equal(new Set(task.columns).size, task.columns.length)
+      const sheet = blankSheet(title)
+      assert.equal(sheet, "\uFEFF" + task.columns.join(",") + "\r\n")
+      assert.doesNotMatch(sheet!, /[=+@-]/u)
       assert.equal(new Set(task.options).size, 2)
       assert.ok(task.options.includes(task.answer))
       assert.ok(task.explain.length >= 20, title)

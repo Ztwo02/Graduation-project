@@ -1,12 +1,13 @@
 "use client"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowRight, ChevronDown, Trash2, Check } from "lucide-react"
+import { ArrowRight, ChevronDown, Trash2, Check, Download } from "lucide-react"
 import { usePortal } from "./portal"
 import { External, Dialog } from "./common"
 import { Rehearsal } from "./rehearsal"
 import { ExportButton } from "./export"
+import { rehearsalFor, blankSheet } from "@/lib/rehearsals"
 import { planLesson } from "@/lib/planner"
 import { asProfile, unchanged, entryNames, type Project, type RecordLine } from "@/lib/projects"
 import { assistance, formFields, type Draft } from "@/lib/shelf"
@@ -109,7 +110,47 @@ function Transfer({ id, proposal }: { id: string; proposal: Draft }) {
   )
 }
 
-function Evidence({ project }: { project: Project }) {
+function BlankSheet({ project }: { project: Project }) {
+  const { verify, say } = usePortal()
+  const [checking, setChecking] = useState(false)
+  const link = useRef<HTMLAnchorElement>(null)
+  const example = rehearsalFor(project.choice)
+  const csv = blankSheet(project.choice)
+  if (!example || !csv) return null
+  return (
+    <div className="plan-sheet">
+      <p>要连续记录多次，可以按这些栏目做一张表。</p>
+      <p className="plan-help">{example.columns.join(" · ")}</p>
+      <button
+        type="button"
+        className="text-link"
+        disabled={checking}
+        onClick={async () => {
+          setChecking(true)
+          try {
+            if ((await verify()) && link.current) {
+              link.current.click()
+              say("记录表只含表头，请用自己的材料填写。")
+            }
+          } finally {
+            setChecking(false)
+          }
+        }}
+      >
+        <Download size={16} />
+        {checking ? "正在核对来源…" : "下载空白记录表 CSV"}
+      </button>
+      <a
+        ref={link}
+        hidden
+        href={"data:text/csv;charset=utf-8," + encodeURIComponent(csv)}
+        download={"空白记录表-" + project.choice + ".csv"}
+      />
+    </div>
+  )
+}
+
+function Evidence({ project, active = false }: { project: Project; active?: boolean }) {
   const { change, storage } = usePortal()
   return (
     <section className="evidence">
@@ -118,6 +159,7 @@ function Evidence({ project }: { project: Project }) {
         {storage === "local" ? "自动保存在本机。" : "仅临时保存。"}不发送给
         AI，也不写入导师讨论单。请跳过个人信息。
       </p>
+      {active && <BlankSheet project={project} />}
       {(Object.keys(entryNames) as (keyof RecordLine)[]).map((field) => (
         <label className="plan-field" key={field}>
           <span>{entryNames[field]}</span>
@@ -294,7 +336,7 @@ export function Practice({
           {entry && <External href={entry.href}>{entry.label}</External>}
         </div>
       </details>
-      <Evidence project={project} />
+      <Evidence project={project} active />
       <section className="schedule">
         <h3>
           按周推进{" "}
