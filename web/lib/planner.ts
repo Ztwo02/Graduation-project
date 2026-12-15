@@ -1,4 +1,5 @@
 import { z } from "zod"
+import terms from "../../content/interests.json"
 import {
   constraintsSchema,
   primary,
@@ -173,7 +174,7 @@ export type Picked = {
   gap: string
   tool: string
   focus: 0 | 1
-  overlap: string[]
+  topic?: string
 }
 
 // Restrict before scoring. Common words in subject names should not drown out
@@ -186,7 +187,7 @@ function keywords(s: string) {
       for (let i = 0; i < word.length - 1; i++) {
         const token = word.slice(i, i + 2)
         if (
-          !/^(专业|设计|校园|软件|计算|算机|想做|喜欢|研究|想用|旅游|电商|经管|开发|进行|分析|数据|项目|可以|学生|自己|问题|毕设|工作|系统)$/.test(
+          !/^(专业|设计|校园|软件|计算|算机|想做|喜欢|研究|想用|旅游|电商|经管|开发|进行|分析|数据|项目|可以|学生|自己|问题|毕设|工作|系统|公开|资料|比较|一个|信息|多个|管理|时间|没有|应用|我的|技术|用过|明白|四周|需要|模拟|页面)$/.test(
             token,
           )
         )
@@ -198,12 +199,34 @@ function keywords(s: string) {
 function skillMatches(d: GuidedDirection, skill: Skill) {
   return d.studio.skill === skill || skillMap[skill][0].test(d.skills.join(" "))
 }
+const interestTerms = new Map(Object.entries(terms))
+function firstFocus(studio: Studio, tokens: Set<string>, topic?: string): 0 | 1 {
+  const scores = [0, 0]
+  for (const token of tokens) {
+    if (topic?.includes(token)) continue
+    const match = studio.choices.map((x) =>
+      x.title.includes(token)
+        ? 4
+        : x.question.includes(token)
+          ? 2
+          : (x.action + " " + (x.proof ?? "")).includes(token)
+            ? 1
+            : 0,
+    )
+    // Shared words say which direction fits, not which of its two questions.
+    if (match[0] && match[1]) continue
+    scores[0] += match[0]
+    scores[1] += match[1]
+  }
+  return scores[1] > scores[0] ? 1 : 0
+}
 export function rankPaths(catalog: Catalog, params: Profile): Picked[] {
   const p = profileSchema.parse(params)
   const c = p.conditions
   const active = published(catalog)
   const text = positive(c.interest ?? "")
   const tokens = keywords(text)
+  const compact = text.replace(/\s+/g, "")
   const blocked = Array.from(
     (c.interest ?? "").matchAll(
       /(?:不想|不考虑|不要|别做|排除|不做|避免)(?:做|用)?(问卷|实验|访谈|调查|实地|现场|编程|写代码|硬件|三维|插画|推荐排序)/g,
@@ -237,7 +260,12 @@ export function rankPaths(catalog: Catalog, params: Profile): Picked[] {
       const overlap = Array.from(tokens).filter((token) =>
         (title + " " + body).toLowerCase().includes(token),
       )
+      const topic = interestTerms
+        .get(w.id)
+        ?.filter((key) => compact.includes(key))
+        .sort((a, b) => b.length - a.length)[0]
       const score =
+        (topic ? 14 + Math.min(8, topic.length) : 0) +
         overlap.reduce(
           (n, t) =>
             n + (d.title.toLowerCase().includes(t) ? 9 : title.toLowerCase().includes(t) ? 5 : 2),
@@ -253,8 +281,13 @@ export function rankPaths(catalog: Catalog, params: Profile): Picked[] {
         ? "能用上你选的" + matching.map((s) => skillLabels[s]).join("、") + "。"
         : "可以从" + style + "开始。"
       const same = c.focus === w.id ? "沿用你选的《" + w.title + "》。" : ""
-      const interest = overlap.find((t) => title.toLowerCase().includes(t) && t.length >= 2)
-      const entry = same || (interest ? "从你提到的「" + interest + "」入手。" : "")
+      const entry =
+        same ||
+        (topic
+          ? "你提到「" + topic + "」。"
+          : text.trim()
+            ? "主要按技能和可用条件筛选，请先核对场景是否合适。"
+            : "")
       const why = entry + fit + matchExplanation(d, c)
       const gap = matching.length
         ? "先确认你能独立处理" + d.skills.join("、") + "中的关键一步。"
@@ -262,13 +295,9 @@ export function rankPaths(catalog: Catalog, params: Profile): Picked[] {
           "可先从" +
           d.skills[0] +
           "开始。"
-      const lensScore = d.studio.choices.map(
-        (o) =>
-          Array.from(tokens).filter((t) => o.title.includes(t) || o.question.includes(t)).length,
-      )
-      const focus: 0 | 1 = lensScore[1] > lensScore[0] ? 1 : 0
+      const focus = firstFocus(d.studio, tokens, topic)
       const tool = skillMap[full ? d.studio.skill : (matching[0] ?? d.studio.skill)][1]
-      return { picked: { item: d, why, gap, tool, focus, overlap }, explicit, rank }
+      return { picked: { item: d, why, gap, tool, focus, topic }, explicit, rank }
     })
     .filter((x) => !x.explicit)
     .sort((a, b) => b.rank - a.rank)

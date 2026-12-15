@@ -159,3 +159,18 @@ test("个人验证依据只进入自己的计划和讨论单，最长组合也�
     }
   }
 })
+
+test("直接说出想研究的具体问题时，保留题意。没有同题作品时说明匹配的限制", () => {
+  const other = rankPaths(localCatalog, fromMessage("我擅长手绘，想做宠物寄养护理，没预算"))[0]
+  assert.equal(other.topic, undefined)
+  assert.match(other.why, /核对场景/)
+  for (const d of localCatalog.directions) {
+    const p = toProfile({ weeks: 12, budget: 1000, teamSize: 5, excluded: [] }, d.id)
+    for (const i of [0, 1] as const) {
+      p.conditions.interest = d.studio!.choices[i].title
+      const top = rankPaths(localCatalog, p)[0]
+      assert.equal(top.item.id, d.id)
+      assert.equal(top.focus, i, p.conditions.interest)
+    }
+  }
+})
