@@ -22,6 +22,13 @@
 - [版本检查](../web/app/api/catalog/route.ts) 只返回当前公开目录的 SHA-256 摘要，响应禁止缓存。推荐和导出前发起同源 GET，不带草稿、条件或来源页地址。模型排序结束、异常降级、中途改用本地匹配或生成 PDF 后，在展示或下载前再次核对版本。数据库模式回到标签页时也复查。发现换版提示刷新。内置演示目录允许断网后继续使用已加载记录。数据库模式无法核对时暂停新推荐和导出，避免用旧目录顶替。已展示的旧画面和已下载文件无法远程抹除。
 - [导出组件](../web/components/export.tsx) 动态加载 pdf-lib、fontkit 和本站中文字体，PDF 在浏览器内生成，不传笔记。清单按需分页，讨论单固定一页 A4，超长、过多换行、不支持的字符或不可排入一页时提示修改。可编辑内容保存在工作台，PDF 为导出时的定稿快照。首次导出需要加载约 7.4 MiB 的字体。更换中华字形后重新做渲染验证。
 
+### 从作品展进入讨论单
+
+- [资源筛选](../web/lib/match.ts)使用同一套可行性检查。`plan=solo` 限制为一人、零额外预算且不需要受访者、现场、专用设备或企业数据。`plan=month` 再把可用时间设为四周。作品展按难度精确筛选，进入助手时改为难度上限，并在确认页说明。搜索词和来源选择不会带入。
+- `gapReport` 在仍可用的同专业、同行业方向里，先尝试仅变更周数，再尝试仅变更预算。计算满足其余条件的最低值，给出缺口和可能的数量。都不可行时列出具体冲突。试算仅修改确认表，确认前不发起排序。
+- [讨论单计划](../web/lib/brief-plan.ts)从当前有效方向和已确认条件重建。只有从推荐结果点击“写讨论单”才带入新计划。浏览器保存讨论单字段，原始输入、兴趣、模型返回和授权不随计划保存。浮层中的对照与撤销是暂时状态，刷新后只保留写入的字段。
+- 已有同方向草稿时默认保留原稿。学生可以单独更新时间与资源。写入时在事务中比对旧值，防止旧页面覆盖另一标签的改动。本轮沿用 `workbench-v1`，请在相同浏览器、协议、主机名和端口下核验原有数据。
+
 ## 千问接入与停用
 
 1. 本机离线匹配直接运行。需要在已批准的环境进行真实验证时，先核对地区、模型、日志、校规、费用和使用告知。将 [配置模板](../web/.env.example) 复制为 `web/.env.local`，不要覆盖已有文件。不要将密钥发到聊天、浏览器配置或版本库。
@@ -47,6 +54,8 @@ npm run db:import
 
 完成撤回清单比对后，使用 `npm run db:import -- --restore <历史中的64位摘要>` 切回已知安全版本。不要恢复已撤回作品。若历史快照含撤回项，先在本地目录中标记其暂停状态，复核后作为新版本导入。应用代码、展示文件、数据库备份分别管理，目录历史不能替代异机备份。
 
+从 v0.1.0 试升时，先备份数据和静态资源，在隔离副本记录旧目录摘要，再部署兼容旧目录的 v0.2.0 应用。旧行业记录缺少 `spotlight` 时仍能显示原有问题。使用 `--if-empty` 不会把 18 件目录自动升级。完成撤回检查后再明确导入 27 件目录，分别核对三个行业、旧稿和导出。数据库结构无需变更。回退应用前，先恢复与旧应用兼容且符合撤回要求的目录，核对可见内容和草稿，再切换应用与图片版本。
+
 本机 Docker 使用方法如下。需要已启动的 Docker 引擎和 Compose 插件，首次构建会下载镜像和 npm 依赖。
 
 ```sh
@@ -61,8 +70,8 @@ docker compose run --rm seed npm run db:import -- --history
 
 ## 资产更新与验证
 
-封面为 ImageGen 生成的主题画。上线 WebP 和[提示词记录](image-prompts.json)已随项目交付。重建封面时将受控原始图路径按作品 ID 写入本机 `.local/inputs.json`，使用 `node scripts/prepare-art.mjs` 编码，不依赖第三方图床。原始生成文件未放入版本库。替换图像时按[内容手册](content-ops.md)登记实际来源，没有对应授权前不要混用原作与主题画标识。
+封面为 ImageGen 生成的主题画。上线 WebP 和[提示词记录](image-prompts.json)已随项目交付。重建封面时将受控原始图路径按作品 ID 写入本机 `.local/inputs.json`，使用 `node scripts/prepare-art.mjs` 编码。也可写作 `node scripts/prepare-art.mjs coffee weave`，只重建选定作品。原始生成文件未放入版本库。替换图像时按[内容手册](content-ops.md)登记实际来源，没有对应授权前不要混用原作与主题画标识。
 
-字体源为 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 与 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)。派生字体附有 [OFL 文件](../web/public/fonts)。如需更新，在独立 Python 环境安装 fonttools 与 brotli，将上游字体存为 `.local/fonts/MaShanZheng.ttf`、`.local/fonts/NotoSansSC.ttf`，运行 `python3 scripts/prepare-fonts.py`。标题字要覆盖所用汉字，PDF 子集要检查缺字、笔画和行距。运行 `npm run samples` 后用独立阅读器逐页检查两个输出及链接。
+字体源为 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 与 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)。派生字体附有 [OFL 文件](../web/public/fonts)。如需更新，在独立 Python 环境安装 fonttools 与 brotli，将上游字体存为 `.local/fonts/MaShanZheng.ttf`、`.local/fonts/NotoSansSC.ttf`，运行 `python3 scripts/prepare-fonts.py`。标题字要覆盖所用汉字，PDF 子集要检查缺字、笔画和行距。运行 `npm run samples` 后用独立阅读器检查三份样例和链接。仅重建四周讨论单可用 `npm run samples -- --four-week-only`。
 
-完整验收见[验证记录](verification.md)。临时 PostgreSQL 17.12 已完成本机撤回、版本恢复和重启验证。仍需在目标系统实测 Docker、数据库分权及备份、真实千问、校内访问和手机真机。不要将本机验证记录当作对外发布凭证。
+结果见[本轮验证](v0.2.0.md)与[首版记录](verification.md)。临时 PostgreSQL 17.12 已完成本机撤回、版本恢复和重启验证。仍需在目标系统实测 Docker、数据库分权及备份、真实千问、校内访问和手机真机。不要将本机验证记录当作对外发布凭证。

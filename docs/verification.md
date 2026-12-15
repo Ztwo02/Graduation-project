@@ -1,6 +1,8 @@
 # v0.1 本机验收记录
 
-2026-12-15。环境为 macOS、Node.js 26.15、npm 11.21、Chrome、本机回环地址。范围包括[桌面预览](../output/preview/desktop.png)、[手机预览](../output/preview/mobile.png)、作者和学校来源、交互选题、工作台、导出及内容维护。浏览器测试使用独立的虚构资料。
+> 以下结果对应 [v0.1.0](https://github.com/Ztwo02/Graduation-project/tree/v0.1.0)，保留作历史基线。当前分支请看 [v0.2.0 验收](v0.2.0.md)。
+
+2026-12-15。环境为 macOS、Node.js 26.15、npm 11.21、Chrome、本机回环地址。范围包括[桌面预览](https://github.com/Ztwo02/Graduation-project/blob/v0.1.0/output/preview/desktop.png)、[手机预览](https://github.com/Ztwo02/Graduation-project/blob/v0.1.0/output/preview/mobile.png)、作者和学校来源、交互选题、工作台、导出及内容维护。浏览器测试使用独立的虚构资料。
 
 ## 运行结果
 

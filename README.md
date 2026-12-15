@@ -2,17 +2,23 @@
 
 从真实的毕业作品中找灵感，按自己的时间、技能和资源缩小范围，带着一页选题方案去见导师。
 
-**v0.1.0 · 本机演示**　[快速启动](#快速启动) · [产品方案](output/pdf/product-plan.pdf) · [手机预览](output/preview/mobile.png) · [选题助手](output/preview/assistant.png) · [更新记录](CHANGELOG.md)
+**v0.2.0 · 开发分支，未发布**　[本轮验收](docs/v0.2.0.md) · [正式版 v0.1.0](https://github.com/Ztwo02/Graduation-project/releases/tag/v0.1.0)
+
+[快速启动](#快速启动) · [产品方案](output/pdf/product-plan.pdf) · [手机预览](output/preview/mobile.png) · [选题助手](output/preview/assistant.png) · [更新记录](CHANGELOG.md)
 
 ![网站桌面预览，毕业展以湘博寻宝记为首幅，青柠色查看作品按钮位于展画左下方](output/preview/desktop.png)
 
-首版包括 18 件有公开出处的作品、18 个独立设计的选题方向和 3 个行业参考入口。13 件来自高校，5 件为作者公开自述。**展画与封面是 AI 策展配图**，真实项目的原题、作者、材料类型与链接均在“原作档案”。部分材料只有题名、报道或摘要。未获得原作图片转载许可，也未完成导师评估。
+当前目录有 **27 件公开作品、27 个选题方向**，另列 3 个行业参考入口。19 件来自高校，8 件为作者公开自述。**展画与封面是 AI 策展配图**，真实项目的原题、作者、材料类型与链接均在“原作档案”。部分材料只有题名、报道或摘要。未获得原作图片转载许可，也未完成导师评估。
 
-| 行业场景 | 计算机与软件 | 设计与创意 | 经济与管理 |
+### 四周能先验证什么
+
+每个专业和行业的组合各有三件原作。下表是本轮新增的九个选题切口，均按已有电脑和基本技能、单人、零额外支出估算。学生可以用自拟样例或公开材料验证一个小问题，无需访谈、到场、专用设备或企业数据。完整毕设的工作量和证据要求仍须请导师判断。
+
+| [行业对照预览](output/preview/industry.png) | 计算机与软件 | 设计与创意 | 经济与管理 |
 | --- | --- | --- | --- |
-| 文旅文博 | 藏品检索 | 解谜交互 | 展项停留与理解 |
-| 零售电商 | 租售库存冲突 | 包装系列识别 | 评论顺序与购买意愿 |
-| 教育校园 | 活动地图 | 新生入学导视 | 食堂排队体验 |
+| 文旅文博 | 对比两种景区客流预测方法 | 给传统工序做手机图解 | 核对漫游路线的行前信息 |
+| 零售电商 | 验算满减分摊 | 设计两版咖啡菜单 | 对比退货运费说明 |
+| 教育校园 | 测试座位预约的时间冲突 | 核对校园月历缩图 | 记录招生网页查找步骤 |
 
 [核对原作与证据范围](docs/source-register.md) · [查看首年路线](docs/roadmap.md)
 
@@ -20,19 +26,19 @@
 
 启动本机服务后，可以按下面的步骤体验。未运行服务时，可直接查看仓库里的截图和 PDF。
 
-1. 在[作品展](http://127.0.0.1:3338)翻看四件精选作品，打开[湘博寻宝记](http://127.0.0.1:3338/works/xiangbo)，比较“原作档案”和“从这件作品出发”两部分。
-2. 点击“围绕这件作品选题”，输入“我学设计，还有八周，预算为零”。检查专业、行业和资源，确认后可以对比两个可行方向。把时间改成一周，看看系统如何解释空结果。
-3. 在[行业探索](http://127.0.0.1:3338/industries?industry=campus)换到教育校园，对照三个专业处理同一问题的方法。点击书签收藏一两件，进入[灵感清单](http://127.0.0.1:3338/desk?tab=saved)记下值得借鉴的做法。
-4. 最多选三个方向加入[对比](http://127.0.0.1:3338/desk?tab=compare)，选中一个写[导师讨论单](http://127.0.0.1:3338/desk?tab=brief&direction=view-campus-01)。补上“我的不同之处”和“想请导师确认”。先在网页编辑，再分别导出两种 PDF。
+1. 打开[四周零预算作品展](http://127.0.0.1:3338/?plan=month#exhibits)。选择[设计与创意 × 零售电商](http://127.0.0.1:3338/?plan=month&field=design&industry=retail#exhibits)，核对[七点咖啡的原作档案](http://127.0.0.1:3338/works/coffee)。原作讲产地插画，衍生练习研究杯型与总价。
+2. 在作品展点击“带入选题助手”。把时间改成一周并确认，查看[还差几周](output/preview/gap.png)。点击“按 4 周试算”，检查保留的限制，再次确认后查看[匹配结果](output/preview/assistant.png)。
+3. 点击“写讨论单”，检查[首周安排与导师问题](output/preview/brief.png)，补上“我的不同之处”，导出[四周菜单练习样例](output/pdf/four-week-brief.pdf)。已有草稿时，可对照计划，仅更新“时间与资源”，也可保留原稿。
+4. 试试[行业探索](http://127.0.0.1:3338/industries?industry=retail)，看同一笔钱在下单、选规格和退货时分别有哪些问题。收藏喜欢的原作，进入[灵感清单](http://127.0.0.1:3338/desk?tab=saved)写笔记，最多选三个方向加入[对比](http://127.0.0.1:3338/desk?tab=compare)。
 
-可直接查看两份学生示例。[灵感清单](output/pdf/inspiration-list.pdf)收纳六条校园主题参考和个人笔记，[一页导师讨论单](output/pdf/mentor-brief.pdf)将活动地图缩小到一校区、三栋楼、自编活动和报名截止时间。样例采用虚构练习输入，没有真人试用数据。
+另有校园主题[灵感清单](output/pdf/inspiration-list.pdf)和[一页导师讨论单](output/pdf/mentor-brief.pdf)。所有样例均为虚构练习，没有真人试用数据。
 
 ## 快速启动
 
 需要 Node.js 22.14 以上和 npm，建议使用 Node.js 24。以下命令将项目克隆到独立目录。若已下载源码或进入了项目根目录，从 `npm ci` 开始运行即可。
 
 ```sh
-git clone https://github.com/Ztwo02/Graduation-project.git grad-compass
+git clone --branch feature/v0.2.0 https://github.com/Ztwo02/Graduation-project.git grad-compass
 cd grad-compass
 npm ci
 npm run build
@@ -48,10 +54,10 @@ npm start -- -p 3338
 | 谁需要 | 从哪里开始 |
 | --- | --- |
 | 负责人 | [产品定位](PRODUCT.md)、[首年路线与投入](docs/roadmap.md)、[GitHub 调研与取舍](docs/research.md) |
-| 内容编辑与导师 | [作品与证据登记](docs/source-register.md)、[18 项导师复核单](pilot/faculty-review.md)、[收录、复核与撤回](docs/content-ops.md)、[待复核线索](docs/held-sources.json) |
+| 内容编辑与导师 | [作品与证据登记](docs/source-register.md)、[27 项导师复核单](pilot/faculty-review.md)、[收录、复核与撤回](docs/content-ops.md)、[待复核线索](docs/held-sources.json) |
 | 试点负责人 | [八周试点与导师评分表](docs/pilot.md)、[空白统计模板](pilot/README.md)、[从本机到线上](docs/readiness.md) |
 | 设计与前端 | [项目技能路由](AGENTS.md)、[视觉与交互规范](DESIGN.md)、[展画来源与生成提示](docs/image-prompts.json) |
-| 开发与验证 | [工程与运行](docs/engineering.md)、[测试结果与范围](docs/verification.md)、[实施计划](docs/superpowers/plans/2026-12-15-grad-compass.md) |
+| 开发与验证 | [工程与运行](docs/engineering.md)、[本轮验证](docs/v0.2.0.md)、[首版验收](docs/verification.md)、[首版实施计划](docs/superpowers/plans/2026-12-15-grad-compass.md) |
 
 ## 常用检查
 
@@ -66,7 +72,7 @@ npm start -- -p 3338
 | `npm run register -- --check` | 比较来源登记表与当前目录。内容更新后用 `npm run register` 重新生成 |
 | `npm run check:sources` | 联网复核已登记的公开链接。需要人工核对内容和授权 |
 | `npm run plan:pdf` | 从[可编辑的打印版方案](docs/product-brief.html)和本地截图生成六页 A4 方案，需 Chrome 或 Playwright Chromium |
-| `npm run samples` | 重建 output/pdf 内两份示例文件 |
+| `npm run samples` | 重建 output/pdf 内三份学生示例，追加 `-- --four-week-only` 仅更新四周样例 |
 | `npm run pilot:summary` | 默认读取空表。真实试点记录置于 .local，详见试点目录 |
 
 macOS 优先使用本机 Google Chrome。其他环境可设置 `CHROME_PATH` 或先用 `npx playwright install chromium` 安装测试用 Chromium。为确保验收针对生产构建，启动网站后指定 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3338 npm run test:e2e`。

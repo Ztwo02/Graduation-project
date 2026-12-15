@@ -22,7 +22,7 @@
 | [Zotero](https://github.com/zotero/zotero) | 采集、组织、注释和引用研究资料 | 每条收藏都能写“我想借鉴的做法”，导出时保留可点击来源。选题草稿与原始资料分存 | 实际导师要求规范参考文献后，再考虑 CSL 或 BibTeX 导出 |
 | [Vercel Labs 的 json-render](https://github.com/vercel-labs/json-render) | 预先注册组件，受控渲染结构化内容 | 使用 @json-render/core 与 @json-render/react。程序绑定两种组件，模型仅能挑内部编号及依据类别 | 需要多轮对照或证据展开时先补契约测试，再扩组件 |
 | [promptfoo](https://github.com/promptfoo/promptfoo) | 以固定用例和断言比较模型、提示与输出 | 先用可复现的 Node 测试和手工答案表，覆盖硬条件、错误引用、降级与成本 | 出现多个候选模型、院系并行评估时，再评估引入专门工具 |
-| [pgvector](https://github.com/pgvector/pgvector) | 在 PostgreSQL 内做向量检索 | 现有 18 条方向可完整遍历。先精确过滤不可行方向，再按关键词、锚定作品及工期排序 | 分类扩张后采集经许可的匿名漏查例子，对比关键词、同义词和混合检索。只有召回明显改善才切换 |
+| [pgvector](https://github.com/pgvector/pgvector) | 在 PostgreSQL 内做向量检索 | 现有 27 条方向可完整遍历。先精确过滤不可行方向，再按关键词、锚定作品及工期排序 | 分类扩张后采集经许可的匿名漏查例子，对比关键词、同义词和混合检索。只有召回明显改善才切换 |
 
 后三者中首版接入了 json-render。项目依赖与具体版本见 [package.json](../package.json) 和 [锁文件](../package-lock.json)。其余仓库仅作调研参考。
 
