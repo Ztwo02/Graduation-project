@@ -38,7 +38,7 @@ npm run register -- --check
 npm run build
 ```
 
-网页改动还需运行 `npm run test:e2e`。模型授权或推荐展示改动另跑 `npm run test:openai` 和 `npm run test:cloud`，两者都使用本机拦截的模拟响应，无需真实密钥。更改来源后用 `npm run register` 更新登记表并人工核对差异。有关浏览器、数据库和可选服务，参见[工程手册](docs/engineering.md)。
+网页改动还需运行 `npm run test:e2e`。修改方向、练习或分周安排时运行 `npm run test:topics`。模型授权或推荐展示改动另跑 `npm run test:openai` 和 `npm run test:cloud`，两者都使用本机拦截的模拟响应，无需真实密钥。更改来源后用 `npm run register` 更新登记表并人工核对差异。有关浏览器、数据库和可选服务，参见[工程手册](docs/engineering.md)。
 
 ## 提交 Pull Request
 

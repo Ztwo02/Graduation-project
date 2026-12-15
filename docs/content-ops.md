@@ -69,6 +69,7 @@ npm run eval:mentor
 npm run typecheck
 npm run build
 npm run test:e2e
+npm run test:topics
 ```
 
 先阅读生成的 [登记表](source-register.md) 差异和各类 PDF 样例。若增加、替换、撤回原作，调整对应封面、测试答案和样例，核实链接、授权状态、跨专业分类、中文覆盖与页数，再按[工程手册](engineering.md)切换内容版本。演示时任何含个人信息的反馈与试用记录都不要提交版本库。

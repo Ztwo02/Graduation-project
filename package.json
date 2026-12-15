@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit -p web/tsconfig.json",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
+    "test:topics": "playwright test -c playwright.topics.config.ts",
     "ai:check": "node --env-file-if-exists=web/.env.local --import tsx scripts/check-ai.ts",
     "eval:mentor": "node --env-file-if-exists=web/.env.local --import tsx pilot/mentor.ts",
     "eval:pilot": "node --env-file-if-exists=web/.env.local --import tsx pilot/model.ts",

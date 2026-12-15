@@ -112,6 +112,7 @@ npm start -- -p 3338
 | `npm run eval:pilot` | 离线回放 30 条虚构对话，默认不向外部模型发请求 |
 | `npm run typecheck`、`npm run format:check` | 类型及格式 |
 | `npm run test:e2e` | 本机 Chrome 桌面与窄屏模拟，含触控、键盘、无障碍规则与下载。默认使用或启动 3338 服务 |
+| `npm run test:topics` | 在四种屏宽间轮换，逐个试做当前目录的 144 个问题，检查首个动作、练习反馈、空白 CSV 与第二周任务。测试拦截模型请求 |
 | `npm run ai:check`、`npm run eval:mentor` | 检查配置、预演一条选题。默认不调用外部服务 |
 | `npm run test:openai`、`npm run test:cloud` | 先完成生产构建。分别使用 3341、3340 端口，测试密钥和本机拦截的模拟响应 |
 | `npm run register -- --check` | 比较来源登记表与当前目录。内容更新后用 `npm run register` 重新生成 |
