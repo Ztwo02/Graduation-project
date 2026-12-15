@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { entrySchema, projectSchema } from "./projects"
+import { combined, creditFor, type Assistance } from "./services"
 import { period, price, type Direction } from "./model"
 
 export const formFields = [
@@ -51,6 +53,8 @@ const schema = z.strictObject({
   notes: z.record(id, paragraph),
   drafts: z.record(id, draftSchema),
   aiAssisted: z.array(id).default([]),
+  openaiAssisted: z.array(id).default([]),
+  projects: z.array(projectSchema).default([]),
 })
 export type Draft = z.infer<typeof draftSchema>
 export type Shelf = z.infer<typeof schema>
@@ -60,6 +64,8 @@ export const emptyShelf = (): Shelf => ({
   notes: {},
   drafts: {},
   aiAssisted: [],
+  openaiAssisted: [],
+  projects: [],
 })
 export const readShelf = (value: unknown) =>
   value === undefined ? emptyShelf() : schema.parse(value)
@@ -75,13 +81,44 @@ const changeSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("start"), id, value: draftSchema }),
   z.strictObject({ type: z.literal("schedule"), id, before: paragraph, value: paragraph }),
   z.strictObject({ type: z.literal("discard"), id }),
-  z.strictObject({ type: z.literal("assisted"), id }),
+  z.strictObject({
+    type: z.literal("assisted"),
+    id,
+    service: z.enum(["openai", "qwen"]).optional(),
+  }),
+  z.strictObject({ type: z.literal("project"), value: projectSchema }),
+  z.strictObject({
+    type: z.literal("entry"),
+    key: z.string().uuid(),
+    field: entrySchema.keyof(),
+    value: z.string().max(180),
+  }),
+  z.strictObject({
+    type: z.literal("tick"),
+    key: z.string().uuid(),
+    week: z.int().min(1).max(104),
+    on: z.boolean(),
+  }),
+  z.strictObject({ type: z.literal("removeProject"), key: z.string().uuid() }),
+  z.strictObject({
+    type: z.literal("apply"),
+    id,
+    before: draftSchema,
+    value: draftSchema,
+    fields: z.array(draftSchema.keyof()).min(1).max(10),
+  }),
   z.strictObject({ type: z.literal("reset") }),
 ])
 export type ShelfChange = z.infer<typeof changeSchema>
 export const pendingSchema = z.array(changeSchema)
 export const noteLimit = 180
-export function draftFor(d: Direction, aiAssisted = false): Draft {
+export function assistance(s: Shelf, id: string): Assistance {
+  return combined(
+    s.aiAssisted.includes(id) ? "千问" : false,
+    s.openaiAssisted.includes(id) ? "OpenAI" : false,
+  )
+}
+export function draftFor(d: Direction, aiAssisted: Assistance = false): Draft {
   return {
     title: d.title,
     question: d.question,
@@ -92,19 +129,52 @@ export function draftFor(d: Direction, aiAssisted = false): Draft {
     schedule: [period(d), price(d), d.firstWeek].join("。"),
     risk: d.risk + d.fallback,
     ask: "",
-    aiUse: aiAssisted ? "使用千问辅助筛选选题方向，已由本人确认筛选条件。" : "",
+    aiUse: aiAssisted
+      ? "使用" + creditFor(aiAssisted) + "辅助筛选选题方向，已由本人确认筛选条件。"
+      : "",
   }
 }
 // Seed only on an explicit action. Blank fields in a saved draft are intentional.
-export function studyDraft(d: Direction, assisted = false): Draft {
+export function studyDraft(d: Direction, assisted: Assistance = false): Draft {
   return { ...draftFor(d, assisted), ask: d.route?.mentor ?? "" }
 }
 export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
   switch (c.type) {
     case "reset":
       return emptyShelf()
-    case "assisted":
-      return s.aiAssisted.includes(c.id) ? s : { ...s, aiAssisted: [...s.aiAssisted, c.id] }
+    case "assisted": {
+      const field = c.service === "openai" ? "openaiAssisted" : "aiAssisted"
+      return s[field].includes(c.id) ? s : { ...s, [field]: [...s[field], c.id] }
+    }
+    case "project":
+      return s.projects.some((p) => p.key === c.value.key)
+        ? s
+        : { ...s, projects: [c.value, ...s.projects] }
+    case "entry":
+    case "tick":
+    case "removeProject": {
+      if (!s.projects.some((p) => p.key === c.key)) return s
+      if (c.type === "removeProject")
+        return { ...s, projects: s.projects.filter((p) => p.key !== c.key) }
+      const projects = s.projects.map((p) => {
+        if (p.key !== c.key) return p
+        if (c.type === "entry") return { ...p, record: { ...p.record, [c.field]: c.value } }
+        const progress = new Set(p.progress)
+        if (c.on) progress.add(c.week)
+        else progress.delete(c.week)
+        return { ...p, progress: [...progress].sort((a, b) => a - b) }
+      })
+      return { ...s, projects }
+    }
+    case "apply": {
+      // Apply a student's explicit selection atomically, never overwrite a
+      // more recent change from a different tab or restore a deleted draft.
+      const draft = s.drafts[c.id]
+      if (!draft || c.fields.some((k) => draft[k] !== c.before[k])) return s
+      const merged = { ...draft }
+      for (const k of c.fields) merged[k] = c.value[k]
+      return { ...s, drafts: { ...s.drafts, [c.id]: merged } }
+    }
     case "save":
     case "compare": {
       const key = c.type === "save" ? "saved" : "compared"

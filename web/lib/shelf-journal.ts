@@ -1,7 +1,55 @@
 import { changeShelf, readShelf, pendingSchema, type Shelf, type ShelfChange } from "./shelf"
-import { del, get, update, type UseStore } from "idb-keyval"
+import { delMany, getMany, type UseStore } from "idb-keyval"
 
 export const shelfKey = "workbench-v1"
+const projectKey = "projects-v1"
+const keys = [shelfKey, projectKey]
+export const eraseShelf = (db: UseStore) => delMany(keys, db)
+
+function joinShelf(legacy: unknown, extension: unknown) {
+  const base = readShelf(legacy)
+  if (extension === undefined) return base
+  if (
+    !extension ||
+    typeof extension !== "object" ||
+    !("projects" in extension) ||
+    !("openaiAssisted" in extension)
+  )
+    throw Error("方案数据无效")
+  return readShelf({
+    ...base,
+    projects: extension.projects,
+    openaiAssisted: extension.openaiAssisted,
+  })
+}
+
+// Keep the original workbench-v1 object readable by v0.3.0. Read and write both
+// keys inside one transaction so another tab can never receive a partial change.
+export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shelf> {
+  return db(
+    "readwrite",
+    (store) =>
+      new Promise<Shelf>((resolve, reject) => {
+        const tx = store.transaction
+        const base = store.get(shelfKey)
+        const extra = store.get(projectKey)
+        let result: Shelf
+        tx.oncomplete = () => resolve(result)
+        tx.onabort = () => reject(tx.error ?? Error("本机保存失败"))
+        extra.onsuccess = () => {
+          try {
+            result = actions.reduce(changeShelf, joinShelf(base.result, extra.result))
+            const { projects, openaiAssisted, ...legacy } = result
+            store.put(legacy, shelfKey)
+            store.put({ projects, openaiAssisted }, projectKey)
+          } catch (err) {
+            tx.abort()
+            reject(err)
+          }
+        }
+      }),
+  )
+}
 const pendingKey = "grad-compass-pending-v1"
 const snapshotKey = "grad-compass-session-v1"
 
@@ -75,10 +123,11 @@ export async function loadShelf(db: UseStore, initial: boolean) {
   }
   if (raw) {
     const pending = pendingSchema.parse(JSON.parse(raw))
-    if (pending.length === 1 && pending[0].type === "reset") await del(shelfKey, db)
-    else await update(shelfKey, (value) => pending.reduce(changeShelf, readShelf(value)), db)
+    if (pending.length === 1 && pending[0].type === "reset") await eraseShelf(db)
+    else await persistShelf(db, pending)
     // A new action may have been journalled while this transaction ran.
     if (sessionStorage.getItem(pendingKey) === raw) sessionStorage.removeItem(pendingKey)
   }
-  return readShelf(await get(shelfKey, db))
+  const [base, extra] = await getMany<unknown>(keys, db)
+  return joinShelf(base, extra)
 }

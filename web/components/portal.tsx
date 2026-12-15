@@ -10,11 +10,12 @@ import {
 } from "react"
 import { useRouter } from "next/navigation"
 import { revisionMessages, verifyRevision, type RevisionCheck } from "@/lib/revision"
-import { createStore, del, update } from "idb-keyval"
+import { createStore } from "idb-keyval"
 import {
   loadShelf,
   shelfJournal,
-  shelfKey,
+  eraseShelf,
+  persistShelf,
   storeTabShelf,
   tabShelf,
   recoverPending,
@@ -22,7 +23,7 @@ import {
 import type { SearchFilters } from "@/lib/match"
 import type { BriefPlan } from "@/lib/brief-plan"
 import type { Catalog } from "@/lib/model"
-import { emptyShelf, readShelf, changeShelf, type ShelfChange, type Shelf } from "@/lib/shelf"
+import { emptyShelf, changeShelf, type ShelfChange, type Shelf } from "@/lib/shelf"
 
 type StorageState = "reading" | "local" | "session" | "temporary"
 type AssistantSeed = {
@@ -205,7 +206,7 @@ export function PortalProvider({
     try {
       const db = (store.current ??= createStore("grad-compass", "student"))
       // A failed write (e.g. no more quota) need not prevent a real delete.
-      await del(shelfKey, db)
+      await eraseShelf(db)
     } catch {
       if (dirty.current !== serial) return
       reportClearFailure(true)
@@ -255,7 +256,7 @@ export function PortalProvider({
     journal.begin(action)
     async function commit() {
       try {
-        await update(shelfKey, (value) => (stored = changeShelf(readShelf(value), action)), db)
+        stored = await persistShelf(db, [action])
       } catch {
         if (mode.current === "local") temporary(last.current)
         return
