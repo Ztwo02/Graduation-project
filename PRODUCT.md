@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-已批准的技术方案采用 Next.js、TypeScript、Tailwind CSS、PostgreSQL、IndexedDB、pdf-lib、百炼北京区千问。支持直接从已审核的内容文件启动本地演示。
+当前实现采用 Next.js、TypeScript、Tailwind CSS、PostgreSQL、IndexedDB、pdf-lib、百炼北京区千问。支持直接从已审核的内容文件启动本地演示。
 
 ## Users
 
