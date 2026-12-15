@@ -1,186 +1,511 @@
 "use client"
-import {useEffect, useRef, useState,type FormEvent} from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link"
-import {ArrowRight,ArrowUp,ChevronDown,ChevronRight,RotateCcw,SlidersHorizontal,Sparkles,X} from "lucide-react"
-import {usePortal} from "./portal"
-import {Dialog,Cover} from "./common"
-import {CoachForm} from "./coach-form"
-import {Recommendations} from "./recommendations"
-import {fields,sectors,constraintsSchema,type Constraints,type Sector} from "@/lib/model"
-import {mergeInput,refusal,sensitive,concerns,summarize,explainGap} from "@/lib/coach"
-import {candidateDirections,conflicts} from "@/lib/match"
-import {issues,suggestions,readFeed,validatedRank,type Ranking,type Mode,type Choice} from "@/lib/selection"
+import {
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+} from "lucide-react"
+import { usePortal } from "./portal"
+import { Dialog, Cover } from "./common"
+import { CoachForm } from "./coach-form"
+import { Recommendations } from "./recommendations"
+import { fields, sectors, constraintsSchema, type Constraints, type Sector } from "@/lib/model"
+import { mergeInput, refusal, sensitive, concerns, summarize, explainGap } from "@/lib/coach"
+import { candidateDirections, conflicts } from "@/lib/match"
+import {
+  issues,
+  suggestions,
+  readFeed,
+  validatedRank,
+  type Ranking,
+  type Mode,
+  type Choice,
+} from "@/lib/selection"
 
-const preset=[
- "我学计算机，想做校园工具，只有 6 周",
- "视觉传达专业，喜欢文博，预算为零",
- "经管专业，想研究电商，无法访谈",
+const preset = [
+  "我学计算机，想做校园工具，只有 6 周",
+  "视觉传达专业，喜欢文博，预算为零",
+  "经管专业，想研究电商，无法访谈",
 ]
-type Step="start"|"edit"|"result"
-function send(body:Record<string,unknown>,signal:AbortSignal){
- return fetch("/api/coach",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,consent:true,permitted:true}),signal:AbortSignal.any([signal,AbortSignal.timeout(14500)])})
+type Step = "start" | "edit" | "result"
+function send(body: Record<string, unknown>, signal: AbortSignal) {
+  return fetch("/api/coach", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...body, consent: true, permitted: true }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(14500)]),
+  })
 }
-export default function CoachPanel(){
- const {catalog,assistant,ask,onlineModel,shelf,notice}=usePortal()
- const work=catalog.works.find(w=>w.id===assistant?.focus)
- const sector=assistant?.industry&&Object.hasOwn(sectors,assistant.industry)?assistant.industry as Sector:work?.industry
- const [conditions,set]=useState<Constraints>({focus:work?.id,industry:sector})
- const [step,move]=useState<Step>("start")
- const [text,input]=useState("")
- const [manual,hand]=useState(false)
- const [confirmed,permit]=useState(false)
- const [consent,accept]=useState(false)
- const [source,record]=useState<Mode>({via:'rules'})
- const [result,show]=useState<Ranking>()
- const [alert,warn]=useState("")
- const [pending,working]=useState<"parse"|"rank"|null>(null)
- const [policy,expand]=useState(false)
- const controller=useRef<AbortController|null>(null)
- const scroll=useRef<HTMLDivElement>(null)
- const textarea=useRef<HTMLTextAreaElement>(null)
- const cloud=confirmed&&consent&&onlineModel
- const candidates=candidateDirections(catalog,conditions).slice(0,12)
- const focus=work?.id===conditions.focus?work:undefined
- const close=()=>ask(null)
- useEffect(()=>()=>{controller.current?.abort()},[])
- useEffect(()=>{scroll.current?.scrollTo({top:0})},[step,pending])
- function begin(){
-  controller.current?.abort()
-  controller.current=new AbortController()
-  return controller.current.signal
- }
- function start(){
-  controller.current?.abort()
-  input("");warn("");working(null);hand(false);show(undefined);record({via:"rules"})
-  permit(false);accept(false);expand(false);set({focus:work?.id,industry:sector});move("start")
- }
- function edit(byHand:boolean){
-  if(byHand){permit(false);accept(false)}
-  hand(byHand);warn("");record({via:'rules'});move("edit")
- }
- async function describe(e:FormEvent){
-  e.preventDefault()
-  const message=text.trim()
-  if(!message || pending)return
-  if(sensitive(message)){warn(concerns.sensitive);return}
-  if(refusal(message)){warn(concerns.refusal);return}
-  const signal=begin()
-  warn("")
-  let inferred:Constraints={}
-  let how:Mode={via:"rules"}
-  if(cloud){
-   working("parse")
-   try{
-    const response=await send({mode:"parse",text:message},signal)
-    if(!response.ok)throw Error()
-    const payload=await response.json()
-    if(payload.via==="ai"){
-     inferred=constraintsSchema.parse(payload.profile)
-     how={via:"ai"}
-    }else how={via:"rules",issue:Object.hasOwn(issues,payload.issue)?payload.issue:"unavailable"}
-   }catch{how={via:"rules",issue:"unavailable"}}
+export default function CoachPanel() {
+  const { catalog, assistant, ask, onlineModel, shelf, notice, verify, revisionIssue, refresh } =
+    usePortal()
+  const work = catalog.works.find((w) => w.id === assistant?.focus)
+  const sector =
+    assistant?.industry && Object.hasOwn(sectors, assistant.industry)
+      ? (assistant.industry as Sector)
+      : work?.industry
+  const [conditions, set] = useState<Constraints>({ focus: work?.id, industry: sector })
+  const [draft, editDraft] = useState<Constraints>(conditions)
+  const [assisted, markAssisted] = useState(false)
+  const [step, move] = useState<Step>("start")
+  const [text, input] = useState("")
+  const [manual, hand] = useState(false)
+  const [confirmed, permit] = useState(false)
+  const [consent, accept] = useState(false)
+  const [source, record] = useState<Mode>({ via: "rules" })
+  const [result, show] = useState<Ranking>()
+  const [alert, warn] = useState("")
+  const [pending, working] = useState<"parse" | "rank" | "check" | null>(null)
+  const [policy, expand] = useState(false)
+  const controller = useRef<AbortController | null>(null)
+  const scroll = useRef<HTMLDivElement>(null)
+  const textarea = useRef<HTMLTextAreaElement>(null)
+  const cloud = confirmed && consent && onlineModel
+  const candidates = candidateDirections(catalog, conditions).slice(0, 12)
+  const active = step === "edit" ? draft : conditions
+  const focus = work?.id === active.focus ? work : undefined
+  const close = () => ask(null)
+  useEffect(
+    () => () => {
+      controller.current?.abort()
+    },
+    [],
+  )
+  useEffect(() => {
+    scroll.current?.scrollTo({ top: 0 })
+  }, [step, pending])
+  function begin() {
+    controller.current?.abort()
+    controller.current = new AbortController()
+    return controller.current.signal
   }
-  if(signal.aborted)return
-  working(null);hand(false);input("");expand(false)
-  set(mergeInput(conditions,message,inferred));record(how);move("edit")
- }
- async function rank(c:Constraints){
-  if(pending)return
-  const signal=begin()
-  const fallback=suggestions(catalog,c)
-  const eligible=candidateDirections(catalog,c).slice(0,12)
-  set(c);warn("");input("");expand(false)
-  if(!cloud||manual||!eligible.length){
-   show({via:"rules",items:fallback});move("result");return
+  function start() {
+    controller.current?.abort()
+    input("")
+    warn("")
+    working(null)
+    hand(false)
+    show(undefined)
+    record({ via: "rules" })
+    permit(false)
+    accept(false)
+    expand(false)
+    markAssisted(false)
+    set({ focus: work?.id, industry: sector })
+    move("start")
   }
-  working("rank");show(undefined);move("result")
-  try{
-   let meta:Mode={via:"rules"}
-   const list:Choice[]=[]
-   const response=await send({mode:"rank",constraints:c},signal)
-   for await(const event of readFeed(response)){
-    if(signal.aborted)return
-    if(event.type==='meta')meta={via:event.via,issue:event.issue}
-    if(event.type==='item'){
-     if(!eligible.some(d=>d.id===event.value.id)||list.some(i=>i.id===event.value.id))throw Error("引用已变化")
-     list.push(event.value)
-     show({...meta,items:[...list]})
+  function edit(byHand: boolean) {
+    if (byHand) {
+      permit(false)
+      accept(false)
     }
-   }
-   if(!signal.aborted)show({...meta,items:validatedRank(list,eligible,c.focus)})
-  }catch{
-   if(!signal.aborted)show({via:'rules',items:fallback,issue:'unavailable'})
-  }finally{if(!signal.aborted)working(null)}
- }
- function stop(){
-  controller.current?.abort()
-  if(pending==="rank")show({via:"rules",items:suggestions(catalog,conditions)})
-  working(null);permit(false);accept(false);expand(false)
- }
- const current=focus&&catalog.directions.find(d=>d.workIds[0]===focus.id)
- const reasons=current?conflicts(catalog,current,conditions):[]
- const agentLabel=cloud&&!manual?"千问辅助选题":"本地条件匹配"
- const details=onlineModel?"AI 使用设置":"匹配说明"
- return <Dialog title="AI 选题助手" onClose={close} wide styleName="panel coach">
-  <div className="coach-policy">
-    <div><span>{agentLabel}</span>
-    <button className="text-link" disabled={!!pending} aria-expanded={policy} onClick={()=>expand(!policy)}>{details}<ChevronDown size={14}/></button></div>
-    {policy&&<section>
-     {onlineModel?<><p>开启后，选题描述、已确认条件和候选方向会提交给阿里云百炼北京区的千问模型。不会发送收藏、笔记或讨论单。请勿填写个人或未公开资料。随时取消勾选可停止后续发送，关闭面板即清除本次选择。</p>
-      <label><input type="checkbox" checked={confirmed} disabled={!!pending} onChange={e=>permit(e.target.checked)}/>我已确认学校和导师允许这样使用 AI</label>
-      <label><input type="checkbox" checked={consent} disabled={!!pending} onChange={e=>accept(e.target.checked)}/>我同意本次将以上选题信息交给千问处理</label></>
-     :<p>当前未连接外部模型。输入只在本页面解析，先确认条件，再从有公开来源的目录中筛选。知识与技能按关键词排序，请自行核实。</p>}
-     <Link className="text-link" href="/guide#privacy" onClick={close}>阅读隐私与 AI 说明</Link>
-    </section>}
-  </div>
-  <div className="panel-body coach-body" ref={scroll}>
-   {focus&&step!=='result'&&<div className="focus-work"><Cover work={focus} kind="small"/><div><small>从这件作品出发</small><strong>{focus.title}</strong></div>
-    <button onClick={()=>set({...conditions,focus:undefined,industry:conditions.industry===focus.industry?undefined:conditions.industry})} className="circle" aria-label="移除参考作品"><X size={17}/></button>
-   </div>}
-   {step==='start'&&<>
-    <div className="coach-intro">
-     <Sparkles size={28}/>
-     <h3>{focus?"想保留作品的哪个部分？":sector?"想从"+sectors[sector]+"的哪里入手？":"你想做什么样的毕设？"}</h3>
-     <p>告诉我你的专业、可用时间和感兴趣的事。我会从 {catalog.works.length} 件公开作品中挑出最多三个可验证的方向。</p>
-    </div>
-    <div className="examples"><p>可以从这些想法开始</p>
-     {(sector?[fields.software+'专业，想做'+sectors[sector]+'工具，有八周','我学设计，想用原型验证，预算为零','我是经管专业，想围绕'+sectors[sector]+'做问卷']:preset).map(p=>
-      <button key={p} disabled={!!pending} onClick={()=>{warn("");input(p);textarea.current?.focus()}}>{p}<ChevronRight size={16}/></button>)}
-    </div>
-    <button className="manual" onClick={()=>edit(true)} disabled={!!pending}><SlidersHorizontal size={16}/>手动选条件</button>
-    {onlineModel&&!cloud&&<button className="text-link activate" disabled={!!pending} onClick={()=>expand(true)}>查看并启用千问辅助</button>}
-   </>}
-   {step==="edit"&&<>
-    {source.via==='ai'&&<p className="tip generation">AI 已整理条件，提交前请检查。</p>}
-    {source.issue&&<p className="tip generation">{issues[source.issue]}</p>}
-    <CoachForm initial={conditions} manual={manual} cloud={cloud} onConfirm={rank} back={()=>{move(result?'result':'start');hand(false)}}/>
-   </>}
-   {step==="result"&&<>
-    <div className="constraints-title"><p>{summarize(conditions)}</p><button className="text-link" onClick={()=>edit(manual)} disabled={!!pending}>修改条件</button></div>
-    {focus&&reasons.length>0&&<p className="tip generation">《{focus.title}》对应方向不满足{reasons.join("、")}条件，已排除。</p>}
-    {result&&<>
-     <h3>{!result.items.length?"暂时没有合适方向":result.items.length+" 个方向值得对比"}</h3>
-     <p className="result-note">{result.via==='ai'?"AI 辅助排序 · 请核对原作与估算条件":candidates.length>3?"按本地条件显示最相关的三项":"基于已确认条件筛选"}</p>
-     {result.issue&&<div className="tip generation">{issues[result.issue]}{cloud&&<button className="text-link" onClick={()=>rank(conditions)}>重新请求</button>}</div>}
-     {!result.items.length?<div className="no-match"><p>{explainGap(catalog,conditions)}</p>
-     <button className="btn secondary" onClick={()=>edit(manual)}>调整条件</button></div>
-     :<Recommendations conditions={conditions} items={result.items} assisted={result.via==="ai"||source.via==="ai"}/>}
-    </>}
-    {!pending&&<div className="again"><button className="text-link" onClick={start}><RotateCcw size={15}/>重新开始</button>
-     <Link className="text-link" href="/desk?tab=compare" onClick={close}>方向对比（{shelf.compared.length}）<ArrowRight size={16}/></Link></div>}
-   </>}
-   {!!pending&&<div className="coach-wait" role="status"><span>{pending==="parse"?"正在梳理选题条件…":"正在核对推荐方向…"}</span><button className="text-link" onClick={stop}>改用本地匹配</button></div>}
-  </div>
-  {notice&&<div role="status" className="panel-notice">{notice}</div>}
-  {step!=="edit"&&<form className="composer" onSubmit={describe}>
-   {alert&&<p className="form-error" role="alert">{alert}</p>}
-   <div>
-    <textarea name="prompt" aria-label="描述你的选题条件" value={text} ref={textarea} onChange={e=>{input(e.target.value);warn("")}}
-     onKeyDown={e=>{if(e.key==="Enter"&&!e.nativeEvent.isComposing&&!e.shiftKey){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}
-     disabled={!!pending} rows={2} maxLength={180} placeholder={step==="start"?"比如，我学设计，想在 6 周内做出原型…":"还有什么条件？比如，改成 5 周…"}/>
-    <button className="circle" aria-label="发送条件" disabled={!text.trim()||!!pending}><ArrowUp size={21}/></button>
-   </div>
-   <small>{cloud?'发送给千问处理，请勿输入隐私信息。':'只在本页处理，关闭面板后清除对话。'}</small>
-  </form>}
- </Dialog>
+    editDraft(conditions)
+    hand(byHand)
+    warn("")
+    record({ via: "rules" })
+    move("edit")
+  }
+  async function describe(e: FormEvent) {
+    e.preventDefault()
+    const message = text.trim()
+    if (!message || pending) return
+    if (sensitive(message)) {
+      warn(concerns.sensitive)
+      return
+    }
+    if (refusal(message)) {
+      warn(concerns.refusal)
+      return
+    }
+    const signal = begin()
+    warn("")
+    let inferred: Constraints = {}
+    let how: Mode = { via: "rules" }
+    if (cloud) {
+      working("parse")
+      try {
+        const response = await send({ mode: "parse", text: message }, signal)
+        if (!response.ok) throw Error()
+        const payload = await response.json()
+        if (payload.via === "ai") {
+          inferred = constraintsSchema.parse(payload.profile)
+          how = { via: "ai" }
+        } else
+          how = {
+            via: "rules",
+            issue: Object.hasOwn(issues, payload.issue) ? payload.issue : "unavailable",
+          }
+      } catch {
+        how = { via: "rules", issue: "unavailable" }
+      }
+    }
+    if (signal.aborted) return
+    working(null)
+    hand(false)
+    input("")
+    expand(false)
+    editDraft(mergeInput(conditions, message, inferred))
+    record(how)
+    move("edit")
+  }
+  async function rank(c: Constraints) {
+    if (pending) return
+    const signal = begin()
+    working("check")
+    const upToDate = await verify()
+    if (signal.aborted) return
+    working(null)
+    if (!upToDate) return
+    const fallback = suggestions(catalog, c)
+    const eligible = candidateDirections(catalog, c).slice(0, 12)
+    set(c)
+    warn("")
+    input("")
+    expand(false)
+    if (step === "edit") markAssisted(source.via === "ai")
+    if (!cloud || manual || !eligible.length) {
+      show({ via: "rules", items: fallback })
+      move("result")
+      return
+    }
+    working("rank")
+    show(undefined)
+    move("result")
+    try {
+      let meta: Mode = { via: "rules" }
+      const list: Choice[] = []
+      const response = await send({ mode: "rank", constraints: c }, signal)
+      for await (const event of readFeed(response)) {
+        if (signal.aborted) return
+        if (event.type === "meta") meta = { via: event.via, issue: event.issue }
+        if (event.type === "item") {
+          if (
+            !eligible.some((d) => d.id === event.value.id) ||
+            list.some((i) => i.id === event.value.id)
+          )
+            throw Error("引用已变化")
+          list.push(event.value)
+          show({ ...meta, items: [...list] })
+        }
+      }
+      if (!signal.aborted) show({ ...meta, items: validatedRank(list, eligible, c.focus) })
+    } catch {
+      if (!signal.aborted) show({ via: "rules", items: fallback, issue: "unavailable" })
+    } finally {
+      if (!signal.aborted) working(null)
+    }
+  }
+  function stop() {
+    controller.current?.abort()
+    if (pending === "rank") show({ via: "rules", items: suggestions(catalog, conditions) })
+    working(null)
+    permit(false)
+    accept(false)
+    expand(false)
+  }
+  const current = focus && catalog.directions.find((d) => d.workIds[0] === focus.id)
+  const reasons = current ? conflicts(catalog, current, conditions) : []
+  const agentLabel = cloud && !manual ? "千问辅助选题" : "本地条件匹配"
+  const details = onlineModel ? "AI 使用设置" : "匹配说明"
+  return (
+    <Dialog title="AI 选题助手" onClose={close} wide styleName="panel coach">
+      {revisionIssue ? (
+        <div role="alert" className="save-warning">
+          {revisionIssue}{" "}
+          <button className="text-link" onClick={refresh}>
+            刷新作品库
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="coach-policy">
+            <div>
+              <span>{agentLabel}</span>
+              <button
+                className="text-link"
+                disabled={!!pending}
+                aria-expanded={policy}
+                onClick={() => expand(!policy)}
+              >
+                {details}
+                <ChevronDown size={14} />
+              </button>
+            </div>
+            {policy && (
+              <section>
+                {onlineModel ? (
+                  <>
+                    <p>
+                      开启后，选题描述、已确认条件和候选方向会提交给阿里云百炼北京区的千问模型。不会发送收藏、笔记或讨论单。请勿填写个人或未公开资料。随时取消勾选可停止后续发送，关闭面板即清除本次选择。
+                    </p>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={confirmed}
+                        disabled={!!pending}
+                        onChange={(e) => permit(e.target.checked)}
+                      />
+                      我已确认学校和导师允许这样使用 AI
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        disabled={!!pending}
+                        onChange={(e) => accept(e.target.checked)}
+                      />
+                      我同意本次将以上选题信息交给千问处理
+                    </label>
+                  </>
+                ) : (
+                  <p>
+                    当前未连接外部模型。输入只在本页面解析，先确认条件，再从有公开来源的目录中筛选。知识与技能按关键词排序，请自行核实。
+                  </p>
+                )}
+                <Link className="text-link" href="/guide#privacy" onClick={close}>
+                  阅读隐私与 AI 说明
+                </Link>
+              </section>
+            )}
+          </div>
+          <div className="panel-body coach-body" ref={scroll}>
+            {focus && step !== "result" && (
+              <div className="focus-work">
+                <Cover work={focus} kind="small" />
+                <div>
+                  <small>从这件作品出发</small>
+                  <strong>{focus.title}</strong>
+                </div>
+                <button
+                  onClick={() => {
+                    const update = step === "edit" ? editDraft : set
+                    update({
+                      ...active,
+                      focus: undefined,
+                      industry: active.industry === focus.industry ? undefined : active.industry,
+                    })
+                  }}
+                  className="circle"
+                  aria-label="移除参考作品"
+                >
+                  <X size={17} />
+                </button>
+              </div>
+            )}
+            {step === "start" && (
+              <>
+                <div className="coach-intro">
+                  <Sparkles size={28} />
+                  <h3>
+                    {focus
+                      ? "想保留作品的哪个部分？"
+                      : conditions.industry
+                        ? "想从" + sectors[conditions.industry] + "的哪里入手？"
+                        : "你想做什么样的毕设？"}
+                  </h3>
+                  <p>
+                    告诉我你的专业、可用时间和感兴趣的事。我会从 {catalog.works.length}{" "}
+                    件公开作品中挑出最多三个可验证的方向。
+                  </p>
+                </div>
+                <div className="examples">
+                  <p>可以从这些想法开始</p>
+                  {(conditions.industry
+                    ? [
+                        fields.software +
+                          "专业，想做" +
+                          sectors[conditions.industry] +
+                          "工具，有八周",
+                        "我学设计，想用原型验证，预算为零",
+                        "我是经管专业，想围绕" + sectors[conditions.industry] + "做问卷",
+                      ]
+                    : preset
+                  ).map((p) => (
+                    <button
+                      key={p}
+                      disabled={!!pending}
+                      onClick={() => {
+                        warn("")
+                        input(p)
+                        textarea.current?.focus()
+                      }}
+                    >
+                      {p}
+                      <ChevronRight size={16} />
+                    </button>
+                  ))}
+                </div>
+                <button className="manual" onClick={() => edit(true)} disabled={!!pending}>
+                  <SlidersHorizontal size={16} />
+                  手动选条件
+                </button>
+                {onlineModel && !cloud && (
+                  <button
+                    className="text-link activate"
+                    disabled={!!pending}
+                    onClick={() => expand(true)}
+                  >
+                    查看并启用千问辅助
+                  </button>
+                )}
+              </>
+            )}
+            {step === "edit" && (
+              <>
+                {source.via === "ai" && (
+                  <p className="tip generation">AI 已整理条件，提交前请检查。</p>
+                )}
+                {source.issue && <p className="tip generation">{issues[source.issue]}</p>}
+                <CoachForm
+                  value={draft}
+                  busy={pending === "check"}
+                  onChange={editDraft}
+                  manual={manual}
+                  cloud={cloud}
+                  onConfirm={rank}
+                  back={() => {
+                    move(result ? "result" : "start")
+                    hand(false)
+                    record({ via: "rules" })
+                  }}
+                />
+              </>
+            )}
+            {step === "result" && (
+              <>
+                <div className="constraints-title">
+                  <p>{summarize(conditions)}</p>
+                  <button className="text-link" onClick={() => edit(manual)} disabled={!!pending}>
+                    修改条件
+                  </button>
+                </div>
+                {focus && reasons.length > 0 && (
+                  <p className="tip generation">
+                    《{focus.title}》对应方向不满足{reasons.join("、")}条件，已排除。
+                  </p>
+                )}
+                {result && (
+                  <>
+                    <h3>
+                      {!result.items.length
+                        ? "暂时没有合适方向"
+                        : result.items.length + " 个方向值得对比"}
+                    </h3>
+                    <p className="result-note">
+                      {result.via === "ai"
+                        ? "AI 辅助排序 · 请核对原作与估算条件"
+                        : candidates.length > 3
+                          ? "按本地条件显示最相关的三项"
+                          : "基于已确认条件筛选"}
+                    </p>
+                    {result.issue && (
+                      <div className="tip generation">
+                        {issues[result.issue]}
+                        {cloud && (
+                          <button className="text-link" onClick={() => rank(conditions)}>
+                            重新请求
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!result.items.length ? (
+                      <div className="no-match">
+                        <p>{explainGap(catalog, conditions)}</p>
+                        <button className="btn secondary" onClick={() => edit(manual)}>
+                          调整条件
+                        </button>
+                      </div>
+                    ) : (
+                      <Recommendations
+                        conditions={conditions}
+                        items={result.items}
+                        assisted={result.via === "ai" || assisted}
+                      />
+                    )}
+                  </>
+                )}
+                {!pending && (
+                  <div className="again">
+                    <button className="text-link" onClick={start}>
+                      <RotateCcw size={15} />
+                      重新开始
+                    </button>
+                    <Link className="text-link" href="/desk?tab=compare" onClick={close}>
+                      方向对比（{shelf.compared.length}）<ArrowRight size={16} />
+                    </Link>
+                  </div>
+                )}
+              </>
+            )}
+            {!!pending && pending !== "check" && (
+              <div className="coach-wait" role="status">
+                <span>{pending === "parse" ? "正在梳理选题条件…" : "正在核对推荐方向…"}</span>
+                <button className="text-link" onClick={stop}>
+                  改用本地匹配
+                </button>
+              </div>
+            )}
+          </div>
+          {notice && (
+            <div role="status" className="panel-notice">
+              {notice}
+            </div>
+          )}
+          {step !== "edit" && (
+            <form className="composer" onSubmit={describe}>
+              {alert && (
+                <p className="form-error" role="alert">
+                  {alert}
+                </p>
+              )}
+              <div>
+                <textarea
+                  name="prompt"
+                  aria-label="描述你的选题条件"
+                  value={text}
+                  ref={textarea}
+                  onChange={(e) => {
+                    input(e.target.value)
+                    warn("")
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing && !e.shiftKey) {
+                      e.preventDefault()
+                      e.currentTarget.form?.requestSubmit()
+                    }
+                  }}
+                  disabled={!!pending}
+                  rows={2}
+                  maxLength={180}
+                  placeholder={
+                    step === "start"
+                      ? "比如，我学设计，想在 6 周内做出原型…"
+                      : "还有什么条件？比如，改成 5 周…"
+                  }
+                />
+                <button
+                  className="circle"
+                  aria-label="发送条件"
+                  disabled={!text.trim() || !!pending}
+                >
+                  <ArrowUp size={21} />
+                </button>
+              </div>
+              <small>
+                {cloud
+                  ? "发送给千问处理，请勿输入隐私信息。"
+                  : "只在本页处理，关闭面板后清除对话。"}
+              </small>
+            </form>
+          )}
+        </>
+      )}
+    </Dialog>
+  )
 }

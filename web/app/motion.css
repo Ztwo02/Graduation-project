@@ -1,40 +1,129 @@
-:root{
- --ease-out-ui:cubic-bezier(.23,1,.32,1);
- --ease-drawer:cubic-bezier(.32,.72,0,1)
+:root {
+  --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
-@media(prefers-reduced-motion:no-preference){
- :root[data-input="pointer"]{
-  :is(.btn,.circle,.manual,.choice,.filter-open,.categories button,.search-trigger,.saved-link,.menu-trigger){
-   transition:transform 140ms var(--ease-out-ui),opacity 120ms ease;
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-input="pointer"] {
+    :is(
+      .btn,
+      .circle,
+      .manual,
+      .choice,
+      .filter-open,
+      .categories button,
+      .search-trigger,
+      .saved-link,
+      .menu-trigger
+    ) {
+      transition:
+        transform 140ms var(--ease-out-ui),
+        opacity 120ms ease;
+    }
+    :is(
+        .btn,
+        .circle,
+        .manual,
+        .choice,
+        .filter-open,
+        .categories button,
+        .search-trigger,
+        .saved-link,
+        .menu-trigger
+      ):not(:disabled):active {
+      transform: scale(0.97);
+    }
+    .frame {
+      transition: opacity 260ms var(--ease-out-ui);
+    }
+    .progress button::before {
+      transition: opacity 130ms ease;
+    }
+    dialog[open] {
+      transition:
+        opacity 190ms var(--ease-out-ui),
+        transform 220ms var(--ease-out-ui);
+    }
+    .panel[open] {
+      transition:
+        opacity 185ms ease,
+        transform 255ms var(--ease-drawer);
+    }
+    dialog[open]::backdrop {
+      transition: opacity 170ms ease;
+    }
+    dialog[data-leaving] {
+      transition-duration: 145ms;
+      transform: scale(0.985);
+      opacity: 0;
+      pointer-events: none;
+    }
+    dialog.panel[data-leaving] {
+      transform: translateX(9%);
+    }
+    dialog[data-leaving]::backdrop {
+      opacity: 0;
+    }
+    .suggestion {
+      transition:
+        opacity 150ms ease,
+        transform 170ms var(--ease-out-ui);
+    }
+    .toast-area span {
+      transition:
+        opacity 230ms ease,
+        transform 280ms ease;
+    }
   }
-  :is(.btn,.circle,.manual,.choice,.filter-open,.categories button,.search-trigger,.saved-link,.menu-trigger):not(:disabled):active{transform:scale(.97)}
-  .frame{transition:opacity 260ms var(--ease-out-ui)}
-  .progress button::before{transition:opacity 130ms ease}
-  dialog[open]{transition:opacity 190ms var(--ease-out-ui),transform 220ms var(--ease-out-ui)}
-  .panel[open]{transition:opacity 185ms ease,transform 255ms var(--ease-drawer)}
-  dialog[open]::backdrop{transition:opacity 170ms ease}
-  dialog[data-leaving]{transition-duration:145ms;transform:scale(.985);opacity:0;pointer-events:none}
-  dialog.panel[data-leaving]{transform:translateX(9%)}
-  dialog[data-leaving]::backdrop{opacity:0}
-  .suggestion{transition:opacity 150ms ease,transform 170ms var(--ease-out-ui)}
-  .toast-area span{transition:opacity 230ms ease,transform 280ms ease}
- }
- @starting-style{
-  :root[data-input="pointer"] dialog[open]{opacity:0;transform:scale(.975)}
-  :root[data-input="pointer"] dialog.panel[open]{transform:translateX(13%)}
-  :root[data-input="pointer"] dialog[open]::backdrop{opacity:0}
-  :root[data-input="pointer"] .suggestion{opacity:0;transform:translateY(6px)}
-  :root[data-input="pointer"] .toast-area span{opacity:0;transform:translateY(30%)}
- }
+  @starting-style {
+    :root[data-input="pointer"] dialog[open] {
+      opacity: 0;
+      transform: scale(0.975);
+    }
+    :root[data-input="pointer"] dialog.panel[open] {
+      transform: translateX(13%);
+    }
+    :root[data-input="pointer"] dialog[open]::backdrop {
+      opacity: 0;
+    }
+    :root[data-input="pointer"] .suggestion {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    :root[data-input="pointer"] .toast-area span {
+      opacity: 0;
+      transform: translateY(30%);
+    }
+  }
 }
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- :root:not([data-input="keyboard"]) .tile-image img {transition:transform 255ms var(--ease-out-ui)}
- :root:not([data-input="keyboard"]) .tile-link:hover img{transform:scale(1.032)}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-input="keyboard"]) .tile-image img {
+    transition: transform 255ms var(--ease-out-ui);
+  }
+  :root:not([data-input="keyboard"]) .tile-link:hover img {
+    transform: scale(1.032);
+  }
 }
-@media(hover:hover) and (pointer:fine){
- .coach .examples button:hover,.coach .manual:hover,.side-nav a:hover{color:var(--green)}
- .suggestion-head a:hover,.manual:hover,.coach .text-link:hover,.save-summary h3 a:hover,.coach .activate:hover{text-decoration:underline;text-underline-offset:5px}
+@media (hover: hover) and (pointer: fine) {
+  .coach .examples button:hover,
+  .coach .manual:hover,
+  .side-nav a:hover {
+    color: var(--green);
+  }
+  .suggestion-head a:hover,
+  .manual:hover,
+  .coach .text-link:hover,
+  .save-summary h3 a:hover,
+  .coach .activate:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
 }
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{transition-duration:0s!important;animation:none!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }

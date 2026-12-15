@@ -1,0 +1,46 @@
+name: grad-compass
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: grad
+      POSTGRES_PASSWORD: ${GRAD_DB_PASSWORD:?请设置只包含字母数字的本地测试数据库口令}
+      POSTGRES_DB: grad
+    volumes:
+      - studio:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grad -d grad"]
+      interval: 4s
+      timeout: 3s
+      retries: 15
+  seed:
+    image: grad-compass-local
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://grad:${GRAD_DB_PASSWORD}@db:5432/grad
+    command: ["npm", "run", "db:import", "--", "--if-empty"]
+  web:
+    image: grad-compass-local
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${GRAD_PORT:-3339}:3000"
+    environment:
+      DATABASE_URL: postgresql://grad:${GRAD_DB_PASSWORD}@db:5432/grad
+      ENABLE_AI: ${ENABLE_AI:-false}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DASHSCOPE_WORKSPACE_ID: ${DASHSCOPE_WORKSPACE_ID:-}
+      AI_CALLS_PER_DAY: ${AI_CALLS_PER_DAY:-60}
+      AI_CALLS_PER_MONTH: ${AI_CALLS_PER_MONTH:-480}
+      AI_USAGE_METRICS: ${AI_USAGE_METRICS:-false}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  studio:

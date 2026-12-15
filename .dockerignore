@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/*.tsbuildinfo
+**/*.log
+**/.env*
+**/.git
+.local
+.superpowers
+.impeccable
+playwright-report
+test-results
+output
+docs

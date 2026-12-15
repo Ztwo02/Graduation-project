@@ -1,0 +1,50 @@
+/** Same PDF generator as the browser. The example contains no real student data. */
+import { mkdir, writeFile, readFile } from "node:fs/promises"
+import { localCatalog } from "../web/lib/catalog"
+import { draftFor, emptyShelf } from "../web/lib/shelf"
+import { briefPdf, listPdf } from "../web/lib/pdf"
+async function writeExamples() {
+  const dir = "output/pdf"
+  await mkdir(dir, { recursive: true })
+  const font = await readFile("web/public/fonts/discussion.ttf")
+  const shelf = emptyShelf()
+  shelf.notes = {
+    "view-campus":
+      "我想保留地图上的活动分布，把问题缩小到新生今晚能否赶上报名。先画出时间筛选和活动详情两步。",
+    "campus-map":
+      "实地标识和地图的楼名可能不一致。每个地点同时保留正式名称和一个常用简称，看看能否减少搜错楼的情况。",
+    contest:
+      "报名表里的截止时间和必填条件可以拆成两次校验。先试一场活动，手工列出临界时间前后的预期结果。",
+    union: "把“没有兴趣”和“不知道有活动”分开问。只有征得同意，才会做简短的访谈来补充技术测试。",
+    "tour-3d":
+      "平面地图能否讲清入口位置？先用两种方向提示做一个对照样例，等确认有必要时再考虑 3D。",
+    lunch: "食堂排队也涉及时间选择。参考它的服务场景，记录用户决定出发之前最想确认的三条信息。",
+  }
+  shelf.saved = Object.keys(shelf.notes)
+  const direction = localCatalog.directions.find((d) => d.id === "view-campus-01")!
+  const draft = {
+    ...draftFor(direction),
+    title: "面向新生的校园活动地图与截止时间筛选",
+    question: "新生只知道空闲时间和教学楼简称，如何找到步行可达、仍能报名的活动？",
+    difference:
+      "只研究报名前的筛选。增加楼名别称和临近截止的边界情况，比较普通列表和地图筛选的结果。",
+    scope: "先做一个校区、三栋楼、二十条自编活动。只展示搜索、地图和活动详情，不接入真实报名系统。",
+    deliverable: "可操作的网页原型、测试样例、结果对照表和设计说明。",
+    method:
+      "固定数据集和查询条件，逐条标出预期结果。分别运行纯列表和地图筛选两种方式，记录漏检、误检与操作步数。只报告样例表现。",
+    schedule:
+      "六周，个人完成。第一周画查询流程并建样例，第二到四周开发，第五周测试，最后一周整理。使用已有电脑和自绘底图。",
+    risk: "若路线数据不可靠，先改为按教学楼分区筛选。没有真实用户测试时，不声称改善了新生体验。",
+    ask: "自编活动能否作为开题阶段的验证数据？如果后续引入志愿者，需要哪些审批与告知材料？",
+    aiUse: "本演示由 AI 协助整理选题和表述，未开展实际调研。实际提交请按本校要求如实说明。",
+  }
+  await writeFile(
+    dir + "/mentor-brief.pdf",
+    await briefPdf(font, localCatalog, direction, draft, false, true),
+  )
+  await writeFile(dir + "/inspiration-list.pdf", await listPdf(font, localCatalog, shelf, true))
+}
+writeExamples().catch((error) => {
+  console.error(error)
+  process.exitCode = 1
+})

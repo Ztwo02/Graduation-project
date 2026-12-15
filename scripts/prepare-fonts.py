@@ -22,6 +22,10 @@ def build(source, target, text=None):
         subsetter.populate(unicodes=[c for c in font.getBestCmap()
             if c < 0x3400 or 0x4E00 <= c <= 0x9FFF or 0xFE00 <= c <= 0xFFFF])
     subsetter.subset(font)
+    # Fontkit copies glyph records verbatim. A small embedded subset may use
+    # TrueType's short loca format, which stores offsets in pairs of bytes.
+    if not text:
+        font["glyf"].padding = 4
     font.save(out / target)
 
 build("MaShanZheng", "exhibit.woff2", "湘博寻宝记本草新妆镜头里的目的地镜头流转")

@@ -1,0 +1,42 @@
+import { expect, test } from "@playwright/test"
+
+test("快速刷新也能恢复笔记、草稿和清空操作，完成后不保留待写内容", async ({ page }) => {
+  await page.goto("/works/pear")
+  await page.getByRole("button", { name: /收藏《梨小甜/ }).click()
+  await page.goto("/desk?tab=saved")
+  const note = page.locator("[data-saved] textarea").first()
+  await note.fill("刚打完这句马上刷新")
+  await page.reload()
+  await expect(note).toHaveValue("刚打完这句马上刷新")
+  await page.getByRole("link", { name: "写讨论单" }).first().click()
+  const question = page.getByRole("textbox", { name: "想请导师确认" })
+  await question.fill("这个方法能否支持我的题目？")
+  await page.reload()
+  await expect(question).toHaveValue("这个方法能否支持我的题目？")
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("grad-compass-pending-v1")))
+    .toBeNull()
+  await page.getByRole("button", { name: "清空本机内容" }).click()
+  await page.getByRole("button", { name: "确认清除" }).click()
+  await page.reload()
+  await expect(question).toHaveValue("")
+  await page.goto("/desk?tab=saved")
+  await expect(page.getByRole("heading", { name: "还没有收藏作品" })).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("grad-compass-pending-v1")))
+    .toBeNull()
+})
+test("两个标签页分别编辑同一讨论单的不同字段，合并后均保留", async ({ page, context }) => {
+  const second = await context.newPage()
+  const url = "/desk?tab=brief&direction=pear-01"
+  await Promise.all([page.goto(url), second.goto(url)])
+  const title = page.getByRole("textbox", { name: "暂定题目" })
+  const question = second.getByRole("textbox", { name: "想请导师确认" })
+  await Promise.all([title.fill("另一个包装材料"), question.fill("测试几种纸张？")])
+  await expect(page.getByRole("textbox", { name: "想请导师确认" })).toHaveValue("测试几种纸张？")
+  await expect(second.getByRole("textbox", { name: "暂定题目" })).toHaveValue("另一个包装材料")
+  await second.close()
+  await page.reload()
+  await expect(title).toHaveValue("另一个包装材料")
+  await expect(page.getByRole("textbox", { name: "想请导师确认" })).toHaveValue("测试几种纸张？")
+})

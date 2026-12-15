@@ -1,71 +1,156 @@
 import { z } from "zod"
 
-export const fields = {design:"设计与创意",software:"计算机与软件",research:"经济与管理"} as const
-export const sectors = { culture:"文旅文博", retail:"零售电商", campus:"教育校园"} as const
-export const resourceLabels = { people:"受访者",venue:"现场调研",device:"专用设备",company:"企业数据"} as const
-export const levels = ["","入门","进阶","挑战"] as const
-export const sourceLabels = {university:"高校公开",author:"作者自述"} as const
-const field=z.enum(["design","software","research"])
-const industry=z.enum(["culture","retail","campus"])
-const resource=z.enum(["people","venue","device","company"])
+export const fields = {
+  design: "设计与创意",
+  software: "计算机与软件",
+  research: "经济与管理",
+} as const
+export const sectors = { culture: "文旅文博", retail: "零售电商", campus: "教育校园" } as const
+export const resourceLabels = {
+  people: "受访者",
+  venue: "现场调研",
+  device: "专用设备",
+  company: "企业数据",
+} as const
+export const levels = ["", "入门", "进阶", "挑战"] as const
+export const sourceLabels = { university: "高校公开", author: "作者自述" } as const
+export const recordLabels = {
+  showcase: "校方作品展",
+  catalogue: "题名公示",
+  abstract: "论文摘要",
+  fulltext: "论文全文",
+  repository: "作者项目仓库",
+  report: "校方报道",
+} as const
+const field = z.enum(["design", "software", "research"])
+const industry = z.enum(["culture", "retail", "campus"])
+const resource = z.enum(["people", "venue", "device", "company"])
 export type Field = keyof typeof fields
 export type Sector = keyof typeof sectors
 export type Resource = keyof typeof resourceLabels
 
-const id=z.string().regex(/^[a-z0-9-]{2,60}$/)
-const line=z.string().trim().min(1)
-const url=z.url({protocol:/^https$/})
-const work=z.strictObject({
- id, title:line, original:line, field, industry, school:line.nullable(),author:line,
- year:z.int().min(1900).max(2100).nullable(),tags:z.array(line).min(1),teaser:line,
- description:line,evidence:line.min(9),url,feature:z.int().positive().nullable(),
- source:z.enum(["university","author"]),checkedAt:z.iso.date(),status:z.enum(["published","paused","draft"]),
- rights:z.enum(["reference-only","licensed"]),
+const id = z.string().regex(/^[a-z0-9-]{2,60}$/)
+const line = z.string().trim().min(1)
+const url = z.url({ protocol: /^https$/ })
+const work = z.strictObject({
+  id,
+  title: line,
+  original: line,
+  field,
+  industry,
+  school: line.nullable(),
+  author: line,
+  year: z.int().min(1900).max(2100).nullable(),
+  tags: z.array(line).min(1),
+  teaser: line,
+  description: line,
+  evidence: line.min(9),
+  url,
+  feature: z.int().positive().nullable(),
+  source: z.enum(["university", "author"]),
+  record: z.enum(["showcase", "catalogue", "abstract", "fulltext", "repository", "report"]),
+  checkedAt: z.iso.date(),
+  status: z.enum(["published", "paused", "draft"]),
+  rights: z.enum(["reference-only", "licensed"]),
 })
-const level=z.int().min(1).max(3)
-const direction=z.strictObject({
- id,workIds:z.array(id).min(1),title:line,level,weeks:z.tuple([z.int().positive(),z.int().positive()]).refine(([min,max])=>min<=max),
- cost:z.int().nonnegative(),teamSize:z.int().positive(),resources:z.array(resource),skills:z.array(line).min(1),
- question:line,scope:line,deliverable:line,method:line,measure:line,risk:line,fallback:line,firstWeek:line,extension:line,
+const level = z.int().min(1).max(3)
+const direction = z.strictObject({
+  id,
+  workIds: z.array(id).min(1),
+  title: line,
+  level,
+  weeks: z.tuple([z.int().positive(), z.int().positive()]).refine(([min, max]) => min <= max),
+  cost: z.int().nonnegative(),
+  teamSize: z.int().positive(),
+  resources: z.array(resource),
+  skills: z.array(line).min(1),
+  question: line,
+  scope: line,
+  deliverable: line,
+  method: line,
+  measure: line,
+  risk: line,
+  fallback: line,
+  firstWeek: line,
+  extension: line,
 })
-const sector=z.strictObject({id:industry,title:line,cover:id,name:line,url,description:line,
- stages:z.array(line),questions:z.strictObject({software:line,design:line,research:line}),sourceNote:line})
-const catalogSchema=z.strictObject({works:z.array(work),directions:z.array(direction),industries:z.array(sector)})
-export type Catalog=z.infer<typeof catalogSchema>
-export type Work=z.infer<typeof work>
-export type Direction=z.infer<typeof direction>
-export type Industry=z.infer<typeof sector>
-export const constraintsSchema=z.strictObject({
- field:field.optional(),industry:industry.optional(), level:level.optional(),
- weeks:z.int().min(1).max(104).optional(),budget:z.int().min(0).max(1_000_000).optional(),
- teamSize:z.int().min(1).max(50).optional(),excluded:z.array(resource).max(4).optional(),
- interest:z.string().max(180).optional(),focus:id.optional()
+const sector = z.strictObject({
+  id: industry,
+  title: line,
+  cover: id,
+  name: line,
+  url,
+  description: line,
+  stages: z.array(line),
+  questions: z.strictObject({ software: line, design: line, research: line }),
+  sourceNote: line,
 })
-export type Constraints=z.infer<typeof constraintsSchema>
+const catalogSchema = z.strictObject({
+  works: z.array(work),
+  directions: z.array(direction),
+  industries: z.array(sector),
+})
+export type Catalog = z.infer<typeof catalogSchema>
+export type Work = z.infer<typeof work>
+export type Direction = z.infer<typeof direction>
+export type Industry = z.infer<typeof sector>
+export const constraintsSchema = z.strictObject({
+  field: field.optional(),
+  industry: industry.optional(),
+  level: level.optional(),
+  weeks: z.int().min(1).max(104).optional(),
+  budget: z.int().min(0).max(1_000_000).optional(),
+  teamSize: z.int().min(1).max(50).optional(),
+  excluded: z.array(resource).max(4).optional(),
+  interest: z.string().max(180).optional(),
+  focus: id.optional(),
+})
+export type Constraints = z.infer<typeof constraintsSchema>
 
-export function parseCatalog(raw:unknown):Catalog{
- const data=catalogSchema.parse(raw)
- for(const items of [data.works,data.directions,data.industries]){
-  if(new Set(items.map(i=>i.id)).size!==items.length) throw Error("目录内有重复 ID")
- }
- const workIds=new Set(data.works.map(w=>w.id))
- const industries=new Set(data.industries.map(i=>i.id))
- for(const d of data.directions){
-  if(d.workIds.some(k=>!workIds.has(k))) throw Error("无效的原作引用 "+d.id)
- }
- if(data.industries.some(i=>!workIds.has(i.cover))||data.works.some(w=>!industries.has(w.industry)))throw Error("无效的行业引用")
- return data
+export function parseCatalog(raw: unknown): Catalog {
+  const data = catalogSchema.parse(raw)
+  for (const items of [data.works, data.directions, data.industries]) {
+    if (new Set(items.map((i) => i.id)).size !== items.length) throw Error("目录内有重复 ID")
+  }
+  const workIds = new Set(data.works.map((w) => w.id))
+  if (data.works.some((w) => (w.source === "author") !== (w.record === "repository")))
+    throw Error("来源类型与材料不符")
+  const industries = new Set(data.industries.map((i) => i.id))
+  for (const d of data.directions) {
+    if (d.workIds.some((k) => !workIds.has(k))) throw Error("无效的原作引用 " + d.id)
+  }
+  if (
+    data.industries.some((i) => !workIds.has(i.cover)) ||
+    data.works.some((w) => !industries.has(w.industry))
+  )
+    throw Error("无效的行业引用")
+  return data
 }
 
 // Fail closed: a withdrawn reference invalidates the associated recommendations too.
-export function published(data:Catalog):Catalog{
- const works=data.works.filter(w=>w.status==="published")
- const ids=new Set(works.map(w=>w.id))
- return {...data,works,directions:data.directions.filter(d=>d.workIds.every(id=>ids.has(id)))}
+export function published(data: Catalog): Catalog {
+  const works = data.works.filter((w) => w.status === "published")
+  const ids = new Set(works.map((w) => w.id))
+  return {
+    ...data,
+    works,
+    directions: data.directions.filter((d) => d.workIds.every((id) => ids.has(id))),
+  }
 }
-export const primary=(catalog:Catalog,direction:Direction)=>catalog.works.find(w=>w.id===direction.workIds[0])!
-export const mainDirection=(catalog:Catalog,w:Work)=>catalog.directions.find(d=>d.workIds[0]===w.id)
-export const period=(d:Direction)=>d.weeks[0]+"–"+d.weeks[1]+" 周"
-export const price=(d:Direction)=>d.cost===0?"无需额外预算":"约 "+d.cost+" 元起"
-export const attribution=(w:Work)=>w.school??w.author
-export const facts=(w:Work)=>[attribution(w),w.tags[0],w.year].filter(Boolean).join("  ·  ")
+export const primary = (catalog: Catalog, direction: Direction) =>
+  catalog.works.find((w) => w.id === direction.workIds[0])!
+export const mainDirection = (catalog: Catalog, w: Work) =>
+  catalog.directions.find((d) => d.workIds[0] === w.id)
+export const period = (d: Direction) => d.weeks[0] + "–" + d.weeks[1] + " 周"
+export const price = (d: Direction) => (d.cost === 0 ? "无需额外预算" : "约 " + d.cost + " 元起")
+export const attribution = (w: Work) => w.school ?? w.author
+export const facts = (w: Work) => [attribution(w), w.tags[0], w.year].filter(Boolean).join("  ·  ")
+export const originalLabel = (w: Work) =>
+  ({
+    catalogue: "查看公示",
+    report: "查看报道",
+    abstract: "查看摘要",
+    fulltext: "查看原作",
+    showcase: "查看原作",
+    repository: "查看原作",
+  })[w.record]

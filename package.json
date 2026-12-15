@@ -9,13 +9,18 @@
     "dev": "next dev web --webpack -H 127.0.0.1",
     "build": "next build web --webpack",
     "start": "next start web -H 127.0.0.1",
+    "format:check": "prettier --check 'web/{app,components,lib}/**/*.{ts,tsx,css}' 'web/*.ts' '{tests,scripts,pilot,evals,database}/**/*.{ts,mjs}' 'playwright*.ts'",
     "typecheck": "tsc --noEmit -p web/tsconfig.json",
     "test": "node --import tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
+    "eval:pilot": "node --env-file-if-exists=web/.env.local --import tsx pilot/model.ts",
     "eval": "node --import tsx --test evals/*.test.ts",
-    "db:import": "node --import tsx database/import.ts",
+    "db:import": "node --env-file-if-exists=web/.env.local --import tsx database/import.ts",
     "check:sources": "node --import tsx scripts/sources.ts",
-    "test:cloud": "playwright test -c playwright.cloud.config.ts"
+    "test:cloud": "playwright test -c playwright.cloud.config.ts",
+    "samples": "node --import tsx scripts/samples.ts",
+    "register": "node --import tsx scripts/register.ts",
+    "pilot:summary": "node --import tsx pilot/report.ts"
   },
   "dependencies": {
     "@json-render/core": "0.24.0",

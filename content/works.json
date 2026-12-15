@@ -1,27 +1,28 @@
 [
   {
     "id": "pear",
-    "title": "祁县酥梨 · 晋梨康",
-    "original": "“晋梨康”祁县酥梨系列包装设计",
+    "title": "梨小甜 · 海派伴手礼",
+    "original": "海派伴手礼“梨膏糖”包装设计",
     "field": "design",
     "industry": "retail",
-    "school": "晋中学院",
-    "author": "张丽娥",
-    "year": 2022,
+    "school": "上海理工大学",
+    "author": "宋佳黛",
+    "year": 2020,
     "tags": [
       "包装设计",
       "地域文化",
-      "品牌设计"
+      "插画"
     ],
-    "teaser": "把武秧歌的动势画进一套梨、梨汁和梨干的包装。",
-    "description": "以祁县酥梨为对象，将武秧歌人物、古建筑和节庆场景组织成系列插画，用三种产品呈现同一地域的丰收意象。",
-    "evidence": "校方 2022 届视觉传达设计展第二辑，第 01 组可以查看作品和设计说明。",
-    "url": "https://art.jzxy.edu.cn/jxgg/content_49815.html",
+    "teaser": "让插画沿着盒子的折线，讲出上海梨膏糖的故事。",
+    "description": "围绕吉祥物“梨小甜”，把梨膏糖的味道、草本、城隍庙等五种主题分别编入插图和包装盒形。",
+    "evidence": "校方 2020 届本科毕业设计展中可查作者、作品理念与展示图片。",
+    "url": "https://show.usst.edu.cn/index.php/Grad/details/id/163.html",
     "feature": null,
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "showcase"
   },
   {
     "id": "view-campus",
@@ -45,7 +46,8 @@
     "source": "author",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "repository"
   },
   {
     "id": "virtual-museum",
@@ -70,7 +72,8 @@
     "source": "author",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "repository"
   },
   {
     "id": "tiger",
@@ -95,7 +98,8 @@
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "showcase"
   },
   {
     "id": "travel",
@@ -119,7 +123,8 @@
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "report"
   },
   {
     "id": "campus-map",
@@ -143,7 +148,8 @@
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "showcase"
   },
   {
     "id": "camera",
@@ -167,31 +173,33 @@
     "source": "author",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "repository"
   },
   {
     "id": "reviews",
-    "title": "评论顺序与购买意愿",
-    "original": "评论结构对不同类型消费者购买意愿的影响",
+    "title": "在线评论与购买决策",
+    "original": "The impact of online consumer reviews factors on the Dutch consumer buying decision.",
     "field": "research",
     "industry": "retail",
-    "school": "兰州大学",
-    "author": "张奕",
-    "year": null,
+    "school": "特文特大学",
+    "author": "Melle Schepers",
+    "year": 2015,
     "tags": [
       "工商管理",
-      "情景实验",
+      "问卷研究",
       "消费心理"
     ],
-    "teaser": "相同比例的好评和差评，先看到哪一种更重要？",
-    "description": "以外卖下单为情境，分别考察好评占比、评论出现顺序和正负评论的混杂程度，并关注消费者之间的差异。",
-    "evidence": "兰州大学管理学院公开的本科论文含中文摘要、实验设计及分析章节。原件标注的是入学年级。",
-    "url": "https://ms.lzu.edu.cn/UploadFiles/jyxm/2021/10/202110211816284198.pdf",
+    "teaser": "哪些评论信息会进入消费者的购物决策？",
+    "description": "研究选出五项可能影响购物决策的评论因素，通过问卷预试及荷兰消费者调查，考察人们如何借助他人的体验评估商品。",
+    "evidence": "特文特大学学位项目库的论文首页载明作者、研究方法和国际工商管理本科论文会议。",
+    "url": "https://essay.utwente.nl/fileshare/file/67352/Schepers_BA_IBA.pdf#page=1",
     "feature": null,
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "fulltext"
   },
   {
     "id": "herbal",
@@ -215,31 +223,33 @@
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "showcase"
   },
   {
     "id": "exhibits",
-    "title": "走进数字展厅",
-    "original": "Impact of digitalization on customer experience",
+    "title": "上海博物馆的游客感知",
+    "original": "上海博物馆游客感知质量研究",
     "field": "research",
     "industry": "culture",
-    "school": "芬兰东南应用科学大学",
-    "author": "Roosa Raanoja-Pilli",
-    "year": 2020,
+    "school": "上海杉达学院",
+    "author": "唐佳琪",
+    "year": 2023,
     "tags": [
+      "旅游管理",
       "游客体验",
-      "问卷调查",
-      "主题访谈"
+      "博物馆"
     ],
-    "teaser": "数字展项怎样影响一次参观？把问卷与参观后的访谈放在一起看。",
-    "description": "在芬兰科特卡的 Vellamo 海事中心，作者用线上问卷考察公众看法，再访谈现场参观者，了解他们使用数字展项的体验。",
-    "evidence": "Theseus 学位论文库公开的工商管理本科论文，英文摘要介绍了问卷和主题访谈。",
-    "url": "https://www.theseus.fi/bitstream/handle/10024/337523/Raanoja-Pilli_Roosa.pdf#page=3",
+    "teaser": "当游客说一场展览“好看”，他们评价的是什么？",
+    "description": "这项旅游管理本科论文选择上海博物馆，关注游客对参观质量的感知。公开名单未披露样本、具体方法或结论。",
+    "evidence": "管理学院 2023 届本科生优秀毕业论文公示，旅游管理名单第 2 项。仅能查到题名、作者和专业。",
+    "url": "https://sdsm.sandau.edu.cn/_upload/article/files/d4/5b/4aaffe4649378221ef4652e00f90/5ef67c6e-a132-45c6-88fd-cb591b1615c8.pdf#page=1",
     "feature": null,
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "catalogue"
   },
   {
     "id": "tour-3d",
@@ -264,31 +274,33 @@
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "showcase"
   },
   {
     "id": "packaging",
-    "title": "绿色包装与购物选择",
-    "original": "Gaining a competitive advantage through green packaging: Does green packaging influence consumers’ buying behavior for dry food?",
+    "title": "绿色标签与购物选择",
+    "original": "Buying green or buying greenwashed? The influence of sustainability labels on the consumer response towards supermarket products",
     "field": "research",
     "industry": "retail",
-    "school": "Arcada 应用科学大学",
-    "author": "Oxana Nikitaeva",
-    "year": 2012,
+    "school": "特文特大学",
+    "author": "I. van Ree",
+    "year": 2020,
     "tags": [
-      "国际商务",
-      "绿色包装",
-      "消费调查"
+      "传播学",
+      "包装标签",
+      "消费者行为"
     ],
-    "teaser": "消费者购买干货时，包装的环保属性扮演什么角色？",
-    "description": "论文把绿色包装放在干货购买的具体情境中，结合问卷调查探讨包装与购买行为之间的联系。",
-    "evidence": "Theseus 公开的国际商务本科论文，题名页和摘要说明了研究对象与问卷方法。",
-    "url": "https://www.theseus.fi/bitstream/10024/53062/1/Nikitaeva_Oxana.pdf",
+    "teaser": "一个绿色标志足以改变顾客对超市商品的看法吗？",
+    "description": "通过线上分组实验改变包装上的可持续标签信息，比较不同条件下的产品评价和购买意愿。适合从消费者行为与市场研究角度借鉴。",
+    "evidence": "校方公开的传播学本科论文，首页列出学位与作者，摘要描述了实验条件和测量维度。",
+    "url": "https://essay.utwente.nl/fileshare/file/81605/Ree_van_BA_BMS.pdf#page=1",
     "feature": null,
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "fulltext"
   },
   {
     "id": "contest",
@@ -314,79 +326,83 @@
     "source": "author",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "repository"
   },
   {
     "id": "union",
-    "title": "学生组织服务满意度",
-    "original": "Satisfaction Survey for Members of student union Laureamko 2020",
+    "title": "校园服务与学生满意度",
+    "original": "Student Satisfaction at the University of Twente",
     "field": "research",
     "industry": "campus",
-    "school": "Laurea 应用科学大学",
-    "author": "Ronja Ikonen",
-    "year": 2020,
+    "school": "特文特大学",
+    "author": "Mandy Kruger",
+    "year": 2009,
     "tags": [
       "服务管理",
-      "问卷调查",
-      "学生组织"
+      "学生生活",
+      "比较研究"
     ],
-    "teaser": "学生真正用到的会员服务，和他们重视的服务是否相同？",
-    "description": "研究关注学生组织成员对服务的满意程度及各项权益的实际使用情况。作者通过电子邮件与社交媒体分发线上问卷。",
-    "evidence": "Theseus 学位论文库的本科论文，英文摘要描述了研究问题、服务对象与收集方式。",
-    "url": "https://www.theseus.fi/bitstreams/eee21690-86f0-4ecf-bf4b-bff8e1d95264/download#page=4",
+    "teaser": "课程、设施、课外生活与支持服务，哪一种体验影响学生评价？",
+    "description": "管理与治理学院的一项欧洲研究本科论文，从课程、教师、设施、学生生活和支持服务等维度，比较德国和荷兰本科生的校园体验。",
+    "evidence": "特文特大学公开学位论文的题名页列明学士学位、日期与作者，英文摘要可核对主要维度。",
+    "url": "https://essay.utwente.nl/fileshare/file/60156/BSc_M_Kr%C3%BCger.pdf#page=1",
     "feature": null,
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "fulltext"
   },
   {
     "id": "ar",
-    "title": "展柜里的增强现实",
-    "original": "AR-Sovellus museon näyttelyyn",
+    "title": "跟着导览看见历史",
+    "original": "Enhancing the guided cultural heritage tours using augmented reality",
     "field": "software",
     "industry": "culture",
-    "school": "LAB 应用科学大学",
-    "author": "Aleksi Salonen",
-    "year": 2021,
+    "school": "特文特大学",
+    "author": "John de Zwart",
+    "year": 2026,
     "tags": [
+      "创意技术",
       "增强现实",
-      "Unity",
-      "移动开发"
+      "文化遗产"
     ],
-    "teaser": "让摩托车展览中的信息跟着观众的视角出现。",
-    "description": "这份信息技术本科毕业作品围绕芬兰摩托车博物馆的展览，借助 Unity 与 AR Foundation 制作增强现实应用。",
-    "evidence": "Theseus 公开的学位论文英文摘要可核对项目目标、展览对象和工具。",
-    "url": "https://www.theseus.fi/bitstream/handle/10024/484250/AleksiSalonen-v4.pdf?sequence=2#page=3",
+    "teaser": "导览员讲述历史的同时，哪些信息适合叠加在现场？",
+    "description": "从导览员与参观者的需要出发，开发文化遗产讲解的混合现实原型。作者还讨论了模拟测试与真实导览环境之间的差异。",
+    "evidence": "校方论文库登记于 2026 年。论文首页写明 Creative Technology 本科论文，摘要说明了原型与评估。",
+    "url": "https://essay.utwente.nl/fileshare/file/109730/Graduation%20project%20-%20John%20de%20Zwart.pdf",
     "feature": null,
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "fulltext"
   },
   {
     "id": "lunch",
     "title": "一顿校园午餐",
-    "original": "Students’ Satisfaction with University Lunch Service Quality: Case Fox Mamselli at KAMK",
+    "original": "Service Quality Assessment and Student Satisfaction of School Canteen in Ozamiz City",
     "field": "research",
     "industry": "campus",
-    "school": "卡亚尼应用科学大学",
-    "author": "My Linh Hoang",
-    "year": 2020,
+    "school": "Misamis University",
+    "author": "Chema Aldhea G. Balgos、Marvie Joy L. Canggas、Bea S. Villamala",
+    "year": 2025,
     "tags": [
+      "酒店管理",
       "服务质量",
-      "顾客满意度",
-      "校园餐饮"
+      "满意度"
     ],
-    "teaser": "从国际学生的午餐体验出发，为食堂改造提供依据。",
-    "description": "作者研究校内餐厅午餐服务与学生满意度，使用 SERVQUAL 服务质量模型，并结合定量和定性资料讨论改造思路。",
-    "evidence": "Theseus 的本科论文摘要可核对研究对象、方法和案例餐厅。",
-    "url": "https://www.theseus.fi/bitstream/handle/10024/352327/Thesis%202020_My%20Linh%20Hoang.pdf?sequence=2#page=2",
+    "teaser": "学生对食堂服务的评价和用餐满意度有怎样的联系？",
+    "description": "以一处学校食堂为案例，用学生问卷观察服务质量和满意度之间的关系，采用描述统计与相关分析。",
+    "evidence": "Misamis University 毕业论文库列明酒店管理理学学士项目、作者、年份与研究摘要。",
+    "url": "https://idms.mu.edu.ph/s/repository/item/635",
     "feature": null,
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "abstract"
   },
   {
     "id": "market",
@@ -410,7 +426,8 @@
     "source": "author",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "repository"
   },
   {
     "id": "xiangbo",
@@ -434,6 +451,7 @@
     "source": "university",
     "checkedAt": "2026-12-15",
     "status": "published",
-    "rights": "reference-only"
+    "rights": "reference-only",
+    "record": "showcase"
   }
 ]

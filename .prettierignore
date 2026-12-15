@@ -1,0 +1,14 @@
+.git/
+.impeccable/
+.local/
+.superpowers/
+node_modules/
+web/.next/
+web/next-env.d.ts
+web/public/
+coverage/
+output/
+playwright-report/
+test-results/
+package-lock.json
+docs/source-register.md
