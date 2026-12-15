@@ -1,0 +1,24 @@
+name: 方向与功能建议
+description: 推荐值得补充的行业场景、公开作品或选题能力。
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 谁在哪个环节遇到了什么困难
+      description: 请用虚构例子描述，不要公开真实学生情况、未发表的论文或研究数据。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 希望增加什么，怎样判断它有用
+      placeholder: 例如缺少企业订单时，能否只显示可用公开资料完成的经管方向？
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: 可供核对的公开来源（选填）
+      placeholder: 高校公开页面或作者明确注明毕设背景的项目网址
