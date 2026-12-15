@@ -1,14 +1,24 @@
 # 毕设指南针 · GradCompass
 
-从能查到出处的毕业作品出发，用自己的时间、技能和可获得的材料，选出一个能和导师讨论的问题。
+从真实的毕业作品中找灵感，按自己的时间、技能和资源缩小范围，带着一页选题方案去见导师。
 
-**v0.1 本机演示**　[打开作品展](http://127.0.0.1:3338)　[看手机布局](output/preview/mobile.png)　[六页产品方案](output/pdf/product-plan.pdf)　[首年路线](docs/roadmap.md)　[查公开来源](docs/source-register.md)
+**v0.1.0 · 本机演示**　[快速启动](#快速启动) · [产品方案](output/pdf/product-plan.pdf) · [手机预览](output/preview/mobile.png) · [选题助手](output/preview/assistant.png) · [更新记录](CHANGELOG.md)
 
 ![网站桌面预览，毕业展以湘博寻宝记为首幅，青柠色查看作品按钮位于展画左下方](output/preview/desktop.png)
 
 首版包括 18 件有公开出处的作品、18 个独立设计的选题方向和 3 个行业参考入口。13 件来自高校，5 件为作者公开自述。**展画与封面是 AI 策展配图**，真实项目的原题、作者、材料类型与链接均在“原作档案”。部分材料只有题名、报道或摘要。未获得原作图片转载许可，也未完成导师评估。
 
+| 行业场景 | 计算机与软件 | 设计与创意 | 经济与管理 |
+| --- | --- | --- | --- |
+| 文旅文博 | 藏品检索 | 解谜交互 | 展项停留与理解 |
+| 零售电商 | 租售库存冲突 | 包装系列识别 | 评论顺序与购买意愿 |
+| 教育校园 | 活动地图 | 新生入学导视 | 食堂排队体验 |
+
+[核对原作与证据范围](docs/source-register.md) · [查看首年路线](docs/roadmap.md)
+
 ## 三分钟试用
+
+启动本机服务后，可以按下面的步骤体验。未运行服务时，可直接查看仓库里的截图和 PDF。
 
 1. 在[作品展](http://127.0.0.1:3338)翻看四件精选作品，打开[湘博寻宝记](http://127.0.0.1:3338/works/xiangbo)，比较“原作档案”和“从这件作品出发”两部分。
 2. 点击“围绕这件作品选题”，输入“我学设计，还有八周，预算为零”。检查专业、行业和资源，确认后可以对比两个可行方向。把时间改成一周，看看系统如何解释空结果。
@@ -17,11 +27,13 @@
 
 可直接查看两份学生示例。[灵感清单](output/pdf/inspiration-list.pdf)收纳六条校园主题参考和个人笔记，[一页导师讨论单](output/pdf/mentor-brief.pdf)将活动地图缩小到一校区、三栋楼、自编活动和报名截止时间。样例采用虚构练习输入，没有真人试用数据。
 
-## 运行项目
+## 快速启动
 
-在独立目录 `grad-compass` 下操作，需 Node.js 22.14 以上和 npm。已安装依赖的工作区可直接启动。全新副本首次运行时执行以下命令。
+需要 Node.js 22.14 以上和 npm，建议使用 Node.js 24。以下命令将项目克隆到独立目录。若已下载源码或进入了项目根目录，从 `npm ci` 开始运行即可。
 
 ```sh
+git clone https://github.com/Ztwo02/Graduation-project.git grad-compass
+cd grad-compass
 npm ci
 npm run build
 npm start -- -p 3338
@@ -59,6 +71,12 @@ npm start -- -p 3338
 
 macOS 优先使用本机 Google Chrome。其他环境可设置 `CHROME_PATH` 或先用 `npx playwright install chromium` 安装测试用 Chromium。为确保验收针对生产构建，启动网站后指定 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3338 npm run test:e2e`。
 
+## 反馈与贡献
+
+提交前请读[协作指南](CONTRIBUTING.md)。如果发现原作链接错误或归属问题，请在 [Issues](https://github.com/Ztwo02/Graduation-project/issues/new/choose) 中提供公开作品编号与可核对的出处。请勿公开提交学生身份、未发表材料、访问令牌或私人联系方式。
+
 ## 使用范围
 
 试点面向中国内地本科生和导师。先完成专业审阅与受控可用性测试，再根据实际结果决定是否开放邀请。现阶段没有对外账户、远程发放邀请或实际招生。共用电脑时，先导出个人文件，再清空本机工作台并清理下载记录。注意页面中的临时保存提醒，若无法确认清除，先关闭相关标签页并清理本站数据。学生应自行完成研究与写作，按院系规定记录 AI 使用情况。网站不提供代写、成品出售、学校认证或答辩保证。
+
+项目目前未指定统一开源许可证。目录所引作品、代码与论文的使用范围以原作者和发布机构的授权为准。随附字体的许可见 [Ma Shan Zheng](web/public/fonts/MaShanZheng-OFL.txt) 和 [Noto Sans SC](web/public/fonts/NotoSansSC-OFL.txt)。
