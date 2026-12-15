@@ -24,7 +24,13 @@ export default defineConfig({
         url: baseURL,
         command: "npm run dev -- -p 3338",
         timeout: 120000,
-        env: { NEXT_TELEMETRY_DISABLED: "1", DASHSCOPE_API_KEY: "", DATABASE_URL: "" },
+        env: {
+          NEXT_TELEMETRY_DISABLED: "1",
+          ENABLE_AI: "false",
+          OPENAI_API_KEY: "",
+          DASHSCOPE_API_KEY: "",
+          DATABASE_URL: "",
+        },
         reuseExistingServer: true,
       },
   projects: [
