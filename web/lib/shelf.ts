@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { notebookSchema, notebookChange, editNotebook } from "./notebook"
 import { entrySchema, projectSchema } from "./projects"
 import { combined, creditFor, type Assistance } from "./services"
 import { period, price, type Direction } from "./model"
@@ -55,6 +56,8 @@ const schema = z.strictObject({
   aiAssisted: z.array(id).default([]),
   openaiAssisted: z.array(id).default([]),
   projects: z.array(projectSchema).default([]),
+  notebooks: z.record(z.string().uuid(), notebookSchema).default({}),
+  recentProject: z.string().uuid().optional(),
 })
 export type Draft = z.infer<typeof draftSchema>
 export type Shelf = z.infer<typeof schema>
@@ -66,6 +69,7 @@ export const emptyShelf = (): Shelf => ({
   aiAssisted: [],
   openaiAssisted: [],
   projects: [],
+  notebooks: {},
 })
 export const readShelf = (value: unknown) =>
   value === undefined ? emptyShelf() : schema.parse(value)
@@ -86,6 +90,7 @@ const changeSchema = z.discriminatedUnion("type", [
     id,
     service: z.enum(["openai", "qwen"]).optional(),
   }),
+  notebookChange,
   z.strictObject({ type: z.literal("project"), value: projectSchema }),
   z.strictObject({
     type: z.literal("entry"),
@@ -146,16 +151,37 @@ export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
       const field = c.service === "openai" ? "openaiAssisted" : "aiAssisted"
       return s[field].includes(c.id) ? s : { ...s, [field]: [...s[field], c.id] }
     }
+    case "trial": {
+      const current = s.projects.find((p) => p.key === c.key)
+      if (!current) return s
+      const result = editNotebook(current, s.notebooks[c.key], c.edit)
+      if (!result) return s
+      return {
+        ...s,
+        recentProject: c.key,
+        projects: s.projects.map((p) => (p === current ? result.project : p)),
+        notebooks: { ...s.notebooks, [c.key]: result.book },
+      }
+    }
     case "project":
       return s.projects.some((p) => p.key === c.value.key)
         ? s
-        : { ...s, projects: [c.value, ...s.projects] }
+        : { ...s, recentProject: c.value.key, projects: [c.value, ...s.projects] }
     case "entry":
     case "tick":
     case "removeProject": {
       if (!s.projects.some((p) => p.key === c.key)) return s
-      if (c.type === "removeProject")
-        return { ...s, projects: s.projects.filter((p) => p.key !== c.key) }
+      if (c.type === "removeProject") {
+        const notebooks = { ...s.notebooks }
+        delete notebooks[c.key]
+        const projects = s.projects.filter((p) => p.key !== c.key)
+        return {
+          ...s,
+          notebooks,
+          projects,
+          recentProject: c.key === s.recentProject ? projects[0]?.key : s.recentProject,
+        }
+      }
       const projects = s.projects.map((p) => {
         if (p.key !== c.key) return p
         if (c.type === "entry") return { ...p, record: { ...p.record, [c.field]: c.value } }
@@ -164,7 +190,7 @@ export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
         else progress.delete(c.week)
         return { ...p, progress: [...progress].sort((a, b) => a - b) }
       })
-      return { ...s, projects }
+      return { ...s, recentProject: c.key, projects }
     }
     case "apply": {
       // Apply a student's explicit selection atomically, never overwrite a
