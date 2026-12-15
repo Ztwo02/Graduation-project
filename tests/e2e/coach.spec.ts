@@ -17,15 +17,17 @@ test("助手只在本机处理条件，结果包含可核对的原作与选题�
   await expect(coach.getByLabel("预算上限（元）")).toHaveValue("0")
   await expect(coach.getByRole("checkbox", { name: "受访者" })).toBeChecked()
   await coach.getByRole("button", { name: "确认条件，查看方向" }).click()
-  await expect(coach.locator("[data-choice]")).toHaveCount(1)
+  await expect(coach.locator("[data-choice]")).toHaveCount(2)
+  const first = coach.locator("[data-choice]").first()
+  await expect(first).toHaveAttribute("data-choice", "virtual-museum-01")
   await expect(coach.getByText("面向小型展览的藏品检索", { exact: true })).toBeVisible()
   await expect(coach.getByRole("link", { name: /查看原作/ }).first()).toHaveAttribute(
     "href",
     /^https:\/\//,
   )
-  await coach.getByRole("button", { name: "加入对比" }).click()
+  await first.getByRole("button", { name: "加入对比" }).click()
   await expect(coach.getByRole("button", { name: "移出对比" })).toBeVisible()
-  await coach.getByRole("link", { name: "写讨论单" }).click()
+  await first.getByRole("link", { name: "写讨论单" }).click()
   await expect(page.getByRole("textbox", { name: "暂定题目" })).toHaveValue(
     "面向小型展览的藏品检索",
   )
@@ -46,7 +48,7 @@ test("手填和追问可用，过短的周期不放宽，增加周数可以重�
   await coach.getByRole("button", { name: "发送条件" }).click()
   await expect(coach.getByLabel("可用周数")).toHaveValue("8")
   await coach.getByRole("button", { name: "确认条件，查看方向" }).click()
-  await expect(coach.locator("[data-choice]")).toHaveCount(2)
+  await expect(coach.locator("[data-choice]")).toHaveCount(3)
   await expect(coach.locator("[data-choice]").first()).toHaveAttribute("data-choice", "xiangbo-01")
   expect(await coach.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
   await page.keyboard.press("Escape")
@@ -75,11 +77,11 @@ test("取消追问后保留上一轮条件，在编辑页移除参考作品会�
   }
   await send("我学设计，还有八周")
   await coach.getByRole("button", { name: "确认条件，查看方向" }).click()
-  await expect(coach.locator("[data-choice]")).toHaveCount(2)
+  await expect(coach.locator("[data-choice]")).toHaveCount(3)
   await send("改为一周")
   await coach.getByRole("button", { name: "返回", exact: true }).click()
   await expect(coach.locator(".constraints-title")).toContainText("8 周")
-  await expect(coach.locator("[data-choice]")).toHaveCount(2)
+  await expect(coach.locator("[data-choice]")).toHaveCount(3)
   await coach.getByRole("button", { name: "修改条件" }).click()
   await coach.getByRole("button", { name: "移除参考作品" }).click()
   await expect(coach.getByLabel("所在行业")).toHaveValue("")

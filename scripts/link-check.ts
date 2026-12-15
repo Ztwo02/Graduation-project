@@ -1,5 +1,7 @@
 const allowed = new Set([
   "art.jzxy.edu.cn",
+  "ysfy.situ.edu.cn",
+  "www.htu.edu.cn",
   "github.com",
   "bsart.jxue.edu.cn",
   "tas.nankai.edu.cn",
@@ -33,7 +35,7 @@ export async function checkLink(url: string, get: typeof fetch = fetch): Promise
       redirect: "manual",
       headers: {
         Range: "bytes=0-32767",
-        "User-Agent": "GradCompass/0.1 (academic citation link check)",
+        "User-Agent": "GradCompass/0.2 (academic citation link check)",
       },
       signal: AbortSignal.timeout(25000),
     })

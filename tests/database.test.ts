@@ -8,7 +8,7 @@ test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、
   const sql: Query = (q, values) => db.query(q, values)
   try {
     const first = await applyCatalog(sql, localCatalog)
-    assert.equal((await getActive(sql)).works.length, 18)
+    assert.equal((await getActive(sql)).works.length, 27)
     assert.equal((await applyCatalog(sql, localCatalog)).hash, first.hash)
     assert.equal((await history(sql)).length, 1)
     const paused = structuredClone(localCatalog)
@@ -16,10 +16,10 @@ test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、
     const second = await applyCatalog(sql, paused)
     assert.notEqual(first.hash, second.hash)
     const view = await getActive(sql)
-    assert.equal(view.works.length, 17)
+    assert.equal(view.works.length, 26)
     assert.ok(view.directions.every((d) => !d.workIds.includes("campus-map")))
     assert.equal((await applyCatalog(sql, localCatalog, true)).hash, second.hash)
-    assert.equal((await getActive(sql)).works.length, 17)
+    assert.equal((await getActive(sql)).works.length, 26)
     await assert.rejects(applyCatalog(sql, { works: [], industries: [], directions: [] }), /空/)
     await assert.rejects(
       restoreCatalog(sql, "0000000000000000000000000000000000000000000000000000000000000000"),
@@ -33,9 +33,9 @@ test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、
     next.works[0].title = "尚未发布"
     await assert.rejects(applyCatalog(fail, next), /模拟切换失败/)
     assert.equal((await history(sql)).length, 2)
-    assert.equal((await getActive(sql)).works.length, 17)
+    assert.equal((await getActive(sql)).works.length, 26)
     assert.equal((await restoreCatalog(sql, first.hash)).hash, first.hash)
-    assert.equal((await getActive(sql)).works.length, 18)
+    assert.equal((await getActive(sql)).works.length, 27)
   } finally {
     await db.close()
   }

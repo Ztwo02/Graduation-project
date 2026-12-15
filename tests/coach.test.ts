@@ -52,12 +52,14 @@ test("选题组件只接受已发布候选的 ID 和固定依据，不接收链�
   const candidates = candidateDirections(localCatalog, { field: "design", industry: "retail" })
   const good = { id: "pear-01", angle: "scope" }
   const other = { id: "herbal-01", angle: "method" }
-  assert.equal(validatedRank([good, other], candidates)[0].id, good.id)
+  const third = { id: "coffee-01", angle: "firstWeek" }
+  assert.equal(validatedRank([good, other, third], candidates)[0].id, good.id)
   for (const result of [
-    [good, { ...other, id: "non-exist" }],
-    [good, good],
-    [good, { ...other, href: "javascript:1" }],
-    [good, { ...other, angle: "<b>虚假成果</b>" }],
+    [good, third, { ...other, id: "non-exist" }],
+    [good, good, third],
+    [good, third, { ...other, href: "javascript:1" }],
+    [good, third, { ...other, angle: "<b>虚假成果</b>" }],
+    [good, other],
     [good],
   ]) {
     assert.throws(() => validatedRank(result, candidates))
@@ -65,7 +67,7 @@ test("选题组件只接受已发布候选的 ID 和固定依据，不接收链�
   assert.throws(() => selectedSchema.parse({ ...good, on: { press: "setState" } }))
   const gone = structuredClone(localCatalog)
   gone.works.find((w) => w.id === "pear")!.status = "paused"
-  assert.throws(() => validatedRank([good], candidateDirections(gone, {})))
+  assert.throws(() => validatedRank([good, other, third], candidateDirections(gone, {})))
 })
 const response = (data: unknown) =>
   Response.json({
@@ -135,6 +137,7 @@ test("模型仅为合格方向排序，保留单次来源，触发额度后不�
       items: [
         { id: "herbal-01", angle: "method" },
         { id: "pear-01", angle: "scope" },
+        { id: "coffee-01", angle: "firstWeek" },
       ],
     })
   })

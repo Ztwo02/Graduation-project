@@ -27,6 +27,7 @@ test("只有明确确认两项后才请求模型。核验后的选题顺序和�
               items: [
                 { id: "herbal-01", angle: "method" },
                 { id: "pear-01", angle: "scope" },
+                { id: "coffee-01", angle: "firstWeek" },
               ],
             }
       return Response.json({ choices: [{ message: { content: JSON.stringify(payload) } }] })
@@ -55,7 +56,7 @@ test("只有明确确认两项后才请求模型。核验后的选题顺序和�
   await area.getByRole("textbox", { name: "描述你的选题条件" }).fill("学设计，做零售行业包装，八周")
   await area.getByRole("button", { name: "发送条件" }).click()
   await area.getByRole("button", { name: "确认条件，查看方向" }).click()
-  await expect(area.locator("[data-choice]")).toHaveCount(2)
+  await expect(area.locator("[data-choice]")).toHaveCount(3)
   expect(calls).toHaveLength(0)
   await area.getByRole("button", { name: "AI 使用设置" }).click()
   await area.getByRole("checkbox", { name: /我同意本次/ }).check()
@@ -94,7 +95,10 @@ for (const mode of ["完整返回", "候选减少", "中途取消"]) {
         { type: "meta", via: "ai" },
         { type: "item", value: { id: "herbal-01", angle: "method" } },
         ...(mode === "完整返回"
-          ? [{ type: "item", value: { id: "pear-01", angle: "scope" } }]
+          ? [
+              { type: "item", value: { id: "pear-01", angle: "scope" } },
+              { type: "item", value: { id: "coffee-01", angle: "firstWeek" } },
+            ]
           : []),
         { type: "end" },
       ]
