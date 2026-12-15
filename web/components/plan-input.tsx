@@ -1,7 +1,9 @@
 "use client"
 
 import { useRef, type ReactNode } from "react"
-import { ArrowRight, ChevronRight, Sparkles } from "lucide-react"
+import Link from "next/link"
+import { labFor, labHref } from "@/lib/labs"
+import { ArrowRight, ChevronRight, Sparkles, MousePointerClick } from "lucide-react"
 import { usePortal } from "./portal"
 import { Cover } from "./common"
 import { resources, skills, type Profile } from "@/lib/planner"
@@ -27,6 +29,7 @@ export function Describe({
 }) {
   const { catalog } = usePortal()
   const ref = useRef<HTMLTextAreaElement>(null)
+  const firstLab = catalog.directions.map((d) => labFor(d, 0)).find(Boolean)
   return (
     <>
       <h2>你想做什么样的毕设？</h2>
@@ -63,7 +66,15 @@ export function Describe({
           </button>
         </div>
       </form>
-      <h3 className="sample-heading">也可以从一句示例开始</h3>
+      <div className="example-intro">
+        <h3 className="sample-heading">也可以从一句示例开始</h3>
+        {firstLab && (
+          <Link className="text-link" href={labHref(firstLab.id)}>
+            <MousePointerClick size={17} />
+            先动手试一次
+          </Link>
+        )}
+      </div>
       <div className="plan-examples">
         {prompts.map(([id, prompt]) => {
           const w = catalog.works.find((v) => v.id === id)

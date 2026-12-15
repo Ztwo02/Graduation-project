@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { ArrowRight, Check, Plus } from "lucide-react"
 import { usePortal } from "./portal"
 import {
@@ -26,6 +27,9 @@ import { Describe, Conditions, Consent } from "./plan-input"
 import { Personalize, Suggested } from "./plan-choice"
 import { Practice } from "./practice"
 
+const LabDesk = dynamic(() => import("./lab-desk"), {
+  loading: () => <p role="status">正在准备练习…</p>,
+})
 const steps = ["说说想法", "确认条件", "参考作品", "确定问题", "行动方案"]
 type Stage = 0 | 1 | 2 | 3 | 4
 const blank: Decision = { subject: "", aim: "", focus: 0 }
@@ -309,6 +313,8 @@ export default function Planner() {
     chooseRecord(key)
     go(4)
   }
+  const lab = params.get("lab")
+  if (lab && !workKey && stage === 0) return <LabDesk id={lab} />
   const proposed = item && question?.id === item.item.id ? question : undefined
   return (
     <div className="plan-workspace">

@@ -6,6 +6,8 @@ import { ArrowRight, ChevronDown, Trash2, Check, Download } from "lucide-react"
 import { usePortal } from "./portal"
 import { External, Dialog } from "./common"
 import { TrialBook, TrialLinks, useTrialBook } from "./notebook"
+import dynamic from "next/dynamic"
+import { labFor } from "@/lib/labs"
 import { Rehearsal } from "./rehearsal"
 import { ExportButton } from "./export"
 import { rehearsalFor, blankSheet } from "@/lib/rehearsals"
@@ -15,6 +17,7 @@ import { assistance, formFields, type Draft } from "@/lib/shelf"
 import { creditFor } from "@/lib/services"
 import { pathHref, sourceEntry, originalLabel, primary } from "@/lib/model"
 
+const LabInPlan = dynamic(() => import("./lab-desk").then((m) => m.LabInPlan))
 function Transfer({ id, proposal }: { id: string; proposal: Draft }) {
   const { shelf, change, setPlan, verify } = usePortal()
   const [opened, setOpen] = useState<Draft>()
@@ -260,6 +263,9 @@ export function Practice({
         <TrialLinks state={state} />
       </section>
       <Rehearsal title={project.choice} start={state.start} />
+      {labFor(d, decision.focus) && (
+        <LabInPlan direction={d} focus={decision.focus} start={state.start} />
+      )}
       <details className="plan-detail">
         <summary>
           看一遍准备、操作和检查的小样

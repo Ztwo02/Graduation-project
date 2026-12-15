@@ -55,7 +55,7 @@ export function booking(seat: Seat, start: number) {
   return { minutes, reason, pass: minutes === 0 }
 }
 
-export const panels = ["全貌", "口沿", "问题", "留白", "留白", "出处"]
+export const panels = ["全貌", "留白", "问题", "留白", "留白", "出处"]
 export const slots = [2, 4, 5] as const
 export type Slot = (typeof slots)[number]
 export function fold(left: number, detail: Slot) {
