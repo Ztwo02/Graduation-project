@@ -1,4 +1,5 @@
 "use client"
+import { assistance } from "@/lib/shelf"
 import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { Bookmark, X, Check, Columns2, ArrowUpRight, Sparkles, ArrowRight } from "lucide-react"
@@ -183,7 +184,7 @@ export function DeskLink({ item, onNavigate }: { item: Direction; onNavigate?: (
       change({
         type: "start",
         id: item.id,
-        value: studyDraft(item, shelf.aiAssisted.includes(item.id)),
+        value: studyDraft(item, assistance(shelf, item.id)),
       })
     }
   }

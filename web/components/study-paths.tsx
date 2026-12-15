@@ -1,4 +1,5 @@
 "use client"
+import { assistance } from "@/lib/shelf"
 
 import { useRef } from "react"
 import Link from "next/link"
@@ -16,7 +17,7 @@ const sampleSteps = ["准备", "操作", "记录"]
 function PersonalIdea({ item }: { item: Direction }) {
   const { shelf, storage, change } = usePortal()
   const saved = shelf.drafts[item.id]
-  const initial = saved ?? studyDraft(item, shelf.aiAssisted.includes(item.id))
+  const initial = saved ?? studyDraft(item, assistance(shelf, item.id))
   return (
     <div className="personal-idea">
       <div className="idea-label">

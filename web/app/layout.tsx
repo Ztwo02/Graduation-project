@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import { catalogRevision, getCatalog } from "@/lib/catalog"
-import { aiEnabled } from "@/lib/provider"
+import { activeService } from "@/lib/provider"
 import { CoachMount } from "@/components/coach-mount"
 import { PortalProvider } from "@/components/portal"
 import { Header, Footer } from "@/components/header"
@@ -29,7 +29,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
       <body>
         <PortalProvider
           catalog={catalog}
-          onlineModel={aiEnabled()}
+          onlineModel={activeService()}
           version={catalogRevision(catalog)}
           live={Boolean(process.env.DATABASE_URL)}
         >

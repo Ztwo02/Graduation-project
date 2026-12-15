@@ -1,4 +1,6 @@
 "use client"
+import { usePortal } from "./portal"
+import { serviceNames } from "@/lib/services"
 import { useState } from "react"
 import { ArrowRight } from "lucide-react"
 import {
@@ -33,6 +35,7 @@ export function CoachForm({
   cloud: boolean
   busy: boolean
 }) {
+  const { onlineModel } = usePortal()
   const [invalid, error] = useState("")
   function toggle(key: Resource, active: boolean) {
     const resources = new Set(c.excluded)
@@ -144,7 +147,11 @@ export function CoachForm({
           onChange={(e) => set({ ...c, interest: e.target.value })}
         />
       </label>
-      {cloud && !manual && <p className="tip">确认后会将上述条件与候选方向发送给千问排序。</p>}
+      {cloud && !manual && (
+        <p className="tip">
+          确认后会将上述条件与候选方向发送给{onlineModel ? serviceNames[onlineModel] : "模型"}排序。
+        </p>
+      )}
       {invalid && (
         <p className="form-error" role="alert">
           {invalid}

@@ -10,7 +10,8 @@ import {
   type Work,
   type Direction,
 } from "./model"
-import { type Shelf, type Draft, formFields } from "./shelf"
+import { combined, creditFor, type Assistance } from "./services"
+import { assistance, type Shelf, type Draft, formFields } from "./shelf"
 import { paper, margin, width, inner, muted, ink, green } from "./paper"
 import { checkDraft, ExportError } from "./pdf-validate"
 export { checkDraft, ExportError }
@@ -24,7 +25,7 @@ export async function briefPdf(
   catalog: Catalog,
   direction: Direction,
   draft: Draft,
-  assisted: boolean,
+  assisted: Assistance,
   sample = false,
 ) {
   const errors = checkDraft(draft)
@@ -98,10 +99,14 @@ export async function listPdf(font: Uint8Array, catalog: Catalog, shelf: Shelf, 
   const works = shelf.saved.map((id) => active.works.find((w) => w.id === id))
   if (works.some((w) => !w))
     throw new ExportError("清单中有暂停收录的作品。请移除后导出，笔记会保留在本机。")
-  const ai = (w: Work) => directionsFor(active, w).some((d) => shelf.aiAssisted.includes(d.id))
+  const ai = (w: Work) =>
+    directionsFor(active, w).reduce<Assistance>(
+      (acc, d) => combined(acc, assistance(shelf, d.id)),
+      false,
+    )
   const pdf = await paper(font, {
     title: "毕业设计 · 灵感清单",
-    assisted: works.some((w) => ai(w!)),
+    assisted: works.reduce<Assistance>((acc, w) => combined(acc, ai(w!)), false),
     sample,
   })
   function nextPage() {
@@ -122,7 +127,11 @@ export async function listPdf(font: Uint8Array, catalog: Catalog, shelf: Shelf, 
     const note = shelf.notes[w.id]?.trim()
     const choices = directionsFor(active, w)
     const blocks = [
-      { value: credit(w) + (ai(w) ? "  ·  千问辅助筛选" : ""), size: 9.8, color: muted },
+      {
+        value: credit(w) + (ai(w) ? "  ·  " + creditFor(ai(w)) + " 辅助" : ""),
+        size: 9.8,
+        color: muted,
+      },
       { value: "原题    " + w.original, size: 10, color: muted },
       ...choices.map((d, index) => ({
         value: (index === 0 ? "延伸方向    " : "另一方向    ") + d.title + "（" + period(d) + "）",
@@ -175,7 +184,7 @@ export async function practicePdf(
   font: Uint8Array,
   catalog: Catalog,
   id: string,
-  assisted: boolean,
+  assisted: Assistance,
   sample = false,
 ) {
   const active = published(catalog)

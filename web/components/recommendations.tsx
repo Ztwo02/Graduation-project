@@ -19,6 +19,8 @@ import {
 } from "@/lib/model"
 import { draftWithPlan, planFor } from "@/lib/brief-plan"
 import { conflicts, matchExplanation } from "@/lib/match"
+import { serviceNames, combined } from "@/lib/services"
+import { assistance } from "@/lib/shelf"
 import { usePortal } from "./portal"
 import { External, CompareButton, DeskLink, Cover, BookmarkButton } from "./common"
 
@@ -41,13 +43,13 @@ const Request = createContext<{ conditions: Constraints; assisted: boolean }>({
   assisted: false,
 })
 function Item({ choice }: { choice: Choice }) {
-  const { catalog, ask, change, shelf, setPlan, storage } = usePortal()
+  const { catalog, ask, change, shelf, setPlan, storage, onlineModel } = usePortal()
   const { conditions: constraints, assisted } = useContext(Request)
   const d = catalog.directions.find((item) => item.id === choice.id)
   if (!d || conflicts(catalog, d, constraints).length) return null
   const w = primary(catalog, d)
   const record = () => {
-    if (assisted) change({ type: "assisted", id: d.id })
+    if (assisted && onlineModel) change({ type: "assisted", id: d.id, service: onlineModel })
   }
   const close = () => {
     record()
@@ -56,7 +58,14 @@ function Item({ choice }: { choice: Choice }) {
   const prepare = () => {
     const plan = planFor(catalog, d, constraints)
     setPlan(plan)
-    const value = draftWithPlan(d, plan, assisted || shelf.aiAssisted.includes(plan.id))
+    const value = draftWithPlan(
+      d,
+      plan,
+      combined(
+        assistance(shelf, plan.id),
+        assisted && onlineModel ? serviceNames[onlineModel] : false,
+      ),
+    )
     if (!shelf.drafts[plan.id]) change({ type: "start", id: plan.id, value })
     close()
   }

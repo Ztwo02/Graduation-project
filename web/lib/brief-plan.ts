@@ -11,6 +11,7 @@ import {
   resourceLabels,
   constraintsSchema,
 } from "./model"
+import type { Assistance } from "./services"
 import { conflicts } from "./match"
 import { draftFor, type Draft } from "./shelf"
 
@@ -61,7 +62,7 @@ export function planFor(catalog: Catalog, item: Direction, constraints: Constrai
   }
 }
 
-export function draftWithPlan(item: Direction, plan: BriefPlan, assisted: boolean): Draft {
+export function draftWithPlan(item: Direction, plan: BriefPlan, assisted: Assistance): Draft {
   if (item.id !== plan.id) throw Error("选题方向与计划不一致")
   return { ...draftFor(item, assisted), schedule: plan.schedule, ask: plan.ask }
 }

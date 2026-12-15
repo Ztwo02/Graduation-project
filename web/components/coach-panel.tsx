@@ -11,6 +11,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react"
+import { serviceNames, recipient } from "@/lib/services"
 import { usePortal } from "./portal"
 import { Dialog, Cover } from "./common"
 import { CoachForm } from "./coach-form"
@@ -84,7 +85,8 @@ export default function CoachPanel() {
   const controller = useRef<AbortController | null>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const textarea = useRef<HTMLTextAreaElement>(null)
-  const cloud = confirmed && consent && onlineModel
+  const name = onlineModel ? serviceNames[onlineModel] : ""
+  const cloud = confirmed && consent && !!onlineModel
   const candidates = candidateDirections(catalog, conditions).slice(0, 12)
   const active = step === "edit" ? draft : conditions
   const focus = work?.id === active.focus ? work : undefined
@@ -152,7 +154,7 @@ export default function CoachPanel() {
     if (cloud) {
       working("parse")
       try {
-        const response = await send({ mode: "parse", text: message }, signal)
+        const response = await send({ service: onlineModel, mode: "parse", text: message }, signal)
         if (!response.ok) throw Error()
         const payload = await response.json()
         if (payload.via === "ai") {
@@ -203,7 +205,7 @@ export default function CoachPanel() {
     try {
       let meta: Mode = { via: "rules" }
       const list: Choice[] = []
-      const response = await send({ mode: "rank", constraints: c }, signal)
+      const response = await send({ service: onlineModel, mode: "rank", constraints: c }, signal)
       for await (const event of readFeed(response)) {
         if (signal.aborted) return
         if (event.type === "meta") meta = { via: event.via, issue: event.issue }
@@ -248,7 +250,7 @@ export default function CoachPanel() {
   const unavailable = checks.length > 0 && checks.every((option) => option.reasons.length > 0)
   const gap = result && !result.items.length ? gapReport(catalog, conditions) : undefined
   const trial = gap?.revision
-  const agentLabel = cloud && !manual ? "千问辅助选题" : "本地条件匹配"
+  const agentLabel = cloud && !manual ? name + "辅助选题" : "本地条件匹配"
   const details = onlineModel ? "AI 使用设置" : "匹配说明"
   return (
     <Dialog title="AI 选题助手" onClose={close} wide styleName="panel coach">
@@ -279,7 +281,8 @@ export default function CoachPanel() {
                 {onlineModel ? (
                   <>
                     <p>
-                      开启后，选题描述、已确认条件和候选方向会提交给阿里云百炼北京区的千问模型。不会发送收藏、笔记或讨论单。请勿填写个人或未公开资料。随时取消勾选可停止后续发送，关闭面板即清除本次选择。
+                      开启后，选题描述、已确认条件和候选方向会提交给{recipient(onlineModel)}
+                      。不会发送收藏、笔记或讨论单。请勿填写个人或未公开资料。随时取消勾选可停止后续发送，关闭面板即清除本次选择。
                     </p>
                     <label>
                       <input
@@ -297,7 +300,7 @@ export default function CoachPanel() {
                         disabled={!!pending}
                         onChange={(e) => accept(e.target.checked)}
                       />
-                      我同意本次将以上选题信息交给千问处理
+                      我同意本次将以上选题信息交给{name}处理
                     </label>
                   </>
                 ) : (
@@ -400,7 +403,7 @@ export default function CoachPanel() {
                     disabled={!!pending}
                     onClick={() => expand(true)}
                   >
-                    查看并启用千问辅助
+                    查看并启用{name}辅助
                   </button>
                 )}
               </>
@@ -581,7 +584,7 @@ export default function CoachPanel() {
               </div>
               <small>
                 {cloud
-                  ? "发送给千问处理，请勿输入隐私信息。"
+                  ? "发送给" + name + "处理，请勿输入隐私信息。"
                   : "只在本页处理，关闭面板后清除对话。"}
               </small>
             </form>

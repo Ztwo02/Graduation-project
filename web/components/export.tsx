@@ -1,9 +1,11 @@
 "use client"
+import { assistance } from "@/lib/shelf"
 import { useEffect, useRef, useState } from "react"
 import { Download } from "lucide-react"
 import type { Direction } from "@/lib/model"
 import { usePortal } from "./portal"
 import { checkDraft, ExportError } from "@/lib/pdf-validate"
+import type { Assistance } from "@/lib/services"
 import type { Draft } from "@/lib/shelf"
 
 let fontPromise: Promise<Uint8Array> | undefined
@@ -20,7 +22,7 @@ function getFont() {
 }
 
 type Props =
-  | { brief?: { item: Direction; draft: Draft; assisted: boolean }; practice?: never }
+  | { brief?: { item: Direction; draft: Draft; assisted: Assistance }; practice?: never }
   | { practice: Direction; brief?: never }
 export function ExportButton({ brief, practice }: Props) {
   const { catalog, shelf, storage, say, verify, revisionIssue, refresh } = usePortal()
@@ -47,7 +49,7 @@ export function ExportButton({ brief, practice }: Props) {
         getFont(),
       ])
       const data = practice
-        ? await practicePdf(font, catalog, practice.id, shelf.aiAssisted.includes(practice.id))
+        ? await practicePdf(font, catalog, practice.id, assistance(shelf, practice.id))
         : brief
           ? await briefPdf(font, catalog, brief.item, brief.draft, brief.assisted)
           : await listPdf(font, catalog, shelf)

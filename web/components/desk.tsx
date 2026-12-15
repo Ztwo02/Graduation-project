@@ -1,4 +1,5 @@
 "use client"
+import { assistance } from "@/lib/shelf"
 import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams, useRouter } from "next/navigation"
@@ -367,7 +368,7 @@ function PlanPreview({
 
 function Editor({ item }: { item: Direction }) {
   const { shelf, change, catalog, storage, plan, setPlan } = usePortal()
-  const assisted = shelf.aiAssisted.includes(item.id)
+  const assisted = assistance(shelf, item.id)
   const draft = shelf.drafts[item.id] ?? draftFor(item, assisted)
   const refs = item.workIds.map((id) => catalog.works.find((w) => w.id === id)!)
   const saved = !!shelf.drafts[item.id]
@@ -415,7 +416,7 @@ function Editor({ item }: { item: Direction }) {
         <p>
           起始文字来自策展建议。请改成自己的想法，注明与原作的差异，并按学院要求记录 AI 使用情况。
         </p>
-        {assisted && <p className="tip">本机曾使用千问辅助筛选该方向，导出时会保留这条说明。</p>}
+        {assisted && <p className="tip">本机曾使用{assisted}辅助该方向，导出时会保留这条说明。</p>}
         <Link href={pathHref(item)} className="text-link review-path">
           回看方向与第一周任务
           <ArrowRight size={16} />
@@ -541,7 +542,9 @@ export function Desk() {
             storage === "temporary" ||
             items.some(([, , count]) => count > 0) ||
             Object.keys(shelf.notes).length > 0 ||
-            shelf.aiAssisted.length > 0) && <Erase />}
+            shelf.aiAssisted.length > 0 ||
+            shelf.openaiAssisted.length > 0 ||
+            shelf.projects.length > 0) && <Erase />}
         </div>
       </div>
       <nav className="desk-nav" aria-label="工作台功能">

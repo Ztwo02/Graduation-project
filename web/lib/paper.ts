@@ -1,5 +1,6 @@
 import { PDFDocument, PDFName, PDFString, PDFArray, PDFPage, rgb } from "pdf-lib"
 import fontkit from "@pdf-lib/fontkit"
+import { creditFor, type Assistance } from "./services"
 import { ExportError } from "./pdf-validate"
 
 export const width = 595.28,
@@ -15,7 +16,7 @@ const date = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(new Date())
 export interface Identity {
   title: string
-  assisted: boolean
+  assisted: Assistance
   sample?: boolean
 }
 export async function paper(ttf: Uint8Array, identity: Identity) {
@@ -27,7 +28,7 @@ export async function paper(ttf: Uint8Array, identity: Identity) {
   doc.setCreator("GradCompass")
   doc.setProducer("GradCompass · pdf-lib")
   const ai = identity.assisted
-    ? "千问曾辅助筛选方向，内容需本人核对。"
+    ? creditFor(identity.assisted) + " 曾辅助选题，内容需本人核对。"
     : "请按实际情况披露 AI 使用。"
   doc.setSubject((identity.sample ? "演示样本。" : "") + "选题讨论材料。" + ai)
   doc.setKeywords(["毕业设计", "讨论材料", identity.assisted ? "AI 辅助筛选" : "个人整理"])

@@ -21,6 +21,7 @@ import {
   recoverPending,
 } from "@/lib/shelf-journal"
 import type { SearchFilters } from "@/lib/match"
+import type { Service } from "@/lib/services"
 import type { BriefPlan } from "@/lib/brief-plan"
 import type { Catalog } from "@/lib/model"
 import { emptyShelf, changeShelf, type ShelfChange, type Shelf } from "@/lib/shelf"
@@ -41,7 +42,7 @@ interface PortalState {
   setPlan: (value?: BriefPlan) => void
   assistant: AssistantSeed | null
   ask: (seed: AssistantSeed | null) => void
-  onlineModel: boolean
+  onlineModel: Service | null
   notice?: string
   verify: () => Promise<boolean>
   revisionIssue?: string
@@ -61,7 +62,7 @@ export function PortalProvider({
   live,
 }: {
   catalog: Catalog
-  onlineModel: boolean
+  onlineModel: Service | null
   children: ReactNode
   version: string
   live: boolean
