@@ -1,3 +1,12 @@
+import {
+  reportEdit,
+  reportSchema,
+  pairSchema,
+  pairKey,
+  reportFields,
+  emptyReport,
+  type Pair,
+} from "./debrief"
 import { z } from "zod"
 import { entrySchema, type Project } from "./projects"
 
@@ -29,9 +38,12 @@ export const notebookSchema = z
     more: z.array(trialSchema.extend({ id: key, no: z.int().min(2) })),
     highWater: z.int().positive(),
     recent: trialId,
+    reports: z.array(z.strictObject({ pair: pairSchema, fields: reportSchema })).default([]),
   })
   .refine(
-    ({ more, highWater, recent }) =>
+    ({ more, highWater, recent, reports }) =>
+      new Set(reports.map((r) => pairKey(r.pair))).size === reports.length &&
+      reports.every((r) => r.pair.every((i) => i === 1 || more.some((t) => t.no === i))) &&
       more.every((t, i) => t.no <= highWater && (!i || t.no > more[i - 1].no)) &&
       new Set(more.map((t) => t.id)).size === more.length &&
       (recent === "first" || more.some((t) => t.id === recent)),
@@ -46,7 +58,7 @@ const blankExtras = () => ({
   done: false,
 })
 function fresh(): Notebook {
-  return { first: blankExtras(), more: [], highWater: 1, recent: "first" }
+  return { first: blankExtras(), more: [], reports: [], highWater: 1, recent: "first" }
 }
 export const trialFields = [
   "material",
@@ -58,6 +70,8 @@ export const trialFields = [
 ] as const
 export type TrialField = (typeof trialFields)[number]
 const editSchema = z.discriminatedUnion("kind", [
+  reportEdit,
+  z.strictObject({ kind: z.literal("eraseReport"), pair: pairSchema, before: reportSchema }),
   z.strictObject({ kind: z.literal("append"), id: key }),
   z.strictObject({
     kind: z.literal("write"),
@@ -103,19 +117,33 @@ export function editNotebook(project: Project, previous: Notebook | undefined, e
       book: { ...book, highWater: no, recent: edit.id, more: [...book.more, trial] },
     }
   }
+  if (edit.kind === "report" || edit.kind === "eraseReport") {
+    const { pair } = edit
+    if (!pair.every((n) => n === 1 || book.more.some((t) => t.no === n))) return
+    const draft = reportFor(book, pair)
+    const reports = book.reports.filter((r) => pairKey(r.pair) !== pairKey(pair))
+    if (edit.kind === "eraseReport") {
+      if (!draft || reportFields.some((k) => draft[k] !== edit.before[k])) return
+    } else {
+      const fields = { ...(draft ?? emptyReport()), [edit.field]: edit.value }
+      if (Object.values(fields).some(Boolean)) reports.push({ pair, fields })
+    }
+    return { project, book: { ...book, reports } }
+  }
   const id = edit.kind === "remove" ? edit.before.id : edit.id
   const current = trialsFor(project, book).find((t) => t.id === id)
   if (!current) return
   if (edit.kind === "remove") {
     if (!sameTrial(current, edit.before)) return
+    const reports = book.reports.filter((r) => !r.pair.includes(current.no))
     if (id !== "first") {
       const more = book.more.filter((t) => t.id !== id)
       const recent = book.recent === id ? (more.at(-1)?.id ?? "first") : book.recent
-      return { project, book: { ...book, recent, more } }
+      return { project, book: { ...book, reports, recent, more } }
     }
     return {
       project: { ...project, record: { material: "", result: "", next: "" } },
-      book: { ...book, first: blankExtras() },
+      book: { ...book, reports, first: blankExtras() },
     }
   }
   const row = { ...current }
@@ -143,4 +171,8 @@ export function editNotebook(project: Project, previous: Notebook | undefined, e
 
 export function pendingTasks(rows: Trial[]) {
   return rows.filter((t) => t.assignment.trim() && !t.done).reverse()
+}
+
+export function reportFor(book: Notebook | undefined, pair: Pair) {
+  return book?.reports.find((r) => pairKey(r.pair) === pairKey(pair))?.fields
 }

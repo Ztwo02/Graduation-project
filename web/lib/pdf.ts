@@ -13,6 +13,16 @@ import {
 import { combined, creditFor, type Assistance } from "./services"
 import { assistance, type Shelf, type Draft, formFields } from "./shelf"
 import { paper, margin, width, inner, muted, ink, green } from "./paper"
+import {
+  checkReport,
+  cleanLine,
+  pairSchema,
+  reportFields,
+  reportLabels,
+  reportSchema,
+  type Debrief,
+} from "./debrief"
+import { guideFor } from "./review"
 import { rehearsalFor } from "./rehearsals"
 import { planLesson } from "./planner"
 import { type Project, asProfile, unchanged } from "./projects"
@@ -381,5 +391,102 @@ export async function projectPdf(
   block("问导师　" + draft.ask, 10.8, green)
   if (draft.aiUse) block(draft.aiUse, 9.4, muted)
   writingSpace("和导师讨论后补充", ["确定的范围", "还缺的证据", "下一次交什么"])
+  return pdf.save()
+}
+
+export async function debriefPdf(
+  font: Uint8Array,
+  catalog: Catalog,
+  data: Debrief,
+  sample = false,
+) {
+  const { target } = data
+  const pair = pairSchema.parse(data.pair)
+  const report = reportSchema.parse(data.report)
+  const error = checkReport(pair, report)
+  if (error) throw new ExportError(error)
+  const active = published(catalog)
+  const d = active.directions.find((v) => v.id === target.direction)
+  const entry = d?.studio?.choices[target.focus]
+  if (
+    !d ||
+    !entry ||
+    entry.title !== target.choice ||
+    entry.action !== target.action ||
+    !guideFor(d, target.focus)
+  )
+    throw new ExportError("方向或复盘材料有变更，请先重新核对。")
+  const title = target.subject + " · " + entry.title
+  const pdf = await paper(font, { title: "试做复盘单 · " + title, assisted: target.aided, sample })
+  const page = pdf.page("试做复盘单")
+  const heading = pdf.wrap(title, 19, inner)
+  heading.forEach((v, i) => pdf.text(page, v, margin, 92 + 27 * i, 19))
+  let top = 118 + 27 * (heading.length - 1)
+  for (const v of pdf.wrap(entry.question, 11, inner)) {
+    pdf.text(page, v, margin, top, 11, muted)
+    top += 16
+  }
+  top += 6
+  const labels = reportLabels(pair)
+  const sources = d.workIds
+    .map((id) => active.works.find((w) => w.id === id)!)
+    .map((w) => ({
+      w,
+      lines: pdf.wrap("《" + w.original + "》  /  " + credit(w), 9.3, inner - 60),
+    }))
+  const sourceHeight = sources.reduce((v, row) => v + row.lines.length * 14 + 6, 45)
+  const labelsWidth = 104
+  const room = 773 - top - sourceHeight - 94
+  function layout(size: number) {
+    const rows = reportFields.map((k) => ({
+      k,
+      lines: pdf.wrap(cleanLine(report[k]), size, inner - labelsWidth),
+    }))
+    const stride = size * 1.53
+    const padding = (room - rows.reduce((y, row) => y + stride * row.lines.length, 0)) / rows.length
+    return { rows, stride, padding, size }
+  }
+  const fit = [12.5, 12, 11.4, 10.8, 10.2, 9.8].map(layout).find((x) => x.padding >= 10)
+  if (!fit) throw new ExportError("复盘内容太长，无法排入一页。请缩短较长的摘要。")
+  const { rows, size, padding, stride } = fit
+  let y = top
+  for (const { k, lines } of rows) {
+    const question = k === "ask"
+    pdf.rule(page, y, question ? 1 : 0.65, question ? ink : undefined)
+    const baseline = y + padding / 2 + size * 1.06
+    pdf.text(page, labels[k], margin, baseline, 10.3, question ? green : muted)
+    lines.forEach((text, i) =>
+      pdf.text(
+        page,
+        text,
+        margin + labelsWidth,
+        baseline + i * stride,
+        size,
+        question ? green : ink,
+      ),
+    )
+    y += padding + stride * lines.length
+  }
+  pdf.rule(page, y, 1, ink)
+  pdf.text(page, "导师建议与下一次要交的材料", margin, y + 22, 11)
+  pdf.right(page, "讨论后填写", width - margin, y + 22, 9.2)
+  pdf.rule(page, y + 50)
+  pdf.rule(page, y + 79)
+  y += 94
+  pdf.text(page, "参考原作", margin, y + 12, 10.5)
+  pdf.right(
+    page,
+    sample ? "虚构试做，仅作填写示范" : "以上为学生自述，原作仅供查阅",
+    width - margin,
+    y + 12,
+    9.1,
+  )
+  y += 31
+  for (const { w, lines } of sources) {
+    lines.forEach((s, i) => pdf.text(page, s, margin, y + i * 14, 9.3, muted))
+    pdf.right(page, originalLabel(w) + " ↗", width - margin, y, 9.2, green)
+    pdf.link(page, w.url, margin, y - 10, inner, lines.length * 14 + 4)
+    y += lines.length * 14 + 6
+  }
   return pdf.save()
 }
