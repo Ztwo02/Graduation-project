@@ -5,7 +5,7 @@ const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
   outputFileTracingRoot: resolve(__dirname, ".."),
-  serverExternalPackages: ["pg"],
+  serverExternalPackages: ["pg", "@openai/agents-core", "@openai/agents-openai", "openai"],
   async headers() {
     return [
       {

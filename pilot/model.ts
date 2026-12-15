@@ -20,7 +20,7 @@ async function replay() {
   if (args.length > 1 || (args.length === 1 && args[0] !== "--live"))
     throw Error("仅支持默认离线模式或 --live")
   const live = args[0] === "--live"
-  if (live && !aiEnabled()) throw Error("未配置可用的北京区模型，未发送请求。")
+  if (live && !aiEnabled()) throw Error("未配置可用的选题模型，未发送请求。")
   const catalog = published(localCatalog)
   const usage: Parameters<NonNullable<ModelOptions["metrics"]>>[0][] = []
   const provider = live

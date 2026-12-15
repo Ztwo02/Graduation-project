@@ -4,7 +4,11 @@ import { sensitive, refusal } from "./coach"
 import { advise, parseProfile, type ModelOptions } from "./provider"
 import type { Feed } from "./selection"
 
-const consent = { permitted: z.literal(true), consent: z.literal(true) }
+const consent = {
+  service: z.enum(["qwen", "openai"]).default("qwen"),
+  permitted: z.literal(true),
+  consent: z.literal(true),
+}
 const requestSchema = z.discriminatedUnion("mode", [
   z.strictObject({ ...consent, mode: z.literal("parse"), text: z.string().trim().min(1).max(180) }),
   z.strictObject({ ...consent, mode: z.literal("rank"), constraints: constraintsSchema }),
@@ -46,14 +50,17 @@ export function makeCoachHandler(load: () => Promise<Catalog>, options: ModelOpt
     } catch {
       return reject(400)
     }
+    // Old clients only offered Qwen consent. A provider change requires fresh consent.
+    if (value.service !== (options.service ?? "qwen")) return reject(403)
+    const requestOptions = { ...options, signal: request.signal }
     const raw = value.mode === "parse" ? value.text : (value.constraints.interest ?? "")
     if (sensitive(raw) || refusal(raw)) return reject(422)
     if (value.mode === "parse")
-      return Response.json(await parseProfile(value.text, options), { headers })
+      return Response.json(await parseProfile(value.text, requestOptions), { headers })
     const catalog = published(await load())
     const c = value.constraints
     if (c.focus && !catalog.works.some((w) => w.id === c.focus)) return reject(400)
-    const { items, ...meta } = await advise(catalog, c, options)
+    const { items, ...meta } = await advise(catalog, c, requestOptions)
     // Emit only trusted IDs. Raw model tokens must never be rendered on the client.
     const events: Feed[] = [
       { type: "meta", ...meta },
