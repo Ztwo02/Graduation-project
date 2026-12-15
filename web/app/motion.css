@@ -10,6 +10,7 @@
       .manual,
       .choice,
       .filter-open,
+      .start-planning,
       .quick-plan > span,
       .path-choices button,
       .path-tools button,
@@ -29,6 +30,7 @@
         .manual,
         .choice,
         .filter-open,
+        .start-planning,
         .path-choices button,
         .work-coach,
         .path-tools button,
@@ -42,6 +44,15 @@
     .quick-plan:active > span {
       transform: scale(0.92);
     }
+    :is(.plan-examples, .plan-alternatives, .rehearsal-options) button,
+    .plan-continue {
+      transition: transform 125ms var(--ease-out-ui);
+    }
+    :is(.plan-examples, .plan-alternatives, .rehearsal-options) button:not(:disabled):active,
+    .plan-continue:not(:disabled):active {
+      transform: scale(0.985);
+    }
+    .plan-detail summary > svg,
     .plan-heading svg {
       transition: transform 150ms var(--ease-out-ui);
     }
@@ -76,6 +87,8 @@
     dialog[data-leaving]::backdrop {
       opacity: 0;
     }
+    .rehearsal-result,
+    .plan-advice .mentor-copy,
     .suggestion {
       transition:
         opacity 150ms ease,
@@ -98,6 +111,8 @@
     :root[data-input="pointer"] dialog[open]::backdrop {
       opacity: 0;
     }
+    :root[data-input="pointer"] .rehearsal-result,
+    :root[data-input="pointer"] .plan-advice .mentor-copy,
     :root[data-input="pointer"] .suggestion {
       opacity: 0;
       transform: translateY(6px);
@@ -117,10 +132,18 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
+  .focus-options label:not(.picked):hover,
+  .rehearsal-options button[aria-pressed="false"]:hover,
   .path-choices button[aria-pressed="false"]:hover {
     background: var(--wash);
     border-color: var(--quiet);
   }
+  .start-planning:hover {
+    background: #10141bcb;
+  }
+  .plan-examples button:hover,
+  .plan-alternatives button:hover,
+  .plan-detail summary:hover,
   .coach .examples button:hover,
   .coach .manual:hover,
   .side-nav a:hover {
