@@ -62,6 +62,19 @@ globalThis.fetch = async (url, init) => {
   if (
     spec.name === "refine_project" &&
     allowed.length === 1 &&
+    payload.includes("一楼靠窗座位") &&
+    payload.includes("正好相接")
+  )
+    return responseFromOpenAI({
+      id: "study-room-01",
+      focus: 0,
+      reason: "先约定座位在上一场结束时能否马上交接。",
+      action: "把开始时间放在刚好相接和提前半小时两个位置。",
+      question: "如果交接需要留出空档，你准备把它算在哪一段？",
+    })
+  if (
+    spec.name === "refine_project" &&
+    allowed.length === 1 &&
     payload.includes("取消一条") &&
     payload.includes("图书馆三楼")
   )

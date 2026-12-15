@@ -14,6 +14,7 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
     "ai:check": "node --env-file-if-exists=web/.env.local --import tsx scripts/check-ai.ts",
+    "eval:mentor": "node --env-file-if-exists=web/.env.local --import tsx pilot/mentor.ts",
     "eval:pilot": "node --env-file-if-exists=web/.env.local --import tsx pilot/model.ts",
     "eval": "node --import tsx --test evals/*.test.ts",
     "db:import": "node --env-file-if-exists=web/.env.local --import tsx database/import.ts",
