@@ -16,7 +16,7 @@ npm run pilot:summary -- .local/records.csv
 | --- | --- |
 | code | 随机场次号，一位大写字母和三位数字。不使用任何真实身份编号 |
 | field | software 计算机、design 设计、research 经管 |
-| path | manual 手动、rules 本地对话、model 经明确同意实际使用千问。一次模型调用都没成功则归 rules |
+| path | manual 手动、rules 本地对话、model 经明确同意实际使用指定服务。一次模型调用都没成功则归 rules。每轮固定一家提供方，分轮汇总，避免混算 |
 | completed | 1 代表本人完成核心任务和至少一份导出，未完成填 0 |
 | evidence, change, scope, verification, question | 五项导师评分各 0 至 2，依次为来源、变化、范围、验证、待决问题。缺失留空。不能核验来源、说不出自己的变化或没提出问题时，相应项为 0 |
 | feedback | 14 天内获得实际导师意见为 1，其余为 0。评分本身不算反馈 |
