@@ -68,6 +68,7 @@
 }
 .trial-lab .choice {
   min-height: 44px;
+  min-width: 44px;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }

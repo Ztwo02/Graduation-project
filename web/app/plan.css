@@ -1,6 +1,7 @@
 /* Personal selection extends the existing workbench and reading surfaces. */
 .start-planning {
   display: inline-flex;
+  min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -813,6 +814,9 @@
   .plan-skills > div,
   .use-example {
     gap: 8px;
+  }
+  .plan-flow :is(.text-link, .line-link) {
+    min-width: 44px;
   }
   .plan-flow :is(.text-link, .line-link),
   .plan-switch button,
