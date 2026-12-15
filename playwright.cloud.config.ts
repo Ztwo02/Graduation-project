@@ -7,7 +7,8 @@ export default defineConfig({
   use: { ...base.use, baseURL },
   webServer: {
     url: baseURL,
-    command: "npm start -- -p 3340",
+    command:
+      "node --import ./tests/helpers/mock-qwen.mjs node_modules/next/dist/bin/next start web -H 127.0.0.1 -p 3340",
     timeout: 60000,
     reuseExistingServer: false,
     env: {
@@ -17,6 +18,8 @@ export default defineConfig({
       DASHSCOPE_WORKSPACE_ID: "",
       DASHSCOPE_API_KEY: "mock-only",
       ENABLE_AI: "true",
+      AI_CALLS_PER_DAY: "60",
+      AI_CALLS_PER_MONTH: "480",
       DATABASE_URL: "",
     },
   },

@@ -51,6 +51,21 @@ globalThis.fetch = async (url, init) => {
     })
   const allowed = spec.schema.properties.id.enum
   if (!allowed.includes("study-room-01")) throw Error("测试条件改变")
+  if (spec.name === "review_trial") {
+    if (
+      !payload.includes("与预期不同") ||
+      payload.includes("私人笔记") ||
+      payload.includes("图书馆三楼")
+    )
+      throw Error("越过复盘授权")
+    return responseFromOpenAI({
+      id: "study-room-01",
+      focus: payload.includes("模拟换题") ? 1 : 0,
+      reason: "座位变化和时间变化需要分别核对。",
+      action: "保持座位不变，把两个时段画在同一条分钟刻度上。",
+      question: "提前一分钟时，两个时段在哪里重叠？",
+    })
+  }
   if (spec.name === "mentor_focus")
     return responseFromOpenAI({
       id: "study-room-01",
