@@ -5,8 +5,8 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { Search, Menu, Bookmark, ArrowRight, ArrowUpRight } from "lucide-react"
 import { usePortal } from "./portal"
 import { Dialog, AskButton, Cover } from "./common"
-import { filterWorks } from "@/lib/match"
-import { sectors, type Sector, attribution } from "@/lib/model"
+import { explore } from "@/lib/match"
+import { sectors, type Sector, attribution, pathHref } from "@/lib/model"
 
 const nav = [
   { href: "/", name: "作品展" },
@@ -20,7 +20,7 @@ function SearchPanel({ close }: { close: () => void }) {
   const { catalog } = usePortal()
   const router = useRouter()
   const ref = useRef<HTMLInputElement>(null)
-  const results = filterWorks(catalog, { q })
+  const results = explore(catalog, { q })
   useEffect(() => {
     ref.current?.focus()
     ref.current?.select()
@@ -78,12 +78,15 @@ function SearchPanel({ close }: { close: () => void }) {
               </button>
             )}
           </p>
-          {results.slice(0, 5).map((w) => (
-            <Link key={w.id} href={"/works/" + w.id} onClick={close}>
+          {results.slice(0, 5).map(({ work: w, direction: d }) => (
+            <Link key={w.id} href={d ? pathHref(d, false) : "/works/" + w.id} onClick={close}>
               <Cover work={w} kind="small" />
               <div>
                 <strong>{w.title}</strong>
-                <small>{attribution(w)}</small>
+                <small>
+                  {attribution(w)}
+                  {d && " · " + d.title}
+                </small>
               </div>
               <ArrowUpRight size={18} />
             </Link>

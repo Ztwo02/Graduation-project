@@ -2,6 +2,7 @@
 import { useEffect, useRef, type ReactNode } from "react"
 import Link from "next/link"
 import { Bookmark, X, Check, Columns2, ArrowUpRight, Sparkles, ArrowRight } from "lucide-react"
+import type { ExhibitHit } from "@/lib/match"
 import { usePortal } from "./portal"
 import {
   fields,
@@ -10,7 +11,7 @@ import {
   type Work,
   type Direction,
   attribution,
-  mainDirection,
+  pathHref,
   period,
 } from "@/lib/model"
 
@@ -207,20 +208,17 @@ export function AskButton({
 export function Gallery({
   works,
   source = false,
-  showPlan = false,
 }: {
-  works: Work[]
+  works: (Work | ExhibitHit)[]
   source?: boolean
-  showPlan?: boolean
 }) {
-  const { catalog } = usePortal()
   return (
     <div className="gallery">
-      {works.map((work) => {
-        const d = showPlan ? mainDirection(catalog, work) : undefined
+      {works.map((item) => {
+        const { work, direction: d } = "work" in item ? item : { work: item, direction: undefined }
         return (
           <article data-work={work.id} className="tile" key={work.id}>
-            <Link className="tile-link" href={"/works/" + work.id}>
+            <Link className="tile-link" href={d ? pathHref(d, false) : "/works/" + work.id}>
               <div className="tile-image">
                 <Cover work={work} />
               </div>

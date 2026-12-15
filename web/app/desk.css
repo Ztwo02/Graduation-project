@@ -131,6 +131,22 @@
   display: block;
   height: 100%;
 }
+.save-summary,
+.saved-direction,
+.saved-direction select {
+  min-width: 0;
+}
+.saved-direction {
+  margin-top: 12px;
+}
+.saved-direction select {
+  text-overflow: ellipsis;
+}
+.review-path {
+  min-height: 44px;
+  color: var(--green);
+  margin-top: 8px;
+}
 .save-summary h3 {
   font-size: 21px;
 }
@@ -468,7 +484,7 @@ select:focus-visible {
     gap: 13px;
   }
   .saved-list article {
-    grid-template-columns: 35% 1fr;
+    grid-template-columns: 35% minmax(0, 1fr);
     padding-block: 20px;
     gap: 15px;
   }
@@ -476,6 +492,7 @@ select:focus-visible {
     display: contents;
   }
   .save-summary h3,
+  .saved-direction,
   .save-summary p {
     grid-column: 2;
     align-self: end;

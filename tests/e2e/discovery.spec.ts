@@ -7,27 +7,27 @@ test("单人和四周筛选可叠加专业、分享及撤销", async ({ page }, 
   if (info.project.name === "desktop") {
     const quick = page.getByRole("button", { name: "四周零预算", exact: true })
     await quick.click()
-    await expect(results).toHaveCount(11)
+    await expect(results).toHaveCount(30)
     await expect(quick).toHaveAttribute("aria-pressed", "true")
     await quick.click()
-    await expect(results).toHaveCount(27)
+    await expect(results).toHaveCount(36)
   }
   await page.getByRole("button", { name: "筛选", exact: true }).click()
   const panel = page.getByRole("dialog")
   await panel.getByRole("button", { name: "单人零预算" }).click()
-  await expect(panel.getByRole("button", { name: "查看 17 件作品" })).toBeVisible()
+  await expect(panel.getByRole("button", { name: "查看 35 件作品" })).toBeVisible()
   await panel.getByRole("button", { name: "四周零预算" }).click()
-  await panel.getByRole("button", { name: "查看 11 件作品" }).click()
+  await panel.getByRole("button", { name: "查看 30 件作品" }).click()
   await page.getByRole("button", { name: "设计与创意", exact: true }).click()
-  await expect(results).toHaveCount(3)
+  await expect(results).toHaveCount(9)
   await expect(page).toHaveURL(/plan=month/)
   await page.reload()
-  await expect(results).toHaveCount(3)
+  await expect(results).toHaveCount(9)
   await expect(page.locator('[data-work="coffee"]')).toContainText("小屏咖啡菜单")
   await page.getByRole("button", { name: "移除筛选 四周零预算" }).click()
-  await expect(results).toHaveCount(9)
+  await expect(results).toHaveCount(12)
   await page.goBack()
-  await expect(results).toHaveCount(3)
+  await expect(results).toHaveCount(9)
 })
 
 test("行业对照可切换三种阅读视角，保留已有个人比较清单", async ({ page }) => {
@@ -44,7 +44,10 @@ test("行业对照可切换三种阅读视角，保留已有个人比较清单",
     await page.getByRole("button", { name: industry, exact: true }).click()
     const rows = region.getByRole("link")
     await expect(rows).toHaveCount(3)
-    await expect(rows.first()).toHaveAttribute("href", "/works/" + id + "#direction")
+    await expect(rows.first()).toHaveAttribute(
+      "href",
+      "/works/" + id + "?direction=" + id + "-01#direction",
+    )
     await expect(region.getByRole("button", { name: "研究问题" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -63,7 +66,7 @@ test("行业对照可切换三种阅读视角，保留已有个人比较清单",
   }
   await expect(region).toContainText("需几次心算")
   await region.getByRole("link").first().click()
-  await expect(page).toHaveURL(/works\/coffee#direction/)
+  await expect(page).toHaveURL(/works\/coffee\?direction=coffee-01#direction/)
   await expect(page.locator("#direction")).toBeInViewport()
   await page.goto("/desk?tab=compare")
   await expect(page.locator("[data-compare]")).toHaveCount(1)
@@ -91,7 +94,9 @@ test("作品展筛选直达本机确认表，关键词与来源不应自动带�
   await expect(dialog).toContainText("关键词和来源")
   await expect(dialog.locator("[data-choice]")).toHaveCount(0)
   await dialog.getByRole("button", { name: "确认条件，查看方向" }).click()
-  await expect(dialog.locator("[data-choice]")).toHaveAttribute("data-choice", "coffee-01")
+  await expect(dialog.locator("[data-choice]")).toHaveCount(2)
+  await expect(dialog.locator("[data-choice]").first()).toHaveAttribute("data-choice", "coffee-01")
+  await expect(dialog.locator("[data-choice]").last()).toHaveAttribute("data-choice", "meal-01")
   await page.keyboard.press("Escape")
   await expect(trigger).toBeFocused()
   expect(calls).toEqual([])

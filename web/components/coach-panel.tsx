@@ -15,7 +15,14 @@ import { usePortal } from "./portal"
 import { Dialog, Cover } from "./common"
 import { CoachForm } from "./coach-form"
 import { Recommendations } from "./recommendations"
-import { fields, sectors, constraintsSchema, type Constraints, type Sector } from "@/lib/model"
+import {
+  fields,
+  sectors,
+  directionsFor,
+  constraintsSchema,
+  type Constraints,
+  type Sector,
+} from "@/lib/model"
 import { mergeInput, refusal, sensitive, concerns, summarize } from "@/lib/coach"
 import { candidateDirections, conflicts, gapReport, soloConstraints } from "@/lib/match"
 import {
@@ -232,8 +239,13 @@ export default function CoachPanel() {
       await publish({ via: "rules", items: suggestions(catalog, conditions) }, signal)
     } else working(null)
   }
-  const current = focus && catalog.directions.find((d) => d.workIds[0] === focus.id)
-  const reasons = current ? conflicts(catalog, current, conditions) : []
+  const checks = focus
+    ? directionsFor(catalog, focus).map((d) => ({
+        title: d.title,
+        reasons: conflicts(catalog, d, conditions),
+      }))
+    : []
+  const unavailable = checks.length > 0 && checks.every((option) => option.reasons.length > 0)
   const gap = result && !result.items.length ? gapReport(catalog, conditions) : undefined
   const trial = gap?.revision
   const agentLabel = cloud && !manual ? "千问辅助选题" : "本地条件匹配"
@@ -428,9 +440,12 @@ export default function CoachPanel() {
                     修改条件
                   </button>
                 </div>
-                {focus && reasons.length > 0 && !!result?.items.length && (
+                {focus && unavailable && !!result?.items.length && (
                   <p className="tip generation">
-                    《{focus.title}》对应方向{reasons.join("，")}，已排除。
+                    已排除《{focus.title}》的以下方向。
+                    {checks
+                      .map(({ title, reasons }) => "“" + title + "”" + reasons.join("，") + "。")
+                      .join("")}
                   </p>
                 )}
                 {result && (

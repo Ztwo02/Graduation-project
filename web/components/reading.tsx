@@ -2,95 +2,26 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react"
+import { ArrowDown, ArrowLeft, ArrowRight, ChevronRight } from "lucide-react"
+import { StudyPaths } from "./study-paths"
 import { usePortal } from "./portal"
-import {
-  Gallery,
-  Cover,
-  External,
-  AskButton,
-  BookmarkButton,
-  CompareButton,
-  DeskLink,
-  Empty,
-} from "./common"
+import { Gallery, Cover, External, AskButton, BookmarkButton, Empty } from "./common"
 import {
   fields,
-  levels,
-  period,
-  price,
   sourceLabels,
   recordLabels,
   originalLabel,
-  resourceLabels,
   sectors,
+  directionsFor,
   mainDirection,
+  pathHref,
   primary,
   type Industry,
-  type Direction,
   type Field,
 } from "@/lib/model"
 
-export function DirectionInfo({ direction: d }: { direction: Direction }) {
-  const { catalog } = usePortal()
-  const links = d.workIds.map((id) => catalog.works.find((w) => w.id === id)!)
-  const skills = [...d.skills, ...d.resources.map((r) => resourceLabels[r])]
-  return (
-    <section className="direction-info" id="direction">
-      <div className="reading-grid">
-        <div>
-          <h2>从这件作品出发</h2>
-          <p className="explain">
-            以下是独立拟定的选题建议。周期和费用按最小范围估算，需结合学校要求确认。
-          </p>
-        </div>
-        <div>
-          <h3>{d.title}</h3>
-          <p className="question">{d.question}</p>
-          <div className="tokens">
-            {[levels[d.level], period(d), price(d), d.teamSize + " 人起"].map((value) => (
-              <span key={value}>{value}</span>
-            ))}
-          </div>
-          <dl className="read-list">
-            {[
-              ["最小范围", d.scope],
-              ["技能与资源", skills.join("、")],
-              ["交付成果", d.deliverable],
-              ["验证方法", d.method + d.measure],
-              ["主要风险", d.risk],
-              ["备选方案", d.fallback],
-              ["第一周", d.firstWeek],
-              ["时间充裕时", d.extension],
-            ].map(([label, text]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{text}</dd>
-              </div>
-            ))}
-            <div>
-              <dt>参考作品</dt>
-              <dd className="reference-links">
-                {links.map((w) => (
-                  <External key={w.id} href={w.url}>
-                    {w.title}
-                  </External>
-                ))}
-              </dd>
-            </div>
-          </dl>
-          <div className="actions">
-            <CompareButton item={d} />
-            <DeskLink item={d} />
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
 export function WorkDetail({ id }: { id: string }) {
-  const { catalog, shelf } = usePortal()
+  const { catalog } = usePortal()
   const work = catalog.works.find((w) => w.id === id)
   if (!work)
     return (
@@ -98,10 +29,10 @@ export function WorkDetail({ id }: { id: string }) {
         <Link href="/">返回作品展</Link>
       </Empty>
     )
-  const d = mainDirection(catalog, work)
+  const choices = directionsFor(catalog, work)
   const related = catalog.works
-    .filter((w) => w.id !== id && w.industry === work.industry)
-    .slice(0, 4)
+    .filter((w) => w.id !== id && w.industry === work.industry && w.field === work.field)
+    .slice(0, 3)
   return (
     <article className="wrap reading">
       <div className="crumbs">
@@ -134,19 +65,29 @@ export function WorkDetail({ id }: { id: string }) {
             ))}
           </div>
           <p>{work.description}</p>
-          <div className="actions">
-            <BookmarkButton className="btn secondary" work={work} label />
-            <AskButton work={work} text="围绕这件作品选题" className="btn ai-btn" />
-          </div>
-          {d && (
-            <a className="next-section" href="#direction">
-              查看衍生选题
-              <ArrowRight size={17} />
-            </a>
+          {work.guide && (
+            <div className="work-insight">
+              <h2>这件作品值得学什么</h2>
+              <p>{work.guide.insight}</p>
+            </div>
           )}
+          <div className="actions">
+            {choices.length > 0 && (
+              <a className="btn lime" href="#direction">
+                看 {choices.length} 个选题方向 <ArrowDown size={17} />
+              </a>
+            )}
+            <BookmarkButton className="btn secondary" work={work} label />
+            <AskButton work={work} text="围绕这件作品选题" className="text-link work-coach" />
+          </div>
         </div>
       </section>
-      <section className="reading-grid source-info">
+      {choices.length ? (
+        <StudyPaths choices={choices} />
+      ) : (
+        <div className="note-block">相关方向的引用正在核对，暂不提供对比或推荐。</div>
+      )}
+      <section className="reading-grid source-info" id="source">
         <div>
           <h2>原作档案</h2>
           <p className="explain">
@@ -158,6 +99,18 @@ export function WorkDetail({ id }: { id: string }) {
         <div>
           <h3>{work.original}</h3>
           <p>{work.evidence}</p>
+          {work.guide && (
+            <dl className="read-list">
+              <div>
+                <dt>先看哪里</dt>
+                <dd>{work.guide.look}</dd>
+              </div>
+              <div>
+                <dt>资料边界</dt>
+                <dd>{work.guide.boundary}</dd>
+              </div>
+            </dl>
+          )}
           {work.source === "author" && (
             <p className="tip">
               毕业设计身份来自项目作者的公开说明，未取得校方认证。{!work.school ? "校名暂缺。" : ""}
@@ -166,23 +119,12 @@ export function WorkDetail({ id }: { id: string }) {
           <External href={work.url}>前往{recordLabels[work.record]}</External>
         </div>
       </section>
-      {d ? (
-        <DirectionInfo direction={d} />
-      ) : (
-        <div className="note-block">相关方向的引用正在核对，暂不提供对比或推荐。</div>
-      )}
-      {shelf.compared.length > 0 && (
-        <div className="bench-entry">
-          <Link href="/desk?tab=compare">
-            前往工作台对比 {shelf.compared.length} 个方向
-            <ArrowRight size={17} />
-          </Link>
-        </div>
-      )}
       {related.length > 0 && (
-        <section className="related">
-          <h2>同一行业里的其他做法</h2>
-          <Gallery works={related} />
+        <section className="related related-paths">
+          <h2>{sectors[work.industry]}还有哪些做法</h2>
+          <Gallery
+            works={related.map((work) => ({ work, direction: mainDirection(catalog, work) }))}
+          />
         </section>
       )}
     </article>
@@ -216,7 +158,7 @@ function IndustryStudy({ study }: { study: NonNullable<Industry["spotlight"]> })
           if (!d) return null
           const w = primary(catalog, d)
           return (
-            <Link className="study-path" key={field} href={"/works/" + w.id + "#direction"}>
+            <Link className="study-path" key={field} href={pathHref(d)}>
               <Cover work={w} kind="small" />
               <div>
                 <span>{fields[field]}</span>

@@ -188,3 +188,6 @@ export const originalLabel = (w: Work) =>
     showcase: "查看原作",
     repository: "查看原作",
   })[w.record]
+
+export const pathHref = (direction: Direction, jump = true) =>
+  "/works/" + direction.workIds[0] + "?direction=" + direction.id + (jump ? "#direction" : "")

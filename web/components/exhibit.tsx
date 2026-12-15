@@ -16,12 +16,13 @@ import {
   sectors,
   levels,
   sourceLabels,
+  recordLabels,
   facts,
   type Work,
   type Field,
   type Sector,
 } from "@/lib/model"
-import { filterWorks, plans, type SearchFilters } from "@/lib/match"
+import { explore, plans, type SearchFilters } from "@/lib/match"
 import { usePortal } from "./portal"
 import { Gallery, Cover, BookmarkButton, Empty, Dialog } from "./common"
 
@@ -137,6 +138,7 @@ function Filters({
   const groups = [
     { label: "行业", key: "industry", list: Object.entries(sectors) },
     { label: "可用资源", key: "plan", list: Object.entries(plans) },
+    { label: "可查材料", key: "record", list: Object.entries(recordLabels) },
     { label: "作品来源", key: "source", list: Object.entries(sourceLabels) },
     {
       label: "衍生选题难度",
@@ -144,7 +146,7 @@ function Filters({
       list: levels.slice(1).map((s, i) => [String(i + 1), s]),
     },
   ] as const
-  const count = filterWorks(catalog, f).length
+  const count = explore(catalog, f).length
   return (
     <Dialog title="筛选作品" onClose={close}>
       <div className="panel-body">
@@ -205,6 +207,7 @@ function parseFilters(p: Params): SearchFilters {
     field: known<Field>("field", fields),
     industry: known<Sector>("industry", sectors),
     plan: known("plan", plans),
+    record: known<Work["record"]>("record", recordLabels),
     source: known<Work["source"]>("source", sourceLabels),
     level: [1, 2, 3].includes(level) ? level : undefined,
     order: order === "year" || order === "short" ? order : undefined,
@@ -215,7 +218,8 @@ export function Explore() {
   const params = useSearchParams()
   const [showFilters, toggle] = useState(false)
   const filter = parseFilters(params)
-  const works = filterWorks(catalog, filter)
+  const works = explore(catalog, filter)
+  const showPath = !!(filter.plan || filter.level || filter.q || filter.order === "short")
   function apply(update: SearchFilters) {
     const p = new URLSearchParams()
     for (const [key, val] of Object.entries(update))
@@ -223,12 +227,15 @@ export function Explore() {
     window.history.pushState(null, "", "/" + (p.size ? "?" + p : "") + "#exhibits")
     toggle(false)
   }
-  const count = [filter.industry, filter.level, filter.source, filter.plan].filter(Boolean).length
+  const count = [filter.industry, filter.level, filter.record, filter.source, filter.plan].filter(
+    Boolean,
+  ).length
   const active = [
     { key: "q", val: filter.q ? "“" + filter.q + "”" : undefined },
     { key: "industry", val: filter.industry && sectors[filter.industry] },
     { key: "level", val: filter.level && levels[filter.level] },
     { key: "plan", val: filter.plan && plans[filter.plan] },
+    { key: "record", val: filter.record && recordLabels[filter.record] },
     { key: "source", val: filter.source && sourceLabels[filter.source] },
   ].filter((t) => t.val)
   return (
@@ -336,7 +343,10 @@ export function Explore() {
         找到 {works.length} 件作品
       </div>
       {works.length ? (
-        <Gallery works={works} showPlan={!!filter.plan} />
+        <Gallery
+          works={showPath ? works : works.map(({ work }) => work)}
+          source={!!filter.record}
+        />
       ) : (
         <Empty title="没有找到匹配的作品">
           <p>可以减少一个条件，或者换个关键词再试。</p>

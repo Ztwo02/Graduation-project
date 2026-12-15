@@ -7,7 +7,8 @@ import { usePortal } from "./portal"
 import { ExportButton } from "./export"
 import { BookmarkButton, CompareButton, Cover, DeskLink, Dialog, Empty, External } from "./common"
 import {
-  mainDirection,
+  directionsFor,
+  pathHref,
   primary,
   resourceLabels,
   levels,
@@ -80,6 +81,7 @@ function NoItems({ mode }: { mode: "saved" | "compare" | "drafts" }) {
 }
 
 function ShelfItems() {
+  const [chosen, choose] = useState<Record<string, string>>({})
   const { shelf, change, catalog } = usePortal()
   const hidden = Object.keys(shelf.notes).filter((id) => !shelf.saved.includes(id))
   return (
@@ -110,24 +112,46 @@ function ShelfItems() {
                     </button>
                   </div>
                 )
-              const d = mainDirection(catalog, work)
+              const paths = directionsFor(catalog, work)
+              const d =
+                paths.find((p) => p.id === chosen[id]) ??
+                paths.find((p) => shelf.drafts[p.id]) ??
+                paths[0]
+              const url = d ? pathHref(d, false) : "/works/" + id
               const note = shelf.notes[id] ?? ""
               return (
                 <article data-saved={id} key={id}>
                   <div className="save-visual">
-                    <Link href={"/works/" + id} aria-label={"查看" + work.title}>
+                    <Link href={url} aria-label={"查看" + work.title}>
                       <Cover work={work} kind="small" />
                     </Link>
                     <BookmarkButton work={work} className="tile-save circle" />
                   </div>
                   <div className="save-summary">
                     <h3>
-                      <Link href={"/works/" + id}>{work.title}</Link>
+                      <Link href={url}>{work.title}</Link>
                     </h3>
                     <p className="save-meta">
                       {attribution(work)} · {sourceLabels[work.source]}
                     </p>
-                    <p>{d?.title ?? "方向暂待核对"}</p>
+                    {d && paths.length > 1 ? (
+                      <label className="select-direction saved-direction">
+                        <select
+                          aria-label={"选择《" + work.title + "》的方向"}
+                          value={d.id}
+                          onChange={(e) => choose({ ...chosen, [id]: e.target.value })}
+                        >
+                          {paths.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.title}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDown size={17} aria-hidden="true" />
+                      </label>
+                    ) : (
+                      <p>{d?.title ?? "方向暂待核对"}</p>
+                    )}
                     {d && (
                       <div className="actions">
                         <CompareButton item={d} />
@@ -235,7 +259,7 @@ function Comparison() {
                 </button>
               </div>
               <h3>{d.title}</h3>
-              <Link className="text-link" href={"/works/" + w.id}>
+              <Link className="text-link" href={pathHref(d)}>
                 {w.title}
               </Link>
               <dl>
@@ -251,6 +275,7 @@ function Comparison() {
                   ["研究问题", d.question],
                   ["最小范围", d.scope],
                   ["预期成果", d.deliverable],
+                  ["第一周", d.firstWeek],
                   ["如何验证", d.measure],
                   ["风险与备选", d.risk + d.fallback],
                 ].map(([label, value]) => (
@@ -391,6 +416,10 @@ function Editor({ item }: { item: Direction }) {
           起始文字来自策展建议。请改成自己的想法，注明与原作的差异，并按学院要求记录 AI 使用情况。
         </p>
         {assisted && <p className="tip">本机曾使用千问辅助筛选该方向，导出时会保留这条说明。</p>}
+        <Link href={pathHref(item)} className="text-link review-path">
+          回看方向与第一周任务
+          <ArrowRight size={16} />
+        </Link>
         <h4>参考原作</h4>
         <div className="sources">
           {refs.map((w) => (
@@ -426,9 +455,9 @@ function Discussion() {
     new Set([
       ...Object.keys(shelf.drafts),
       ...shelf.compared,
-      ...shelf.saved
-        .map((id) => catalog.directions.find((d) => d.workIds[0] === id)?.id)
-        .filter((id) => id !== undefined),
+      ...shelf.saved.flatMap((id) =>
+        catalog.directions.filter((d) => d.workIds[0] === id).map((d) => d.id),
+      ),
     ]),
   )
   const selected = params.get("direction") || ids[0]

@@ -11,6 +11,9 @@
       .choice,
       .filter-open,
       .quick-plan > span,
+      .path-choices button,
+      .path-tools button,
+      .work-coach,
       .categories button,
       .search-trigger,
       .saved-link,
@@ -26,6 +29,9 @@
         .manual,
         .choice,
         .filter-open,
+        .path-choices button,
+        .work-coach,
+        .path-tools button,
         .categories button,
         .search-trigger,
         .saved-link,
@@ -111,6 +117,10 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
+  .path-choices button[aria-pressed="false"]:hover {
+    background: var(--wash);
+    border-color: var(--quiet);
+  }
   .coach .examples button:hover,
   .coach .manual:hover,
   .side-nav a:hover {

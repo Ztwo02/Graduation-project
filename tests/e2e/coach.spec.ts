@@ -17,7 +17,7 @@ test("助手只在本机处理条件，结果包含可核对的原作与选题�
   await expect(coach.getByLabel("预算上限（元）")).toHaveValue("0")
   await expect(coach.getByRole("checkbox", { name: "受访者" })).toBeChecked()
   await coach.getByRole("button", { name: "确认条件，查看方向" }).click()
-  await expect(coach.locator("[data-choice]")).toHaveCount(2)
+  await expect(coach.locator("[data-choice]")).toHaveCount(3)
   const first = coach.locator("[data-choice]").first()
   await expect(first).toHaveAttribute("data-choice", "virtual-museum-01")
   await expect(coach.getByText("面向小型展览的藏品检索", { exact: true })).toBeVisible()
@@ -117,8 +117,11 @@ test("一周空结果能预填四周，返回或确认都保留其余限制，�
   await retry.click()
   expect(checks).toBe(before)
   await submit.click()
-  await expect(coach.locator("[data-choice]")).toHaveCount(1)
-  await expect(coach.locator("[data-choice]")).toHaveAttribute("data-choice", "study-room-01")
+  const items = coach.locator("[data-choice]")
+  await expect(items).toHaveCount(3)
+  expect(
+    await items.evaluateAll((cards) => cards.map((card) => card.getAttribute("data-choice"))),
+  ).toEqual(["study-room-01", "view-campus-02", "faculty-02"])
   expect(checks).toBeGreaterThan(before)
 })
 test("只在本地试算并解释为什么不能用当前原作", async ({ page }) => {
@@ -130,5 +133,7 @@ test("只在本地试算并解释为什么不能用当前原作", async ({ page 
   await expect(coach.getByLabel("所在行业")).toHaveValue("retail")
   await coach.getByRole("button", { name: "确认条件，查看方向" }).click()
   await expect(coach.locator(".generation")).toContainText("还差 35 元")
-  await expect(coach.locator("[data-choice]")).toHaveAttribute("data-choice", "coffee-01")
+  await expect(coach.locator("[data-choice]")).toHaveCount(2)
+  await expect(coach.locator("[data-choice]").first()).toHaveAttribute("data-choice", "coffee-01")
+  await expect(coach.locator("[data-choice]").last()).toHaveAttribute("data-choice", "meal-01")
 })

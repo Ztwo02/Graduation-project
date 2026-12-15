@@ -9,6 +9,7 @@ import { schema } from "@json-render/react/schema"
 import { selectedSchema, angles, type Choice } from "@/lib/selection"
 import {
   primary,
+  pathHref,
   period,
   price,
   resourceLabels,
@@ -62,7 +63,7 @@ function Item({ choice }: { choice: Choice }) {
   return (
     <article className="suggestion" data-choice={d.id}>
       <div className="suggestion-head">
-        <Link href={"/works/" + w.id} onClick={close}>
+        <Link href={pathHref(d)} onClick={close}>
           <Cover work={w} kind="small" />
           <span>
             {w.title}
