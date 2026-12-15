@@ -99,6 +99,12 @@ function PathNotes({ item: d, returnToMenu }: { item: Direction; returnToMenu?: 
           <dd>{[...d.skills, ...materials, d.teamSize + " 人起"].join(" · ")}</dd>
         </div>
       </dl>
+      {d.studio && (
+        <Link href={"/desk?tab=plan&direction=" + d.id} className="btn primary customize-link">
+          改成我的选题
+          <ArrowRight size={17} />
+        </Link>
+      )}
       <section className="first-try" aria-label="第一周小样">
         <h4>第一周怎么做</h4>
         <p>{d.firstWeek}</p>

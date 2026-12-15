@@ -21,6 +21,7 @@ import {
   recoverPending,
 } from "@/lib/shelf-journal"
 import type { SearchFilters } from "@/lib/match"
+import type { Profile } from "@/lib/planner"
 import type { Service } from "@/lib/services"
 import type { BriefPlan } from "@/lib/brief-plan"
 import type { Catalog } from "@/lib/model"
@@ -38,6 +39,8 @@ interface PortalState {
   change: (action: ShelfChange) => void
   storage: StorageState
   say: (message: string) => void
+  starter?: Profile
+  setStarter: (profile?: Profile) => void
   plan?: BriefPlan
   setPlan: (value?: BriefPlan) => void
   assistant: AssistantSeed | null
@@ -77,6 +80,7 @@ export function PortalProvider({
   }, [])
   const [clearFailed, reportClearFailure] = useState(false)
   const [notification, setNotification] = useState<{ message: string }>()
+  const [starter, setStarter] = useState<Profile>()
   const [plan, setPlan] = useState<BriefPlan>()
   const [assistant, ask] = useState<AssistantSeed | null>(null)
   const store = useRef<ReturnType<typeof createStore> | null>(null)
@@ -164,6 +168,7 @@ export function PortalProvider({
       channel.current.onmessage = ({ data }) => {
         if (data === "reset") {
           setPlan(undefined)
+          setStarter(undefined)
           dirty.current++
           const cleanTab = storeTabShelf()
           const cleanLog = journal.forget()
@@ -244,6 +249,7 @@ export function PortalProvider({
     setShelf(next)
     const serial = ++dirty.current
     if (action.type === "reset") {
+      setStarter(undefined)
       void reset(serial)
       return
     }
@@ -279,6 +285,8 @@ export function PortalProvider({
         storage,
         change,
         say,
+        starter,
+        setStarter,
         plan,
         setPlan,
         assistant,

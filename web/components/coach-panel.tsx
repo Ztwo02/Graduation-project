@@ -381,6 +381,14 @@ export default function CoachPanel() {
                     </button>
                   ))}
                 </div>
+                <Link
+                  className="text-link coach-plan-entry"
+                  onClick={close}
+                  href={focus ? "/desk?tab=plan&work=" + focus.id : "/desk?tab=plan"}
+                >
+                  从兴趣到第一步，定制我的方案
+                  <ArrowRight size={16} />
+                </Link>
                 <div className="coach-shortcuts">
                   <button className="manual" onClick={() => edit(true)} disabled={!!pending}>
                     <SlidersHorizontal size={16} />

@@ -2,6 +2,7 @@
 import { assistance } from "@/lib/shelf"
 import { useState } from "react"
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { useSearchParams, useRouter } from "next/navigation"
 import { ArrowRight, ChevronDown, Trash2, X } from "lucide-react"
 import { usePortal } from "./portal"
@@ -516,12 +517,16 @@ function Discussion() {
     </>
   )
 }
+const Planner = dynamic(() => import("./planner"), {
+  loading: () => <p role="status">正在准备选题问题…</p>,
+})
 export function Desk() {
   const params = useSearchParams()
   const { shelf, storage } = usePortal()
   const tab = params.get("tab")
-  const section = tab === "compare" || tab === "brief" ? tab : "saved"
+  const section = tab === "compare" || tab === "brief" || tab === "plan" ? tab : "saved"
   const items = [
+    ["plan", "定制方案", shelf.projects.length],
     ["saved", "我的收藏", shelf.saved.length],
     ["compare", "方向对比", shelf.compared.length],
     ["brief", "讨论单", Object.keys(shelf.drafts).length],
@@ -563,6 +568,8 @@ export function Desk() {
         <p role="status" className="tip">
           正在读取本机内容…
         </p>
+      ) : section === "plan" ? (
+        <Planner key={(params.get("direction") ?? "") + "/" + (params.get("work") ?? "")} />
       ) : section === "saved" ? (
         <ShelfItems />
       ) : section === "compare" ? (

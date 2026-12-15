@@ -17,6 +17,7 @@ import {
   originalLabel,
   type Constraints,
 } from "@/lib/model"
+import { toProfile } from "@/lib/planner"
 import { draftWithPlan, planFor } from "@/lib/brief-plan"
 import { conflicts, matchExplanation } from "@/lib/match"
 import { serviceNames, combined } from "@/lib/services"
@@ -43,7 +44,7 @@ const Request = createContext<{ conditions: Constraints; assisted: boolean }>({
   assisted: false,
 })
 function Item({ choice }: { choice: Choice }) {
-  const { catalog, ask, change, shelf, setPlan, storage, onlineModel } = usePortal()
+  const { catalog, ask, change, shelf, setPlan, setStarter, storage, onlineModel } = usePortal()
   const { conditions: constraints, assisted } = useContext(Request)
   const d = catalog.directions.find((item) => item.id === choice.id)
   if (!d || conflicts(catalog, d, constraints).length) return null
@@ -124,6 +125,21 @@ function Item({ choice }: { choice: Choice }) {
           )
         })}
       </div>
+      {d.studio && (
+        <Link
+          href={"/desk?tab=plan&direction=" + d.id}
+          className="text-link plan-shortcut"
+          onNavigate={() => {
+            const seed = toProfile(constraints, d.id)
+            // Only transfer confirmed filters and skill tags, no chat text or consent.
+            delete seed.conditions.interest
+            setStarter(seed)
+            close()
+          }}
+        >
+          按我的条件定制方案
+        </Link>
+      )}
       <p className="plan-hint">
         {shelf.drafts[d.id]
           ? "已有草稿会保留，可在讨论单里对照本次计划。"

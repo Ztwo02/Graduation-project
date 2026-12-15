@@ -74,6 +74,10 @@ export function Spotlight() {
               <ArrowUpRight size={19} />
             </Link>
             <BookmarkButton work={work} className="circle glass" />
+            <Link href="/desk?tab=plan" className="start-planning">
+              从零选题
+              <ArrowUpRight size={17} />
+            </Link>
           </div>
         </div>
         <div className="hero-tools">
