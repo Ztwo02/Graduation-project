@@ -1,14 +1,37 @@
 # 毕设指南针 · GradCompass
 
-从一件真实毕业作品出发，把兴趣变成一个能验证的问题。拿到今天能做的任务、空白记录表和分周计划，带着自己的第一条发现去见导师。
+从一件真实毕业作品出发，把兴趣变成一个能验证的问题。先用虚构材料试一次，再对照自己的两次观察。带着一项准备验证的改动和一个问题去见导师。
 
-**v0.4.0 · 开发分支，未发布**　[本轮验收](docs/v0.4.0.md) · [正式版 v0.1.0](https://github.com/Ztwo02/Graduation-project/releases/tag/v0.1.0)
+**v0.5.0 · 开发分支，未发布**　[本轮验收](docs/v0.5.0.md) · [正式版 v0.1.0](https://github.com/Ztwo02/Graduation-project/releases/tag/v0.1.0)
 
-[快速启动](#快速启动) · [自己接入 API Key](docs/ai-setup.md) · [行动方案样例](output/pdf/action-plan.pdf) · [作品拆解](output/preview/work.png) · [首周练习单](output/pdf/first-week.pdf) · [产品方案](output/pdf/product-plan.pdf) · [手机预览](output/preview/mobile.png) · [选题助手](output/preview/assistant.png) · [更新记录](CHANGELOG.md)
+[快速启动](#快速启动) · [自己接入 API Key](docs/ai-setup.md) · [一页复盘单](output/pdf/study-room-01-review.pdf) · [行动方案样例](output/pdf/action-plan.pdf) · [作品拆解](output/preview/work.png) · [首周练习单](output/pdf/first-week.pdf) · [产品方案](output/pdf/product-plan.pdf) · [手机预览](output/preview/mobile.png) · [选题助手](output/preview/assistant.png) · [更新记录](CHANGELOG.md)
 
 ![网站桌面预览，毕业展以湘博寻宝记为首幅，青柠色查看作品按钮位于展画左下方](output/preview/desktop.png)
 
 当前目录有 **36 件公开作品、72 个选题方向**，另列 3 个行业参考入口。25 件来自高校，11 件为作者公开自述。**展画与封面是 AI 策展配图**，真实项目的原题、作者、材料类型与链接均在“原作档案”。部分材料只有题名、报道或摘要。未获得原作图片转载许可，也未完成导师评估。
+
+## 先试一分钟，再决定要不要做这个题目
+
+[启动网站](#快速启动)后，从“定制方案”点“先动手试一次”。没有安装环境也能看下表中的过程截图和复盘单。练习使用虚构材料，最近三次判断仅用于当页对照。换到另一练习或离开页面就清空。
+
+| 可操作的练习 | 只改一件事 | 过程截图 | 一页 PDF 样例 |
+| --- | --- | --- | --- |
+| [自习室预约](http://127.0.0.1:3338/desk?tab=plan&lab=study-room-01) | A 座 10:00 交接。把下一场提前到 09:59，再只换成空闲的 B 座 | [电脑](output/preview/seat.png) · [手机](output/preview/seat-mobile.png) | [按分钟核对](output/pdf/study-room-01-review.pdf) |
+| [文物折页](http://127.0.0.1:3338/desk?tab=plan&lab=xiangbo-02) | 问题留在第 3 面，把局部图从第 5 面移到第 4 面，再翻一次 | [图文对位](output/preview/fold.png) | [检查折缝](output/pdf/xiangbo-02-review.pdf) |
+| [退货条款](http://127.0.0.1:3338/desk?tab=plan&lab=returns-01) | 假定是非质量原因退货。把“谁出运费”拆成“谁先付”和“谁最终承担” | [条款核对](output/preview/term.png) | [保留未说明项](output/pdf/returns-01-review.pdf) |
+
+选定练习后点“用这个方向做方案”，核对自己的条件，选好对象和问题。上面三项可以直接在浏览器里改条件。全部 **144 个问题** 都有试做练习、空白表、复查提示和两次对照。
+
+## 试做后，下一步怎么改
+
+1. 在行动方案点“记录第 1 次试做”。[写下材料、预期和实际观察](output/preview/notebook.png)，选“符合预期”“与预期不同”“还不能判断”或“缺材料或许可”。只有自己做过的事才能写成观察。
+2. 查看[针对困难的复查办法](output/preview/difference-mobile.png)。可以把建议写入空白的“准备怎么改”，再用自己的话修改。点“再记一次”，下一次会带上前次计划，观察栏留空。
+3. 点“对照两次”，可以[在手机上](output/preview/comparison-mobile.png)任选两次。例子里手算与程序只在重叠一分钟时出现差异。先检查分钟精度，改完后拿同一对时段重试。
+
+![同一座位的两次预约对照，注明预期、实际差异、下一次如何复查](output/preview/comparison.png)
+
+4. 还想试就点“按计划再记一次”。要找导师讨论时，点“整理一页复盘单”，[逐条摘录或改写](output/preview/summarize.png)。记录改变了什么、两次观察、还不能说明什么、下一步和请导师确认的问题。[核对预览和出处](output/preview/review.png)后下载 PDF，自行分享。每对记录的草稿分开保存。
+5. 讨论后在记录下方展开“和导师聊过了，记下反馈”。[约好的交付物](output/preview/pending.png)会显示在方案顶部，完成后可单独勾选。反馈、待办和未摘录的观察都留在本机。
 
 ## 还没想好题目，从哪一步开始
 
@@ -76,7 +99,7 @@
 需要 Node.js 22.14 以上和 npm，建议使用 Node.js 24。以下命令将项目克隆到独立目录。若已下载源码或进入了项目根目录，从 `npm ci` 开始运行即可。
 
 ```sh
-git clone --branch feature/v0.4.0 https://github.com/Ztwo02/Graduation-project.git grad-compass
+git clone --branch feature/v0.5.0 https://github.com/Ztwo02/Graduation-project.git grad-compass
 cd grad-compass
 npm ci
 npm run build
@@ -91,7 +114,9 @@ npm start -- -p 3338
 
 在符合服务地区和学校要求的环境中，负责人可以按[配置指南](docs/ai-setup.md)在服务端配置自己的 API Key。OpenAI 使用官方 TypeScript SDK 和 Agents SDK，另保留百炼北京区千问。两家各自授权，失败后回到本地规则。中国内地目前未列入 [OpenAI 服务地区清单](https://developers.openai.com/api/docs/supported-countries)，本机演示默认关闭外部模型。
 
-学生确认后，第一轮从满足条件的真实方向中提出一个建议和追问。第二轮结合学生自己的对象与回答再缩小范围，是否采纳由学生决定。默认不发送试做笔记、练习答案或讨论单。当前没有本地模型依赖。
+学生确认后，第一轮从满足条件的真实方向中提出一个建议和追问。第二轮结合学生自己的对象与回答再缩小范围，是否采纳由学生决定。这两轮都不读取试做笔记、练习答案或讨论单。当前没有本地模型依赖。
+
+试做后的“请 AI 帮我复查”要**单独核对、逐次同意**。可看[手机发送预览](output/preview/review-consent-mobile.png)（本机模拟服务截图）。模型看到的是公开选题、所选情况和另写的一句疑问（可留空，最多 72 字）。个人方案、试做材料和结果、两次对照、导师意见及复盘单不会随请求发送。建议供核对，模型不改写学生的记录。不开启服务也能完整走完复盘和导出。
 
 ## 继续推进
 
@@ -101,24 +126,25 @@ npm start -- -p 3338
 | 内容编辑与导师 | [作品与证据登记](docs/source-register.md)、[72 项导师复核单](pilot/faculty-review.md)、[收录、复核与撤回](docs/content-ops.md)、[待复核线索](docs/held-sources.json) |
 | 试点负责人 | [八周试点与导师评分表](docs/pilot.md)、[空白统计模板](pilot/README.md)、[从本机到线上](docs/readiness.md) |
 | 设计与前端 | [项目技能路由](AGENTS.md)、[视觉与交互规范](DESIGN.md)、[展画来源与生成提示](docs/image-prompts.json) |
-| 开发与验证 | [工程与运行](docs/engineering.md)、[本轮验证](docs/v0.4.0.md)、[v0.3.0 记录](docs/v0.3.0.md)、[v0.2.0 记录](docs/v0.2.0.md)、[首版验收](docs/verification.md)、[首版实施计划](docs/superpowers/plans/2026-12-15-grad-compass.md) |
+| 开发与验证 | [工程与运行](docs/engineering.md)、[本轮验证](docs/v0.5.0.md)、[v0.4.0 记录](docs/v0.4.0.md)、[v0.3.0 记录](docs/v0.3.0.md)、[v0.2.0 记录](docs/v0.2.0.md)、[首版验收](docs/verification.md)、[首版实施计划](docs/superpowers/plans/2026-12-15-grad-compass.md) |
 
 ## 常用检查
 
 | 命令 | 作用 |
 | --- | --- |
 | `npm test` | 目录、素材、工作台、模型边界、PDF、数据库、反馈计算 |
-| `npm run eval` | 90 个条件筛选场景和 18 个个性化推导场景 |
+| `npm run eval` | 90 个条件筛选场景、18 个个性化推导场景和 5 项复盘评估 |
 | `npm run eval:pilot` | 离线回放 30 条虚构对话，默认不向外部模型发请求 |
 | `npm run typecheck`、`npm run format:check` | 类型及格式 |
 | `npm run test:e2e` | 本机 Chrome 桌面与窄屏模拟，含触控、键盘、无障碍规则与下载。默认使用或启动 3338 服务 |
-| `npm run test:topics` | 在四种屏宽间轮换，逐个试做当前目录的 144 个问题，检查首个动作、练习反馈、空白 CSV 与第二周任务。测试拦截模型请求 |
+| `npm run test:topics` | 在四种屏宽间轮换，逐个试做当前目录的 144 个问题，检查首个动作、练习反馈、空白 CSV、第二周任务、两次对照和导师问题。测试拦截模型请求 |
 | `npm run ai:check`、`npm run eval:mentor` | 检查配置、预演一条选题。默认不调用外部服务 |
-| `npm run test:openai`、`npm run test:cloud` | 先完成生产构建。分别使用 3341、3340 端口，测试密钥和本机拦截的模拟响应 |
+| `npm run eval:review` | 从 12 个合成场景中回放一条复盘，默认本地执行。例如 `npm run eval:review -- xiangbo-02 blocked` |
+| `npm run test:openai`、`npm run test:cloud` | 先完成生产构建。OpenAI 使用 3341、3343 端口，千问使用 3340 端口。使用测试密钥和本机拦截的模拟响应 |
 | `npm run register -- --check` | 比较来源登记表与当前目录。内容更新后用 `npm run register` 重新生成 |
 | `npm run check:sources` | 联网复核已登记的公开链接。需要人工核对内容和授权 |
 | `npm run plan:pdf` | 从[可编辑的打印版方案](docs/product-brief.html)和本地截图生成六页 A4 方案，需 Chrome 或 Playwright Chromium |
-| `npm run samples` | 重建八份学生示例与三张 CSV。用 `-- --actions-only` 仅更新行动方案和空表，或 `-- --four-week-only` 更新菜单样例 |
+| `npm run samples` | 重建十一份学生示例与三张 CSV。用 `-- --reviews-only` 只更新三份复盘单，用 `-- --actions-only` 仅更新行动方案和空表，或 `-- --four-week-only` 更新菜单样例 |
 | `npm run pilot:summary` | 默认读取空表。真实试点记录置于 .local，详见试点目录 |
 
 macOS 优先使用本机 Google Chrome。其他环境可设置 `CHROME_PATH` 或先用 `npx playwright install chromium` 安装测试用 Chromium。为确保验收针对生产构建，启动网站后指定 `PLAYWRIGHT_BASE_URL=http://127.0.0.1:3338 npm run test:e2e`。
