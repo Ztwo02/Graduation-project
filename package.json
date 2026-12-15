@@ -1,0 +1,48 @@
+{
+  "name": "grad-compass",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "dev": "next dev web --webpack -H 127.0.0.1",
+    "build": "next build web --webpack",
+    "start": "next start web -H 127.0.0.1",
+    "typecheck": "tsc --noEmit -p web/tsconfig.json",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "eval": "node --import tsx --test evals/*.test.ts",
+    "db:import": "node --import tsx database/import.ts",
+    "check:sources": "node --import tsx scripts/sources.ts"
+  },
+  "dependencies": {
+    "@json-render/core": "0.24.0",
+    "@json-render/react": "0.24.0",
+    "@pdf-lib/fontkit": "1.1.1",
+    "idb-keyval": "6.3.0",
+    "lucide-react": "1.91.0",
+    "next": "16.5.1",
+    "pdf-lib": "1.17.1",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@electric-sql/pglite": "0.6.3",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "prettier": "3.10.3",
+    "postcss": "8.5.35",
+    "sharp": "0.34.5",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}
