@@ -1,7 +1,15 @@
 import test from "node:test"
+import { readFile } from "node:fs/promises"
 import assert from "node:assert/strict"
 import { localCatalog } from "../web/lib/catalog"
-import { published, parseCatalog, directionsFor, sourceEntry, type Catalog } from "../web/lib/model"
+import {
+  published,
+  parseCatalog,
+  directionsFor,
+  pathHref,
+  sourceEntry,
+  type Catalog,
+} from "../web/lib/model"
 import { explore, filterWorks, candidateDirections, soloConstraints } from "../web/lib/match"
 
 test("36 件作品都有原文阅读位置和依据边界，两个方向各自提供一个可复查的小样", () => {
@@ -133,5 +141,24 @@ test("论文定位只改原文件页码，仓库入口限定在原作者项目�
     const invalid = structuredClone(localCatalog)
     Object.assign(invalid.works.find((w) => w.id === id)!.guide!, { entry })
     assert.throws(() => parseCatalog(invalid), id)
+  }
+})
+
+test("每个复核入口都定位到当前方向，涵盖全部必要原作和资源", async () => {
+  const text = await readFile("pilot/faculty-review.md", "utf8")
+  const rows = text
+    .split("\n")
+    .filter((line) => line.startsWith("| [") && line.includes("?direction="))
+  assert.equal(rows.length, localCatalog.directions.length)
+  for (const d of localCatalog.directions) {
+    const target = "[" + d.title + "](http://127.0.0.1:3338" + pathHref(d) + ")"
+    const match = rows.filter((line) => line.includes(target))
+    assert.equal(match.length, 1, d.id)
+    assert.ok(
+      match[0].includes(d.weeks.join("–") + " 周") && match[0].includes(d.cost + " 元"),
+      d.id,
+    )
+    for (const id of d.workIds)
+      assert.ok(match[0].includes(localCatalog.works.find((w) => w.id === id)!.url), id)
   }
 })
