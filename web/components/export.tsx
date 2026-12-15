@@ -21,10 +21,16 @@ function getFont() {
     }))
 }
 
+import type { Project } from "@/lib/projects"
 type Props =
-  | { brief?: { item: Direction; draft: Draft; assisted: Assistance }; practice?: never }
-  | { practice: Direction; brief?: never }
-export function ExportButton({ brief, practice }: Props) {
+  | {
+      brief?: { item: Direction; draft: Draft; assisted: Assistance }
+      practice?: never
+      project?: never
+    }
+  | { practice: Direction; brief?: never; project?: never }
+  | { project: Project; brief?: never; practice?: never }
+export function ExportButton({ brief, practice, project }: Props) {
   const { catalog, shelf, storage, say, verify, revisionIssue, refresh } = usePortal()
   const [pending, setPending] = useState(false)
   const mounted = useRef(true)
@@ -36,23 +42,25 @@ export function ExportButton({ brief, practice }: Props) {
   }, [])
   const [warning, warn] = useState("")
   const error = brief ? checkDraft(brief.draft)[0] : undefined
-  const label = practice ? "首周练习单" : brief ? "讨论单" : "灵感清单"
-  const id = practice?.id ?? brief?.item.id
+  const label = project ? "行动方案" : practice ? "首周练习单" : brief ? "讨论单" : "灵感清单"
+  const id = project?.direction ?? practice?.id ?? brief?.item.id
   async function download() {
     if (error || pending) return
     setPending(true)
     warn("")
     try {
       if (!(await verify())) return
-      const [{ briefPdf, listPdf, practicePdf }, font] = await Promise.all([
+      const [{ briefPdf, listPdf, practicePdf, projectPdf }, font] = await Promise.all([
         import("@/lib/pdf"),
         getFont(),
       ])
-      const data = practice
-        ? await practicePdf(font, catalog, practice.id, assistance(shelf, practice.id))
-        : brief
-          ? await briefPdf(font, catalog, brief.item, brief.draft, brief.assisted)
-          : await listPdf(font, catalog, shelf)
+      const data = project
+        ? await projectPdf(font, catalog, project)
+        : practice
+          ? await practicePdf(font, catalog, practice.id, assistance(shelf, practice.id))
+          : brief
+            ? await briefPdf(font, catalog, brief.item, brief.draft, brief.assisted)
+            : await listPdf(font, catalog, shelf)
       if (!mounted.current) return
       if (!(await verify()) || !mounted.current) return
       const url = URL.createObjectURL(new Blob([new Uint8Array(data)], { type: "application/pdf" }))

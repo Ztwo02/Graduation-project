@@ -13,6 +13,8 @@ import {
 import { combined, creditFor, type Assistance } from "./services"
 import { assistance, type Shelf, type Draft, formFields } from "./shelf"
 import { paper, margin, width, inner, muted, ink, green } from "./paper"
+import { planLesson } from "./planner"
+import { type Project, asProfile, unchanged } from "./projects"
 import { checkDraft, ExportError } from "./pdf-validate"
 export { checkDraft, ExportError }
 
@@ -263,5 +265,97 @@ export async function practicePdf(
   }
   pdf.text(page, "和导师确认", margin, bottom + 17, 11, green)
   question.forEach((line, i) => pdf.text(page, line, margin + 78, bottom + (i + 1) * 17, 11.2))
+  return pdf.save()
+}
+
+export async function projectPdf(
+  font: Uint8Array,
+  catalog: Catalog,
+  project: Project,
+  sample = false,
+) {
+  const active = published(catalog)
+  const d = active.directions.find((d) => d.id === project.direction)
+  if (!d || !unchanged(project, d) || !d.route)
+    throw new ExportError("原作或方向已变更，请重新确认。")
+  const lesson = planLesson(active, d.id, asProfile(project), project.decision, project.aided)
+  const { draft, timeline } = lesson
+  const pdf = await paper(font, {
+    title: "行动方案 · " + draft.title,
+    assisted: project.aided,
+    sample,
+  })
+  const refs = d.workIds.map((id) => active.works.find((w) => w.id === id)!)
+  let page = pdf.page("我的行动方案"),
+    y = 67
+  function block(text: string, size: number, color = ink, offset = 0, gap = 4) {
+    y += gap
+    for (const line of pdf.wrap(text, size, inner - offset)) {
+      y += size * 1.48
+      if (y > 775) throw new ExportError("方案内容过长，请缩短研究对象或个人回答。")
+      pdf.text(page, line, margin + offset, y, size, color)
+    }
+  }
+  function heading(title: string) {
+    pdf.rule(page, (y += 16))
+    block(title, 13.7, green, 0, 6)
+  }
+  block(draft.title, 19)
+  block(draft.question, 12)
+  block(
+    lesson.shortLimits + (lesson.reserve ? " · 另留 " + lesson.reserve + " 周机动" : ""),
+    10.6,
+    muted,
+  )
+  if (project.decision.aim) block("我的考虑　" + project.decision.aim, 10.5)
+  if (project.decision.criterion) block("我的判断依据　" + project.decision.criterion, 10.5)
+  heading("今天先做这一件事")
+  block(lesson.today, 12)
+  block(lesson.tool, 10.5, muted)
+  block("完成标志　" + timeline[0].proof + "，并标出还需要复查的地方。", 11)
+  block(lesson.confirmation, 10.2, muted)
+  heading("小样示例　请替换材料后自己验证")
+  d.route.sample.forEach((s, i) => block(["准备", "操作", "记录"][i] + "　" + s, 10.6))
+  heading("查阅原作")
+  const shortcut = sourceEntry(refs[0])
+  if (shortcut) {
+    const label = shortcut.label + " ↗"
+    pdf.right(page, label, width - margin, y, 10, green)
+    const w = pdf.measure(label, 10)
+    pdf.link(page, shortcut.href, width - margin - w, y - 12, w, 16)
+  }
+  for (const w of refs) {
+    const top = y
+    block("《" + w.original + "》　" + credit(w) + " ↗", 9.6, green)
+    pdf.link(page, w.url, margin, top + 3, inner, y - top + 2)
+  }
+  if (refs[0].guide) block(refs[0].guide.look, 10, muted)
+  block("原作仅供参考，题目与小样为另拟练习。请核对来源、许可和学院要求。", 9.4, muted)
+  page = pdf.page("分周行动清单")
+  y = 70
+  block("用 " + timeline.length + " 周完成一次最小验证", 18)
+  block("预计成果　" + d.deliverable, 11)
+  block("范围　" + draft.scope, 10.3, muted)
+  for (const [i, step] of timeline.entries()) {
+    const rows =
+      pdf.wrap(step.task, 10.3, inner - 78).length + pdf.wrap(step.proof, 9.4, inner - 78).length
+    if (y + rows * 16 + 22 > 750) {
+      page = pdf.page("分周行动清单 · 续")
+      y = 70
+    }
+    pdf.rule(page, (y += 10))
+    pdf.text(page, "第 " + (i + 1) + " 周", margin, y + 18, 10.6, green)
+    if (project.progress.includes(i + 1)) pdf.text(page, "已完成", margin, y + 32, 8.8, muted)
+    block(step.task, 10.3, ink, 78, 3)
+    block("留下　" + step.proof, 9.4, muted, 78, 1)
+  }
+  if (y > 638) {
+    page = pdf.page("导师讨论准备")
+    y = 70
+  }
+  heading("遇到困难时")
+  block(draft.risk, 10.6)
+  block("问导师　" + draft.ask, 10.8, green)
+  if (draft.aiUse) block(draft.aiUse, 9.4, muted)
   return pdf.save()
 }
