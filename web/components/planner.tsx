@@ -48,10 +48,11 @@ export default function Planner() {
   const workKey = pinned?.workIds[0] ?? params.get("work")
   const w = catalog.works.find((w) => w.id === workKey)
   const [stage, move] = useState<Stage>(w ? 1 : 0)
-  const [profile, edit] = useState<Profile>(() =>
-    starter && pinned && starter.pin === pinned.id
-      ? starter
-      : toProfile(w ? { field: w.field, industry: w.industry, focus: w.id } : {}, pinned?.id),
+  const seed = pinned && starter?.profile.pin === pinned.id ? starter : undefined
+  const [profile, edit] = useState<Profile>(
+    () =>
+      seed?.profile ??
+      toProfile(w ? { field: w.field, industry: w.industry, focus: w.id } : {}, pinned?.id),
   )
   const [idea, setIdea] = useState("")
   const [decision, setDecision] = useState<Decision>(blank)
@@ -60,7 +61,7 @@ export default function Planner() {
   const [allowed, setAllowed] = useState<[boolean, boolean]>([false, false])
   const [question, recommend] = useState<Counsel>()
   const [advice, respond] = useState<Counsel>()
-  const [used, setUsed] = useState<Assistance>(false)
+  const [used, setUsed] = useState<Assistance>(seed?.service ? serviceNames[seed.service] : false)
   const [warning, report] = useState("")
   const [error, warn] = useState("")
   const [busy, working] = useState<"check" | "select" | "refine">()
@@ -101,8 +102,10 @@ export default function Planner() {
       if (!node) return
       node.querySelector<HTMLElement>("h2")?.setAttribute("tabindex", "-1")
       node.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true })
-      const step = matchMedia("(max-width: 840px)").matches ? node.closest(".plan-workspace") : node
-      ;(step ?? node).scrollIntoView({ block: "start" })
+      const step = matchMedia("(max-width: 840px)").matches
+        ? (node.closest(".desk")?.querySelector(".desk-nav") ?? node)
+        : node
+      step.scrollIntoView({ block: "start" })
     })
   }
   function go(step: Stage) {
@@ -181,7 +184,6 @@ export default function Planner() {
       if (turn.stage === "select") {
         recommend(undefined)
         respond(undefined)
-        setUsed(false)
         select(undefined)
         go(2)
       }
@@ -217,11 +219,7 @@ export default function Planner() {
         return
       }
       const value = validateCounsel(reply.counsel, pool, turn)
-      setUsed(
-        turn.stage === "select"
-          ? serviceNames[onlineModel]
-          : combined(used, serviceNames[onlineModel]),
-      )
+      setUsed(combined(used, serviceNames[onlineModel]))
       if (turn.stage === "select") {
         select(value.id)
         recommend(value)

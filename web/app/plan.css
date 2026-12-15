@@ -22,7 +22,6 @@
   min-height: 44px;
 }
 .plan-workspace {
-  scroll-margin-top: 16px;
   display: grid;
   grid-template-columns: minmax(190px, 22%) minmax(0, 810px);
   gap: clamp(36px, 6vw, 104px);
@@ -676,6 +675,9 @@
   flex: auto;
 }
 @media (max-width: 840px) {
+  .desk-nav:has(+ .plan-workspace) {
+    margin-bottom: 17px;
+  }
   .plan-workspace {
     display: block;
   }

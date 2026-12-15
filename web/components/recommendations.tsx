@@ -133,7 +133,10 @@ function Item({ choice }: { choice: Choice }) {
             const seed = toProfile(constraints, d.id)
             // Only transfer confirmed filters and skill tags, no chat text or consent.
             delete seed.conditions.interest
-            setStarter(seed)
+            setStarter({
+              profile: seed,
+              service: assisted && onlineModel ? onlineModel : undefined,
+            })
             close()
           }}
         >

@@ -28,6 +28,7 @@ import type { Catalog } from "@/lib/model"
 import { emptyShelf, changeShelf, type ShelfChange, type Shelf } from "@/lib/shelf"
 
 type StorageState = "reading" | "local" | "session" | "temporary"
+type PlanSeed = { profile: Profile; service?: Service }
 type AssistantSeed = {
   focus?: string
   industry?: string
@@ -39,8 +40,8 @@ interface PortalState {
   change: (action: ShelfChange) => void
   storage: StorageState
   say: (message: string) => void
-  starter?: Profile
-  setStarter: (profile?: Profile) => void
+  starter?: PlanSeed
+  setStarter: (seed?: PlanSeed) => void
   plan?: BriefPlan
   setPlan: (value?: BriefPlan) => void
   assistant: AssistantSeed | null
@@ -80,7 +81,7 @@ export function PortalProvider({
   }, [])
   const [clearFailed, reportClearFailure] = useState(false)
   const [notification, setNotification] = useState<{ message: string }>()
-  const [starter, setStarter] = useState<Profile>()
+  const [starter, setStarter] = useState<PlanSeed>()
   const [plan, setPlan] = useState<BriefPlan>()
   const [assistant, ask] = useState<AssistantSeed | null>(null)
   const store = useRef<ReturnType<typeof createStore> | null>(null)
