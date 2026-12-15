@@ -67,7 +67,43 @@ const work = z.strictObject({
   rights: z.enum(["reference-only", "licensed"]),
 })
 const level = z.int().min(1).max(3)
+export const skillLabels = {
+  web: "前端开发",
+  logic: "程序逻辑与测试",
+  data: "数据处理",
+  spatial: "三维与 AR",
+  draw: "插画与图形",
+  layout: "版式与信息设计",
+  craft: "实物打样",
+  prototype: "交互原型",
+  table: "表格分析",
+  reading: "资料分析",
+  survey: "问卷与实验",
+  interview: "访谈与观察",
+} as const
+export const skillSchema = z.enum(
+  Object.keys(skillLabels) as [keyof typeof skillLabels, ...(keyof typeof skillLabels)[]],
+)
+export type Skill = z.infer<typeof skillSchema>
+const focusSchema = z.strictObject({
+  title: line.max(16),
+  question: line.max(48),
+  action: line.max(72),
+})
+const studioSchema = z
+  .strictObject({
+    skill: skillSchema,
+    subject: line.max(55),
+    examples: z.tuple([line.max(18), line.max(18)]),
+    choices: z.tuple([focusSchema, focusSchema]),
+  })
+  .refine(
+    (s) => s.examples[0] !== s.examples[1] && s.choices[0].title !== s.choices[1].title,
+    "请提供两种不同的做法和对象",
+  )
+export type Studio = z.infer<typeof studioSchema>
 const direction = z.strictObject({
+  studio: studioSchema.optional(),
   id,
   workIds: z.array(id).min(1),
   title: line,
