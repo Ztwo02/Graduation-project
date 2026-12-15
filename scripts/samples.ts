@@ -7,7 +7,37 @@ import { draftFor, emptyShelf } from "../web/lib/shelf"
 import { newProject } from "../web/lib/projects"
 import { fromMessage, rankPaths } from "../web/lib/planner"
 import { blankSheet } from "../web/lib/rehearsals"
-import { briefPdf, listPdf, practicePdf, projectPdf } from "../web/lib/pdf"
+import { prepareDebrief, type Report } from "../web/lib/debrief"
+import { debriefPdf, briefPdf, listPdf, practicePdf, projectPdf } from "../web/lib/pdf"
+const reports: Record<string, Report> = {
+  "study-room-01": {
+    change:
+      "A 座已约 09:00 至 10:00。结束时刻可交接。把下一笔申请提前一分钟，座位和结束时间保持不变。",
+    before: "模拟申请 A 座 10:00 至 11:00，和上一场首尾相接。手算和时间轴都显示没有重叠。",
+    after:
+      "模拟申请 A 座 09:59 至 11:00，与上一场重叠一分钟。按分钟判断应拒绝，按整点画图却看不出差异。",
+    limit: "只核对了同一天、同一座位的顺序请求，尚未验证同时提交的两笔预约。",
+    next: "保持第二次的时段不变，只换到空闲的 B 座。另画一条时间轴，检查判断是否把两个座位混在一起。",
+    ask: "相接、重叠一分钟和换座都测过后，开题演示还需要覆盖哪些边界？",
+  },
+  "xiangbo-02": {
+    change: "用一张自绘瓷碗折页试排。保持问题在第 3 面，只把对应的纹样局部图从第 5 面移到第 4 面。",
+    before: "模拟翻到第 3、4 面时，能读到观察问题，局部图仍被下一折遮住。",
+    after: "移动后，用纸遮住未打开的页面，问题与局部图同时出现。靠近折线的纹样边缘仍不完整。",
+    limit: "我知道该看哪里。仅凭自己的翻阅记录，不能判断第一次看的读者能否找到或理解纹样。",
+    next: "固定面号与纸张尺寸，将局部图向外侧移开一个折边的位置，再用实物纸样检查。",
+    ask: "第一轮只展示折法和可见性是否足够，什么时候需要安排读者测试？",
+  },
+  "returns-01": {
+    change: "在两份虚构的非质量退货说明中，先只记谁出运费，再拆成谁先支付和谁最终承担。",
+    before:
+      "甲写下单包邮，乙写退回时买家先付，审核后店铺全额补回。只留一列容易把乙的买家误记为最终承担方。",
+    after: "分列后，甲的寄回运费两项都记为未说明。乙的垫付方是买家，按条款最终承担方是店铺。",
+    limit: "这里只检验记录规则。两条虚构说明不能当真实店铺材料，页面承诺也不能证明实际履约。",
+    next: "选同一品类、同一退货原因的两份公开说明，记下查阅日期、页面位置和支持每项判断的短句。",
+    ask: "只写先行垫付的页面，应保留未说明，还是继续查店铺公开帮助页？",
+  },
+}
 async function actions(font: Uint8Array) {
   const cases = [
     [
@@ -41,6 +71,11 @@ async function actions(font: Uint8Array) {
     const top = rankPaths(localCatalog, profile)[0]
     if (top.item.id !== id || top.focus !== 0) throw Error("请复核首选方向 " + id)
     const project = newProject(top.item, profile, { subject, aim, criterion, focus: top.focus })
+    await writeFile(
+      "output/pdf/" + id + "-review.pdf",
+      await debriefPdf(font, localCatalog, prepareDebrief(project, [1, 2], reports[id]), true),
+    )
+    if (process.argv.includes("--reviews-only")) continue
     const csv = blankSheet(project.choice)
     if (!csv) throw Error("缺少试做记录表 " + id)
     await writeFile(
@@ -55,7 +90,7 @@ async function writeExamples() {
   await mkdir(dir, { recursive: true })
   const font = await readFile("web/public/fonts/discussion.ttf")
   if (!process.argv.includes("--four-week-only")) await actions(font)
-  if (process.argv.includes("--actions-only")) return
+  if (process.argv.includes("--actions-only") || process.argv.includes("--reviews-only")) return
   const menu = localCatalog.directions.find((d) => d.id === "coffee-01")!
   const plan = planFor(localCatalog, menu, {
     ...soloConstraints(true),
