@@ -36,7 +36,7 @@ npm start -- -p 3338
 | 谁需要 | 从哪里开始 |
 | --- | --- |
 | 负责人 | [产品定位](PRODUCT.md)、[首年路线与投入](docs/roadmap.md)、[GitHub 调研与取舍](docs/research.md) |
-| 内容编辑与导师 | [作品与证据登记](docs/source-register.md)、[收录、复核与撤回](docs/content-ops.md)、[待复核线索](docs/held-sources.json) |
+| 内容编辑与导师 | [作品与证据登记](docs/source-register.md)、[18 项导师复核单](pilot/faculty-review.md)、[收录、复核与撤回](docs/content-ops.md)、[待复核线索](docs/held-sources.json) |
 | 试点负责人 | [八周试点与导师评分表](docs/pilot.md)、[空白统计模板](pilot/README.md)、[从本机到线上](docs/readiness.md) |
 | 设计与前端 | [项目技能路由](AGENTS.md)、[视觉与交互规范](DESIGN.md)、[展画来源与生成提示](docs/image-prompts.json) |
 | 开发与验证 | [工程与运行](docs/engineering.md)、[测试结果与范围](docs/verification.md)、[实施计划](docs/superpowers/plans/2026-12-15-grad-compass.md) |
@@ -61,4 +61,4 @@ macOS 优先使用本机 Google Chrome。其他环境可设置 `CHROME_PATH` 或
 
 ## 使用范围
 
-试点面向中国内地本科生和导师。先完成专业审阅与受控可用性测试，再根据实际结果决定是否开放邀请。现阶段没有对外账户、远程发放邀请或实际招生。共用电脑时，先导出个人文件，再清空本机工作台并清理下载记录。学生应自行完成研究与写作，按院系规定记录 AI 使用情况。网站不提供代写、成品出售、学校认证或答辩保证。
+试点面向中国内地本科生和导师。先完成专业审阅与受控可用性测试，再根据实际结果决定是否开放邀请。现阶段没有对外账户、远程发放邀请或实际招生。共用电脑时，先导出个人文件，再清空本机工作台并清理下载记录。注意页面中的临时保存提醒，若无法确认清除，先关闭相关标签页并清理本站数据。学生应自行完成研究与写作，按院系规定记录 AI 使用情况。网站不提供代写、成品出售、学校认证或答辩保证。

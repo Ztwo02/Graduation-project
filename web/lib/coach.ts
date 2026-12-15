@@ -48,6 +48,56 @@ export const refusal = (text: string) =>
     text,
   )
 
+// Calendar months are not elapsed time. For multiple estimates use the lower
+// limit, excluding explicitly superseded or negated amounts. Ask for confirmation.
+const numberToken = String.raw`(?:\d+(?:\.\d+)?|[零〇一二两三四五六七八九十百千]+)`
+const range = `(${numberToken})(?:[到至~～—-](${numberToken}))?`
+const duration = new RegExp(`(?:${range}(个半|半|个)?|(半个?))(周|星期|礼拜|月|天)`, "g")
+const money = new RegExp(
+  `((?:预算|经费|资金)(?:最多|上限|不超过|大约|大概|只有|只有约|为|是|约|[:=])?|[¥￥])?${range}(元|块|人民币|预算|经费)?`,
+  "g",
+)
+function lower(a: string, b?: string) {
+  return Math.min(toNumber(a), toNumber(b ?? a))
+}
+function obsolete(s: string, start: number) {
+  const before = s.slice(0, start)
+  return (
+    /(?:并非|不是|没有|没到|不到|用不了|没法拿出|不足)(?:有|只有|还剩|预算|经费|为|是|整)?$/.test(
+      before,
+    ) || /(?:原来|原本|之前|过去|最初)[^,。;!]{0,8}$/.test(before)
+  )
+}
+function limits(text: string): Pick<Constraints, "weeks" | "budget"> {
+  const s = text.replace(/\s+/g, "")
+  const spans: number[] = [],
+    amounts: number[] = []
+  for (const m of s.matchAll(duration)) {
+    const [, a, b, suffix, half, unit] = m
+    if (obsolete(s, m.index)) continue
+    if (unit === "月" && !half && !suffix?.includes("个")) continue
+    const value = half ? 0.5 : lower(a, b) + (suffix?.includes("半") ? 0.5 : 0)
+    spans.push(unit === "月" ? value * 4 : unit === "天" ? value / 7 : value)
+  }
+  for (const m of s.matchAll(money)) {
+    const [, prefix, a, b, suffix] = m
+    if ((!prefix && !suffix) || obsolete(s, m.index)) continue
+    // Without an explicit currency unit, do not read a date or a team size as a fee.
+    if (
+      !suffix &&
+      /^(?:个|年|月|日|号|人|名|位|周|星期|礼拜|天|%)/.test(s.slice(m.index + m[0].length))
+    )
+      continue
+    amounts.push(lower(a, b))
+  }
+  if (/(?:没有?|无|零|不花|不想花)(?:任何|额外|一分)?(?:预算|钱|经费|成本|资金)|免费/.test(s))
+    amounts.push(0)
+  const result: Pick<Constraints, "weeks" | "budget"> = {}
+  if (spans.length) result.weeks = Math.max(1, Math.min(104, Math.floor(Math.min(...spans))))
+  if (amounts.length) result.budget = Math.min(1000000, Math.floor(Math.min(...amounts)))
+  return result
+}
+
 export function extractLocal(text: string): Constraints {
   const s = text.normalize("NFKC").trim().toLowerCase()
   const p: Constraints = { interest: s.slice(-180) }
@@ -77,31 +127,8 @@ export function extractLocal(text: string): Constraints {
     p.industry = "retail"
   else if (/校园|校内|社团|教育|食堂|学校服务|讲座|新生|高校|师生/.test(positive))
     p.industry = "campus"
-  const weeks = picked(s, /(\d+(?:\.\d+)?|[零一二两三四五六七八九十百]+)\s*个?\s*(?:周|星期|礼拜)/)
-  const months = picked(s, /(\d+(?:\.\d+)?|[一二两三四五六七八九十]+)\s*个?\s*半?月/)
-  const days = picked(s, /([0-9一二两三四五六七八九十百]+)\s*天/)
-  const span =
-    weeks ??
-    (months !== undefined
-      ? months * 4 + (/半月|月半/.test(s) ? 2 : 0)
-      : days !== undefined
-        ? days / 7
-        : /半个?月/.test(s)
-          ? 2
-          : undefined)
-  if (span !== undefined) p.weeks = Math.max(1, Math.min(Math.floor(span), 104))
-  const zero =
-    /(?:没有?|无|零|(?<!\d)0|不花|不想花)(?:任何|额外|一分)?(?:预算|钱|经费|成本|资金)|(?:预算|经费)(?:为|是)?\s*(?:零|0(?!\d))|不花钱|免费/.test(
-      s,
-    )
-  const cost =
-    picked(s, /(\d+(?:\.\d+)?|[零一二两三四五六七八九十百千]+)\s*(?:元|块|人民币|预算|经费)/) ??
-    picked(
-      s,
-      /(?:经费|预算)[^\d零一二三四五六七八九十]{0,5}(\d+(?:\.\d+)?|[零一二两三四五六七八九十百千]+)/,
-    )
-  if (zero || cost !== undefined) p.budget = zero ? 0 : Math.min(1000000, Math.floor(cost!))
-  const team = picked(s, /([0-9一二两三四五六七八九十]+)\s*(?:个)?\s*(?:人|位同学|名同学)/)
+  Object.assign(p, limits(s))
+  const team = picked(s, /([0-9一二两三四五六七八九十]+)\s*(?:个)?\s*(?:人(?!民币)|位同学|名同学)/)
   if (team && team <= 50) p.teamSize = team
   else if (/独立|单人|个人完成|自己做/.test(s)) p.teamSize = 1
   if (/入门|新手|简单|小白|零基础|基础薄弱|不会编程/.test(s)) p.level = 1
@@ -114,9 +141,11 @@ export function extractLocal(text: string): Constraints {
 export function mergeInput(previous: Constraints, text: string, ai: Constraints = {}): Constraints {
   const parsed = extractLocal(text)
   const next = { ...previous }
-  // Later explicit answers can change a limit. A model guess can only fill an empty field.
+  // Numerical limits require explicit evidence in the text or manual confirmation.
+  // A model cannot reinterpret a calendar date or a negated amount as a hard limit.
   for (const key of ["field", "industry", "weeks", "budget", "teamSize", "level"] as const) {
-    const candidate = parsed[key] ?? previous[key] ?? ai[key]
+    const guess = key === "weeks" || key === "budget" ? undefined : ai[key]
+    const candidate = parsed[key] ?? previous[key] ?? guess
     if (candidate !== undefined) Object.assign(next, { [key]: candidate })
   }
   next.interest = [previous.interest, parsed.interest].filter(Boolean).join(" ").slice(-180)

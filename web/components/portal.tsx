@@ -10,12 +10,19 @@ import {
 } from "react"
 import { useRouter } from "next/navigation"
 import { revisionMessages, verifyRevision, type RevisionCheck } from "@/lib/revision"
-import { createStore, update } from "idb-keyval"
-import { loadShelf, shelfJournal, shelfKey } from "@/lib/shelf-journal"
+import { createStore, del, update } from "idb-keyval"
+import {
+  loadShelf,
+  shelfJournal,
+  shelfKey,
+  storeTabShelf,
+  tabShelf,
+  recoverPending,
+} from "@/lib/shelf-journal"
 import type { Catalog } from "@/lib/model"
 import { emptyShelf, readShelf, changeShelf, type ShelfChange, type Shelf } from "@/lib/shelf"
 
-type StorageState = "reading" | "local" | "temporary"
+type StorageState = "reading" | "local" | "session" | "temporary"
 type AssistantSeed = { focus?: string; industry?: string }
 interface PortalState {
   catalog: Catalog
@@ -53,6 +60,12 @@ export function PortalProvider({
   const router = useRouter()
   const [shelf, setShelf] = useState(emptyShelf)
   const [storage, setStorage] = useState<StorageState>("reading")
+  const mode = useRef<StorageState>("reading")
+  const setMode = useCallback((value: StorageState) => {
+    mode.current = value
+    setStorage(value)
+  }, [])
+  const [clearFailed, reportClearFailure] = useState(false)
   const [notification, setNotification] = useState<{ message: string }>()
   const [assistant, ask] = useState<AssistantSeed | null>(null)
   const store = useRef<ReturnType<typeof createStore> | null>(null)
@@ -65,15 +78,17 @@ export function PortalProvider({
     issue: Exclude<RevisionCheck, "ok">
   }>()
   const revisionIssue = revision?.version === version ? revisionMessages[revision.issue] : undefined
+  const stale = useRef<string | null>(null)
   const verify = useCallback(async () => {
-    if (revision?.version === version && revision.issue === "changed") return false
+    if (stale.current === version) return false
     const status = await verifyRevision(version, live)
+    if (status === "changed") stale.current = version
     setRevision((current) => {
       if (current?.version === version && current.issue === "changed") return current
       return status === "ok" ? undefined : { version, issue: status }
     })
-    return status === "ok"
-  }, [version, live, revision])
+    return status === "ok" && stale.current !== version
+  }, [version, live])
   function refresh() {
     ask(null)
     router.refresh()
@@ -101,29 +116,49 @@ export function PortalProvider({
       window.removeEventListener("keydown", keyboard, true)
     }
   }, [])
+  const temporary = useCallback(
+    (data: Shelf) => {
+      setShelf((last.current = data))
+      const kept = storeTabShelf(data)
+      if (kept) journal.forget()
+      setMode(kept ? "session" : "temporary")
+    },
+    [journal, setMode],
+  )
   useEffect(() => {
     let mounted = true
-    const localOnly = () => {
-      if (mounted) setStorage("temporary")
-    }
     const load = async (initial = false) => {
+      const start = dirty.current
+      const valid = () =>
+        mounted &&
+        start === dirty.current &&
+        (mode.current === "local" || mode.current === "reading")
       try {
         const db = (store.current ??= createStore("grad-compass", "student"))
-        const start = dirty.current
         const data = await loadShelf(db, initial)
-        if (mounted && start === dirty.current) {
+        if (valid()) {
           setShelf((last.current = data))
-          setStorage("local")
+          setMode("local")
         }
       } catch {
-        localOnly()
+        if (valid()) temporary(initial ? recoverPending(last.current) : last.current)
       }
     }
-    void load(true)
+    const snapshot = tabShelf()
+    if (snapshot) temporary(snapshot)
+    else void load(true)
     try {
       channel.current = new BroadcastChannel("grad-compass-shelf")
-      channel.current.onmessage = () => {
-        void load()
+      channel.current.onmessage = ({ data }) => {
+        if (data === "reset") {
+          dirty.current++
+          const cleanTab = storeTabShelf()
+          const cleanLog = journal.forget()
+          reportClearFailure(!cleanTab || !cleanLog)
+          setShelf((last.current = emptyShelf()))
+          setMode("reading")
+          void load()
+        } else if (mode.current === "local") void load()
       }
     } catch {
       /* 单一标签页仍可离线保存 */
@@ -133,7 +168,7 @@ export function PortalProvider({
       channel.current?.close()
       channel.current = null
     }
-  }, [])
+  }, [journal, setMode, temporary])
   useEffect(() => {
     if (!notification) return
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -151,8 +186,31 @@ export function PortalProvider({
   function say(message: string) {
     setNotification({ message })
   }
+  async function reset(serial: number) {
+    setMode("reading")
+    setNotification(undefined)
+    journal.begin({ type: "reset" })
+    const cleanTab = storeTabShelf()
+    try {
+      const db = (store.current ??= createStore("grad-compass", "student"))
+      // A failed write (e.g. no more quota) need not prevent a real delete.
+      await del(shelfKey, db)
+    } catch {
+      if (dirty.current !== serial) return
+      reportClearFailure(true)
+      journal.forget()
+      temporary(emptyShelf())
+      return
+    }
+    if (dirty.current !== serial) return
+    const cleanLog = journal.forget()
+    reportClearFailure(!cleanTab || !cleanLog)
+    setMode("local")
+    if (cleanTab && cleanLog) say("已清空本机工作台")
+    channel.current?.postMessage("reset")
+  }
   function change(action: ShelfChange) {
-    if (storage === "reading") return
+    if (mode.current === "reading") return
     const current = last.current
     const next = changeShelf(current, action)
     if (
@@ -167,29 +225,35 @@ export function PortalProvider({
     if (action.type === "save") say(action.on ? "已加入我的收藏" : "已取消收藏")
     if (action.type === "compare") say(action.on ? "已加入方向对比" : "已移出方向对比")
     if (action.type === "discard") say("已清除这份草稿")
-    if (action.type === "reset") say("已清空本机工作台")
     last.current = next
     setShelf(next)
-    dirty.current++
-    if (storage === "temporary" || !store.current) {
-      if (action.type === "reset") journal.forget()
+    const serial = ++dirty.current
+    if (action.type === "reset") {
+      void reset(serial)
+      return
+    }
+    if (mode.current !== "local" || !store.current) {
+      temporary(next)
       return
     }
     // Apply a single operation in an IndexedDB transaction. Avoid clobbering other tabs.
-    const serial = dirty.current
+    const db = store.current
     let stored = next
     journal.begin(action)
-    update(shelfKey, (value) => (stored = changeShelf(readShelf(value), action)), store.current)
-      .then(() => {
-        journal.complete(action)
-        if (serial === dirty.current && JSON.stringify(next) !== JSON.stringify(stored))
-          setShelf((last.current = stored))
-        channel.current?.postMessage("sync")
-      })
-      .catch(() => {
-        journal.forget()
-        setStorage("temporary")
-      })
+    async function commit() {
+      try {
+        await update(shelfKey, (value) => (stored = changeShelf(readShelf(value), action)), db)
+      } catch {
+        if (mode.current === "local") temporary(last.current)
+        return
+      }
+      journal.complete(action)
+      if (mode.current !== "local") return
+      if (serial === dirty.current && JSON.stringify(next) !== JSON.stringify(stored))
+        setShelf((last.current = stored))
+      channel.current?.postMessage("sync")
+    }
+    void commit()
   }
   return (
     <Portal.Provider
@@ -214,6 +278,16 @@ export function PortalProvider({
           <button className="text-link" onClick={refresh}>
             刷新作品库
           </button>
+        </div>
+      )}
+      {clearFailed && (
+        <div className="save-warning" role="alert">
+          无法确认本机记录已清除。共用设备请在浏览器中清除本站数据，并关闭相关标签页。
+        </div>
+      )}
+      {storage === "session" && (
+        <div className="save-warning" role="alert">
+          浏览器无法保存到长期存储，仅在当前标签页内暂存。关闭前请导出或复制。
         </div>
       )}
       {storage === "temporary" && (

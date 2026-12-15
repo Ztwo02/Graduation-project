@@ -38,7 +38,7 @@ function Erase({ direction }: { direction?: string }) {
           <p>
             {direction
               ? "清除后将恢复为初始建议，其他方向的草稿会保留。"
-              : "将清除本浏览器中的收藏、笔记、对比和讨论单。已经导出的文件不受影响。"}
+              : "将清除本站保存的收藏、笔记、对比和讨论单。请同时关闭其他标签页。已导出的文件不受影响。"}
             此操作无法撤销。
           </p>
           <div className="actions">
@@ -326,11 +326,13 @@ function Editor({ item }: { item: Direction }) {
           ))}
         </div>
         <p className="save-status">
-          {saved
-            ? storage === "temporary"
-              ? "仅当前页面保留"
-              : "本机草稿 · 自动保存"
-            : "修改任一字段后自动保存"}
+          {storage === "temporary"
+            ? "仅当前页面保留"
+            : storage === "session"
+              ? "仅当前标签页内暂存"
+              : saved
+                ? "本机草稿 · 自动保存"
+                : "修改任一字段后自动保存"}
         </p>
         <ExportButton brief={{ item, draft, assisted }} />
         {saved && <Erase direction={item.id} />}
@@ -422,8 +424,16 @@ export function Desk() {
       <div className="desk-title">
         <h1>选题工作台</h1>
         <div>
-          <span>{storage === "temporary" ? "仅当前页面" : "仅保存在本机"}</span>
-          {(items.some(([, , count]) => count > 0) ||
+          <span>
+            {storage === "temporary"
+              ? "仅当前页面"
+              : storage === "session"
+                ? "仅当前标签页"
+                : "仅保存在本机"}
+          </span>
+          {(storage === "session" ||
+            storage === "temporary" ||
+            items.some(([, , count]) => count > 0) ||
             Object.keys(shelf.notes).length > 0 ||
             shelf.aiAssisted.length > 0) && <Erase />}
         </div>

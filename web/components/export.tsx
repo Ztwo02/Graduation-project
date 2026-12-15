@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Download } from "lucide-react"
 import type { Direction } from "@/lib/model"
 import { usePortal } from "./portal"
@@ -23,6 +23,13 @@ type Props = { brief?: { item: Direction; draft: Draft; assisted: boolean } }
 export function ExportButton({ brief }: Props) {
   const { catalog, shelf, say, verify, revisionIssue, refresh } = usePortal()
   const [pending, setPending] = useState(false)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const [warning, warn] = useState("")
   const error = brief ? checkDraft(brief.draft)[0] : undefined
   const label = brief ? "讨论单" : "灵感清单"
@@ -36,6 +43,8 @@ export function ExportButton({ brief }: Props) {
       const data = brief
         ? await briefPdf(font, catalog, brief.item, brief.draft, brief.assisted)
         : await listPdf(font, catalog, shelf)
+      if (!mounted.current) return
+      if (!(await verify()) || !mounted.current) return
       const url = URL.createObjectURL(new Blob([new Uint8Array(data)], { type: "application/pdf" }))
       const a = document.createElement("a")
       a.href = url

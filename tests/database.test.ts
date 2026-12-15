@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { PGlite } from "@electric-sql/pglite"
-import { localCatalog } from "../web/lib/catalog"
+import { localCatalog, pool } from "../web/lib/catalog"
 import { applyCatalog, getActive, restoreCatalog, history, type Query } from "../database/store"
 test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、事务失败和指定版本恢复", async () => {
   const db = new PGlite()
@@ -38,5 +38,23 @@ test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、
     assert.equal((await getActive(sql)).works.length, 18)
   } finally {
     await db.close()
+  }
+})
+
+test("数据库重启造成空闲连接出错时，不抛出进程异常、不打印连接细节", async (t) => {
+  const url = process.env.DATABASE_URL
+  process.env.DATABASE_URL = "postgresql://127.0.0.1:1/unused"
+  const db = pool()
+  const warn = t.mock.method(console, "warn", () => {})
+  try {
+    assert.doesNotThrow(() => db.emit("error", new Error("private-connection-info")))
+    assert.equal(warn.mock.calls.length, 1)
+    const log = String(warn.mock.calls[0].arguments)
+    assert.match(log, /作品库连接/)
+    assert.doesNotMatch(log, /private-connection-info/)
+  } finally {
+    await db.end()
+    if (url === undefined) delete process.env.DATABASE_URL
+    else process.env.DATABASE_URL = url
   }
 })

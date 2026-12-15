@@ -32,8 +32,10 @@ export function Spotlight() {
     () => catalog.works.filter((w) => w.feature !== null).sort((a, b) => a.feature! - b.feature!),
     [catalog],
   )
-  const [pos, setPos] = useState(0)
-  const work = featured[pos] ?? featured[0]
+  const [selection, setPos] = useState(0)
+  // A catalogue refresh can remove the currently selected feature.
+  const pos = selection < featured.length ? selection : 0
+  const work = featured[pos]
   if (!work) return null
   const count = featured.length
   return (

@@ -177,6 +177,7 @@ export default function CoachPanel() {
     working("rank")
     show(undefined)
     move("result")
+    let ranking: Ranking
     try {
       let meta: Mode = { via: "rules" }
       const list: Choice[] = []
@@ -191,23 +192,30 @@ export default function CoachPanel() {
           )
             throw Error("引用已变化")
           list.push(event.value)
-          show({ ...meta, items: [...list] })
         }
       }
-      if (!signal.aborted) show({ ...meta, items: validatedRank(list, eligible, c.focus) })
+      ranking = { ...meta, items: validatedRank(list, eligible, c.focus) }
     } catch {
-      if (!signal.aborted) show({ via: "rules", items: fallback, issue: "unavailable" })
-    } finally {
-      if (!signal.aborted) working(null)
+      ranking = { via: "rules", items: fallback, issue: "unavailable" }
     }
+    if (!signal.aborted) await publish(ranking, signal)
   }
-  function stop() {
-    controller.current?.abort()
-    if (pending === "rank") show({ via: "rules", items: suggestions(catalog, conditions) })
+  async function publish(ranking: Ranking, signal: AbortSignal) {
+    // Never enable actions on a partial list or a fallback from an obsolete catalogue.
+    working("check")
+    const current = await verify()
+    if (signal.aborted) return
+    if (current) show(ranking)
     working(null)
+  }
+  async function stop() {
+    const signal = begin()
     permit(false)
     accept(false)
     expand(false)
+    if (pending === "rank") {
+      await publish({ via: "rules", items: suggestions(catalog, conditions) }, signal)
+    } else working(null)
   }
   const current = focus && catalog.directions.find((d) => d.workIds[0] === focus.id)
   const reasons = current ? conflicts(catalog, current, conditions) : []
@@ -442,6 +450,11 @@ export default function CoachPanel() {
                   </div>
                 )}
               </>
+            )}
+            {pending === "check" && step === "result" && (
+              <div className="coach-wait" role="status">
+                正在核对作品来源…
+              </div>
             )}
             {!!pending && pending !== "check" && (
               <div className="coach-wait" role="status">

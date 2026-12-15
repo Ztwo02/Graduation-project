@@ -11,12 +11,19 @@ export const localCatalog = parseCatalog({ works, directions, industries })
 let db: Pool | undefined
 export function pool() {
   if (!process.env.DATABASE_URL) throw Error("需要配置 DATABASE_URL")
-  return (db ??= new Pool({
+  if (db) return db
+  db = new Pool({
     connectionString: process.env.DATABASE_URL,
     max: 5,
     idleTimeoutMillis: 20000,
     connectionTimeoutMillis: 4500,
-  }))
+  })
+  // An idle connection can be closed by a restart outside any query's catch block.
+  // pg discards it. Never log the driver error or connection details here.
+  db.on("error", () => {
+    console.warn("作品库连接已断开，下次请求时将重新连接。")
+  })
+  return db
 }
 export function catalogRevision(data: Catalog) {
   return createHash("sha256").update(JSON.stringify(data)).digest("hex")

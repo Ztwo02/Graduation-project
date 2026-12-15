@@ -40,3 +40,84 @@ test("两个标签页分别编辑同一讨论单的不同字段，合并后均�
   await expect(title).toHaveValue("另一个包装材料")
   await expect(page.getByRole("textbox", { name: "想请导师确认" })).toHaveValue("测试几种纸张？")
 })
+
+test("禁用 IndexedDB 时在本标签页恢复草稿，未能核实持久删除时明确告知", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "indexedDB", {
+      get() {
+        throw new Error("未授权")
+      },
+    }),
+  )
+  await page.goto("/desk?tab=brief&direction=pear-01")
+  const title = page.getByRole("textbox", { name: "暂定题目" })
+  await title.fill("标签页恢复演示")
+  await page.reload()
+  await expect(title).toHaveValue("标签页恢复演示", { timeout: 2200 })
+  await expect(page.getByRole("alert").filter({ hasText: "当前标签页" }).first()).toBeVisible()
+  await page.getByRole("button", { name: "清空本机内容" }).click()
+  await page.getByRole("button", { name: "确认清除" }).click()
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: /无法确认.*清除/ })
+      .first(),
+  ).toBeVisible()
+  await expect(page.getByText("已清空本机工作台")).toHaveCount(0)
+  await page.reload()
+  await expect(title).not.toHaveValue("标签页恢复演示")
+})
+test("写入失败后保留个人编辑，其他标签页更新不覆盖，清空操作会删除旧记录", async ({
+  page,
+  context,
+}) => {
+  const url = "/desk?tab=brief&direction=pear-01"
+  await page.goto(url)
+  const title = page.getByRole("textbox", { name: "暂定题目" })
+  await title.fill("已保存的草稿")
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("grad-compass-pending-v1")))
+    .toBeNull()
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.name === "student") throw new DOMException("空间不足", "QuotaExceededError")
+      return put.apply(this, args)
+    }
+  })
+  await title.fill("临时编辑内容")
+  await expect(page.getByRole("alert").filter({ hasText: /浏览器无法保存/ })).toBeVisible()
+  const second = await context.newPage()
+  await second.goto("/works/pear")
+  await second.getByRole("button", { name: /收藏《梨小甜/ }).click()
+  await expect(second.getByRole("button", { name: /已收藏/ })).toBeVisible()
+  await expect
+    .poll(() => second.evaluate(() => sessionStorage.getItem("grad-compass-pending-v1")))
+    .toBeNull()
+  await expect(page.getByRole("alert").filter({ hasText: /浏览器无法保存/ })).toBeVisible({
+    timeout: 2000,
+  })
+  await expect(title).toHaveValue("临时编辑内容", { timeout: 2000 })
+  await page.getByRole("button", { name: "清空本机内容" }).click()
+  await page.getByRole("button", { name: "确认清除" }).click()
+  await expect(page.getByText("已清空本机工作台")).toBeVisible()
+  await page.reload()
+  await expect(title).toHaveValue("农产品包装的系列识别设计")
+  await expect(second.getByRole("button", { name: /^收藏《梨小甜/ })).toBeVisible()
+  await second.close()
+})
+test("持久和会话存储都不可用时，提示当前页面限制且可以继续编辑", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const key of ["indexedDB", "sessionStorage"])
+      Object.defineProperty(window, key, {
+        get() {
+          throw new Error("禁用")
+        },
+      })
+  })
+  await page.goto("/desk?tab=brief&direction=pear-01")
+  const title = page.getByRole("textbox", { name: "暂定题目" })
+  await title.fill("我仍想写下这个问题")
+  await expect(title).toHaveValue("我仍想写下这个问题")
+  await expect(page.getByRole("alert").filter({ hasText: /仅保留在当前页面/ })).toBeVisible()
+})

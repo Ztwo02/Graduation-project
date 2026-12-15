@@ -16,10 +16,10 @@
 ## 代码入口与数据流
 
 - [web/app](../web/app) 使用 Next.js App Router。根布局在服务器读取一次当前目录，页面通过 React 上下文共享。主页、作品详情、行业探索、指南、工作台复用站点导航与助手。展览元数据与选题建议随页面交给浏览器，试点只放可公开展示的条目。
-- [model.ts](../web/lib/model.ts) 和 [match.ts](../web/lib/match.ts) 校验目录并筛选。任何必需来源暂停就剔除方向。专业、行业、所需人数、时间、预算、最高难度和缺失资源是硬条件。满足最低周数但低于最高周数时显示最小范围提示。当前作品在满足条件时优先，其次按关键词与时间余量排序。没有候选时不给凑数推荐。
+- [model.ts](../web/lib/model.ts) 和 [match.ts](../web/lib/match.ts) 校验目录并筛选。任何必需来源暂停就剔除方向。专业、行业、所需人数、时间、预算、最高难度和缺失资源是硬条件。[对话提取](../web/lib/coach.ts)要求有明确的工期和预算才能自动填写这两项，不能仅依赖模型推断。日历月份不折算成周数，按每月四周估算，余量不足整周时向下取整，最低一周。相互矛盾时按较小值建议，由学生复核。满足最低周数但低于最高周数时显示最小范围提示。当前作品在满足条件时优先，其次按关键词与时间余量排序。没有候选时不给凑数推荐。
 - [coach-panel.tsx](../web/components/coach-panel.tsx) 区分已确认条件和本轮草稿。用户可以手动修改每个条件、取消追问、移除参考作品或重新开始。本地中文规则只能处理常见表达，例如一个月按四周估算。复杂句、双重否定、范围或特殊术语要在确认表中复核。
-- [工作台状态](../web/lib/shelf.ts) 仅在当前浏览器保存。IndexedDB 使用 grad-compass / student / workbench-v1。事务完成前，本标签页在 sessionStorage 临时记下待写操作，提交后移除。快速刷新会先回放，通过 BroadcastChannel 同步其他同源标签页。不同字段分别更新，同一字段并发编辑以后写入为准。禁用存储时转为当前页面临时状态。禁用会话存储时无法保障立刻刷新前的最后一次修改。没有跨设备恢复、账号或云备份。
-- [版本检查](../web/app/api/catalog/route.ts) 只返回当前公开目录的 SHA-256 摘要，响应禁止缓存。推荐和导出前发起同源 GET，不带草稿、条件或来源页地址。数据库模式回到标签页时也复查。发现换版提示刷新。内置演示目录允许断网后继续使用已加载记录。数据库模式无法核对时暂停新推荐和导出，避免用旧目录顶替。已展示的旧画面和已下载文件无法远程抹除。
+- [工作台状态](../web/lib/shelf.ts) 仅在当前浏览器保存。IndexedDB 使用 grad-compass / student / workbench-v1。事务完成前，本标签页在 sessionStorage 临时记下待写操作，提交后移除。快速刷新会先回放，通过 BroadcastChannel 同步其他同源标签页。不同字段分别更新，同一字段并发编辑以后写入为准。IndexedDB 不可用或写入失败时，改为本标签页会话暂存。刷新可恢复，其他标签页的普通更新不会覆盖这份暂存，也不会将整份暂存写回其他人的记录。两类存储均不可用时只能在当前页面编辑。单独禁用会话存储时无法保障立刻刷新前的最后一次修改。清空操作独立删除持久记录，等待事务完成再提示成功，并通知可达的其他同源标签页清空。无法确认删除时提示手动清理本站数据。共用设备使用独立的临时浏览器配置，结束时关闭全部相关标签页。没有跨设备恢复、账号或云备份。
+- [版本检查](../web/app/api/catalog/route.ts) 只返回当前公开目录的 SHA-256 摘要，响应禁止缓存。推荐和导出前发起同源 GET，不带草稿、条件或来源页地址。模型排序结束、异常降级、中途改用本地匹配或生成 PDF 后，在展示或下载前再次核对版本。数据库模式回到标签页时也复查。发现换版提示刷新。内置演示目录允许断网后继续使用已加载记录。数据库模式无法核对时暂停新推荐和导出，避免用旧目录顶替。已展示的旧画面和已下载文件无法远程抹除。
 - [导出组件](../web/components/export.tsx) 动态加载 pdf-lib、fontkit 和本站中文字体，PDF 在浏览器内生成，不传笔记。清单按需分页，讨论单固定一页 A4，超长、过多换行、不支持的字符或不可排入一页时提示修改。可编辑内容保存在工作台，PDF 为导出时的定稿快照。首次导出需要加载约 7.4 MiB 的字体。更换中华字形后重新做渲染验证。
 
 ## 千问接入与停用
@@ -28,7 +28,7 @@
 2. 在该文件中填写北京区服务端 `DASHSCOPE_API_KEY`、适用的 `DASHSCOPE_WORKSPACE_ID` 及 `ENABLE_AI=true`。业务空间只接受单个合法子域名标识，空值只适用于支持传统公共入口的账号。按[官方地域及接口说明](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)确认控制台配置。检查 [provider.ts](../web/lib/provider.ts) 中锁定的 qwen3.7-plus-2026-05-26 是否仍可用、是否支持[结构化输出](https://help.aliyun.com/zh/model-studio/qwen-structured-output)。重启进程。
 3. 助手仍默认使用本地路径。使用者须自行确认学校和导师允许，并选择同意本次发送。只有两项齐全才请求模型。取消勾选或关闭面板阻止后续发送。选择手动填写会清除两项确认。浏览器关闭请求无法保证供应商停止已经开始的处理或计费。
 4. `POST /api/coach` 只收同源 JSON，正文上限 4096 字节。请求分为 parse 和 rank 两种。前者解析当轮描述，后者接收已确认的结构化条件和兴趣文字。模型只见服务器筛出的最多 12 个候选的必要字段。外部请求上限 16,000 字节、输出上限 600 tokens、超时 11 秒。服务端校验数量、编号、去重、锚点、依据类别。无候选跳过排序。
-5. [selection.ts](../web/lib/selection.ts) 定义的 NDJSON 按 meta、item、end 发送已验证的结果。模型端一次返回 JSON，网页端逐项挂载经过检查的内容。客户端复核候选，再由 [json-render 注册表](../web/components/recommendations.tsx) 的 Results、Direction 插入本地组件。链接、原作信息、验证方法、按钮行为均由程序提供。无自由 HTML、动态脚本或模型自选外链。
+5. [selection.ts](../web/lib/selection.ts) 定义的 NDJSON 按 meta、item、end 发送已验证的结果。模型端一次返回 JSON，网页端逐项解析但不会提前开放条目操作。客户端检查完整候选列表及版本后，再由 [json-render 注册表](../web/components/recommendations.tsx) 的 Results、Direction 插入本地组件。链接、原作信息、验证方法、按钮行为均由程序提供。无自由 HTML、动态脚本或模型自选外链。
 6. 额度不足、服务不可用、超时、结构错误或伪造编号均有本地路径。`AI_CALLS_PER_DAY` 默认 60，`AI_CALLS_PER_MONTH` 默认 480。可选 `AI_USAGE_METRICS=true` 仅记录用量、模型、操作与时延。单进程计数重启会重置。多实例需要服务端共享配额、真实身份、反滥用与账单告警。停用时改为 `ENABLE_AI=false`，移除密钥后重启。如有泄漏风险，在供应商端撤销密钥。
 
 隐私过滤依靠输入提醒、常见模式匹配和两步同意。无法识别所有个人资料，也不能证明真实校方许可。正式邀请前需补足组织审核、账户权限、留存和事件响应。详见[试点手册](pilot.md)。
@@ -65,4 +65,4 @@ docker compose run --rm seed npm run db:import -- --history
 
 字体源为 [Ma Shan Zheng](https://github.com/google/fonts/tree/main/ofl/mashanzheng) 与 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)。派生字体附有 [OFL 文件](../web/public/fonts)。如需更新，在独立 Python 环境安装 fonttools 与 brotli，将上游字体存为 `.local/fonts/MaShanZheng.ttf`、`.local/fonts/NotoSansSC.ttf`，运行 `python3 scripts/prepare-fonts.py`。标题字要覆盖所用汉字，PDF 子集要检查缺字、笔画和行距。运行 `npm run samples` 后用独立阅读器逐页检查两个输出及链接。
 
-完整验收见[验证记录](verification.md)。当前仍需在目标系统实测 Docker、独立 PostgreSQL 服务、真实千问、校内访问和手机真机。不要将本机验证记录当作对外发布凭证。
+完整验收见[验证记录](verification.md)。临时 PostgreSQL 17.12 已完成本机撤回、版本恢复和重启验证。仍需在目标系统实测 Docker、数据库分权及备份、真实千问、校内访问和手机真机。不要将本机验证记录当作对外发布凭证。
