@@ -16,8 +16,8 @@ import { Dialog, Cover } from "./common"
 import { CoachForm } from "./coach-form"
 import { Recommendations } from "./recommendations"
 import { fields, sectors, constraintsSchema, type Constraints, type Sector } from "@/lib/model"
-import { mergeInput, refusal, sensitive, concerns, summarize, explainGap } from "@/lib/coach"
-import { candidateDirections, conflicts } from "@/lib/match"
+import { mergeInput, refusal, sensitive, concerns, summarize } from "@/lib/coach"
+import { candidateDirections, conflicts, gapReport, soloConstraints } from "@/lib/match"
 import {
   issues,
   suggestions,
@@ -100,12 +100,12 @@ export default function CoachPanel() {
     set({ focus: work?.id, industry: sector })
     move("start")
   }
-  function edit(byHand: boolean) {
+  function edit(byHand: boolean, next = conditions) {
     if (byHand) {
       permit(false)
       accept(false)
     }
-    editDraft(conditions)
+    editDraft(next)
     hand(byHand)
     warn("")
     record({ via: "rules" })
@@ -168,7 +168,7 @@ export default function CoachPanel() {
     warn("")
     input("")
     expand(false)
-    if (step === "edit") markAssisted(source.via === "ai")
+    if (step === "edit" && source.via === "ai") markAssisted(true)
     if (!cloud || manual || !eligible.length) {
       show({ via: "rules", items: fallback })
       move("result")
@@ -219,6 +219,8 @@ export default function CoachPanel() {
   }
   const current = focus && catalog.directions.find((d) => d.workIds[0] === focus.id)
   const reasons = current ? conflicts(catalog, current, conditions) : []
+  const gap = result && !result.items.length ? gapReport(catalog, conditions) : undefined
+  const trial = gap?.revision
   const agentLabel = cloud && !manual ? "千问辅助选题" : "本地条件匹配"
   const details = onlineModel ? "AI 使用设置" : "匹配说明"
   return (
@@ -349,10 +351,22 @@ export default function CoachPanel() {
                     </button>
                   ))}
                 </div>
-                <button className="manual" onClick={() => edit(true)} disabled={!!pending}>
-                  <SlidersHorizontal size={16} />
-                  手动选条件
-                </button>
+                <div className="coach-shortcuts">
+                  <button className="manual" onClick={() => edit(true)} disabled={!!pending}>
+                    <SlidersHorizontal size={16} />
+                    手动选条件
+                  </button>
+                  <button
+                    className="manual"
+                    disabled={!!pending}
+                    onClick={() =>
+                      edit(true, { ...conditions, field: focus?.field, ...soloConstraints(true) })
+                    }
+                  >
+                    单人零预算，试算四周
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
                 {onlineModel && !cloud && (
                   <button
                     className="text-link activate"
@@ -395,7 +409,7 @@ export default function CoachPanel() {
                 </div>
                 {focus && reasons.length > 0 && (
                   <p className="tip generation">
-                    《{focus.title}》对应方向不满足{reasons.join("、")}条件，已排除。
+                    《{focus.title}》对应方向{reasons.join("，")}，已排除。
                   </p>
                 )}
                 {result && (
@@ -424,10 +438,25 @@ export default function CoachPanel() {
                     )}
                     {!result.items.length ? (
                       <div className="no-match">
-                        <p>{explainGap(catalog, conditions)}</p>
-                        <button className="btn secondary" onClick={() => edit(manual)}>
-                          调整条件
-                        </button>
+                        <p>{gap?.message}</p>
+                        {trial && <small>试算只会预填条件，确认后才会重新匹配。</small>}
+                        <div className="actions">
+                          {trial && (
+                            <button
+                              type="button"
+                              className="btn primary"
+                              onClick={() =>
+                                edit(manual, { ...conditions, [trial.key]: trial.value })
+                              }
+                            >
+                              按 {trial.value} {trial.key === "weeks" ? "周" : "元"}试算
+                              <ArrowRight size={16} />
+                            </button>
+                          )}
+                          <button className="btn secondary" onClick={() => edit(manual)}>
+                            调整条件
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <Recommendations

@@ -145,6 +145,13 @@
 .examples button svg {
   color: var(--muted);
 }
+.coach-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 14px;
+}
 .manual {
   display: flex;
   align-items: center;
@@ -313,8 +320,19 @@
 .no-match p {
   margin-top: 0;
 }
-.no-match .btn {
+.no-match small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.65;
+  color: var(--green);
+}
+.no-match .actions {
   margin-top: 16px;
+}
+@media (max-width: 390px) {
+  .no-match .btn {
+    width: 100%;
+  }
 }
 .suggestion {
   border-top: 1px solid var(--edge);

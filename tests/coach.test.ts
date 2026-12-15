@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { localCatalog } from "../web/lib/catalog"
-import { candidateDirections, matchDirections } from "../web/lib/match"
-import { extractLocal, mergeInput, explainGap, sensitive, refusal } from "../web/lib/coach"
+import { candidateDirections, matchDirections, gapReport } from "../web/lib/match"
+import { extractLocal, mergeInput, sensitive, refusal } from "../web/lib/coach"
 import { validatedRank, selectedSchema, suggestions, readFeed } from "../web/lib/selection"
 import {
   createQuota,
@@ -44,7 +44,7 @@ test("对话追问保留上轮限制，模型不能扩大明确的时间与经�
   assert.ok(refusal("帮我代写整篇论文"))
   assert.ok(refusal("编造问卷数据"))
   assert.match(
-    explainGap(localCatalog, { field: "software", industry: "culture", weeks: 1 }),
+    gapReport(localCatalog, { field: "software", industry: "culture", weeks: 1 }).message,
     /4 周/,
   )
 })

@@ -2,13 +2,11 @@ import {
   constraintsSchema,
   type Constraints,
   type Resource,
-  type Catalog,
   fields,
   sectors,
   resourceLabels,
   levels,
 } from "./model"
-import { shortfall } from "./match"
 const numerals = "零一二三四五六七八九"
 const toNumber = (s: string) => {
   if (/^\d+(\.\d+)?$/.test(s)) return Number(s)
@@ -121,11 +119,21 @@ export function extractLocal(text: string): Constraints {
   )
     p.field = "design"
   else if (/前端|后端|编程/.test(positive)) p.field = "software"
-  if (/文旅|博物馆|文物|文博|文化遗产|导览|旅游|展馆|展厅|旅行|藏品/.test(positive))
+  if (
+    /文旅|博物馆|文物|文博|文化遗产|导览|旅游|展馆|展厅|旅行|藏品|景区|文创展|夏布|织造|手艺|传统工艺|城市漫游|city\s*walk/.test(
+      positive,
+    )
+  )
     p.industry = "culture"
-  else if (/电商|零售|超市|商店|购物|网店|商品|包装|商场|商城|农产品/.test(positive))
+  else if (
+    /电商|零售|超市|商店|购物|网店|商品|包装|商场|商城|农产品|咖啡|购物车|满减|退货|运费/.test(
+      positive,
+    )
+  )
     p.industry = "retail"
-  else if (/校园|校内|社团|教育|食堂|学校服务|讲座|新生|高校|师生/.test(positive))
+  else if (
+    /校园|校内|社团|教育|食堂|学校服务|讲座|新生|高校|师生|招生|自习室|自习座位/.test(positive)
+  )
     p.industry = "campus"
   Object.assign(p, limits(s))
   const team = picked(s, /([0-9一二两三四五六七八九十]+)\s*(?:个)?\s*(?:人(?!民币)|位同学|名同学)/)
@@ -165,9 +173,6 @@ export function summarize(c: Constraints): string {
     ...(c.excluded ?? []).map((r) => "无" + resourceLabels[r]),
   ]
   return parts.filter(Boolean).join(" · ") || "暂无硬性条件"
-}
-export function explainGap(catalog: Catalog, c: Constraints) {
-  return shortfall(catalog, c) + " 不会自动放宽已确认的条件。"
 }
 export const concerns = {
   sensitive: "请删除姓名、联系方式、学号、链接等信息，只保留选题所需的条件。",
