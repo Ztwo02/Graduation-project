@@ -321,10 +321,17 @@ export interface Week {
   task: string
   proof: string
 }
-function schedule(d: GuidedDirection, firstWeek: Week, weeks: number, field: Field): Week[] {
+function schedule(
+  d: GuidedDirection,
+  firstWeek: Week,
+  weeks: number,
+  field: Field,
+  verification: string,
+  followUp?: Week,
+): Week[] {
   const phase: Record<Field, [string, string][]> = {
     software: [
-      ["先写一条应当失败的输入，画出处理路径，明确返回值。", "输入、期望与实际对照表"],
+      ["从前两周挑一条最容易出错的输入，画出处理路径，逐步核对返回值。", "输入、期望与实际对照表"],
       ["只实现最短的成功路径，固定一组可重复使用的样例。", "能重复运行的第一版"],
       ["改变一个边界值，重跑原来通过的样例，查出受影响的分支。", "失败样例与复测结果"],
       ["把样例移入自动化检查，记录运行环境和重现步骤。", "一条可复现的测试命令"],
@@ -334,7 +341,7 @@ function schedule(d: GuidedDirection, firstWeek: Week, weeks: number, field: Fie
       ["邀请导师核对测试边界，记录仍未验证的假设。", "测试覆盖说明"],
     ],
     design: [
-      ["固定素材与画面尺寸，复制一版，只改要验证的一个细节。", "同尺寸的两份小稿"],
+      ["针对复查时最影响辨认的一处，固定尺寸和素材，只改这一个细节。", "同尺寸的两份小稿"],
       ["用最接近实际的展示尺寸检查一次，给出错的位置编号。", "标注过的预览图"],
       ["保留上一版，只调整最影响理解的一个位置并重新走查。", "修改前后对照图"],
       ["检查最小尺寸与极端情况，记录无法直接判断的细节。", "限制条件清单"],
@@ -344,8 +351,14 @@ function schedule(d: GuidedDirection, firstWeek: Week, weeks: number, field: Fie
       ["核对最终输出尺寸和操作顺序，保留一份可回退的版本。", "可复查的交付文件"],
     ],
     research: [
-      ["先用自拟材料试填。把容易产生两种解释的判定写成一条规则。", "一页判定规则与反例"],
-      ["确认许可和收录标准后再收集，逐条记录时间与材料编号。", "不含身份信息的记录表"],
+      [
+        "从试填表里找出一处容易有两种解释的记录，写出判定规则，再试一条反例。",
+        "一页判定规则与反例",
+      ],
+      [
+        "核对许可和收录标准。按同一规则补充合适的材料，逐条记录时间与编号。",
+        "不含身份信息的记录表",
+      ],
       ["给缺失、模糊及不适用的记录分别做标记，不用零代替。", "缺项与排除原因清单"],
       ["遮住首次判断，再处理少量记录，列出前后不一致的地方。", "复核分歧表"],
       ["按组汇总，核对数量与分母。样本太少时保留个案描述。", "带分母的汇总图表"],
@@ -359,7 +372,7 @@ function schedule(d: GuidedDirection, firstWeek: Week, weeks: number, field: Fie
     .map(([task, proof]) => ({ task, proof }))
   return [
     firstWeek,
-    {
+    followUp ?? {
       task: d.scope + "先用自己的对象走通一次。",
       proof:
         field === "software"
@@ -370,7 +383,7 @@ function schedule(d: GuidedDirection, firstWeek: Week, weeks: number, field: Fie
     },
     ...extra,
     {
-      task: d.method + d.measure,
+      task: verification,
       proof:
         field === "software"
           ? "逐例验证与错误清单"
@@ -404,21 +417,28 @@ export function planLesson(
   const today = lens.action
   const shortLimits =
     weeks + " 周 · " + c.teamSize + " 人 · " + (c.budget ? "上限 " + c.budget + " 元" : "零预算")
-  const confirmation = d.resources.includes("people")
-    ? "先确认校内许可和参与者同意，没获准前只做自拟样例，不招募。"
-    : d.resources.includes("venue")
-      ? "先确认现场开放和观察许可。"
-      : d.resources.includes("device")
-        ? "先确认设备能借到并且兼容。"
-        : "用自拟样例或有权使用的公开材料，把出处记下来。"
+  const reminders: Record<Resource, string> = {
+    people: "先确认校内许可和参与者同意，没获准前只做自拟样例，不招募。",
+    venue: "先确认现场开放和观察许可。",
+    device: "先确认设备能借到并且兼容。",
+    company: "先确认数据授权和可用范围，未获准前只用自拟数据。",
+  }
+  const confirmation =
+    d.resources.map((r) => reminders[r]).join("") ||
+    "用自拟样例或有权使用的公开材料，把出处记下来。"
+  const proof = lens.proof ?? "针对" + subject + "的一条试做记录"
   const draft: Draft = {
     title: subject + " · " + lens.title,
     question: "以" + subject + "为例，" + lens.question,
     difference:
       "改用" + subject + "，重点验证" + lens.title + "。" + (aim ? "我在意「" + aim + "」" : ""),
-    scope: d.scope,
+    scope: lens.followUp
+      ? "先以「" + subject + "」试做，留下" + proof + "。扩大范围前与导师确认。"
+      : d.scope,
     deliverable: d.deliverable,
-    method: d.method + d.measure + (criterion ? "我打算这样判断「" + criterion + "」" : ""),
+    method:
+      (lens.followUp?.task ?? d.method + d.measure) +
+      (criterion ? "我打算这样判断「" + criterion + "」" : ""),
     schedule: shortLimits + "。首周" + today,
     risk: d.risk + d.fallback,
     ask: d.route?.mentor ?? "这一范围适合本专业的开题要求吗？",
@@ -433,12 +453,15 @@ export function planLesson(
     reserve: c.weeks - weeks,
     timeline: schedule(
       d,
-      {
-        task: today,
-        proof: lens.proof ?? "针对" + subject + "的一条试做记录",
-      },
+      { task: today, proof },
       weeks,
       primary(active, d).field,
+      criterion
+        ? "按自己的标准「" + criterion + "」逐条复核。分开列出不符合和缺少依据的情况。"
+        : lens.followUp
+          ? "回到「" + lens.question + "」逐条核对两次试做的记录，写明能回答和证据不足的部分。"
+          : d.method + d.measure,
+      lens.followUp,
     ),
     requires: d.resources.map((r) => resourceLabels[r]),
   }

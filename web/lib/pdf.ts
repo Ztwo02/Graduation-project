@@ -357,7 +357,7 @@ export async function projectPdf(
   y = 70
   block("用 " + timeline.length + " 周完成一次最小验证", 18)
   block("预计成果　" + d.deliverable, 11)
-  block("范围　" + draft.scope, 10.3, muted)
+  block("试做范围　" + draft.scope, 10.3, muted)
   for (const [i, step] of timeline.entries()) {
     const rows =
       pdf.wrap(step.task, 10.3, inner - 78).length + pdf.wrap(step.proof, 9.4, inner - 78).length
@@ -371,10 +371,11 @@ export async function projectPdf(
     block(step.task, 10.3, ink, 78, 3)
     block("留下　" + step.proof, 9.4, muted, 78, 1)
   }
-  if (y > 638) {
+  if (y > 585) {
     page = pdf.page("导师讨论准备")
     y = 70
   }
+  if (draft.scope !== d.scope) block("与导师确认后可扩展　" + d.scope, 10.3, muted)
   heading("遇到困难时")
   block(draft.risk, 10.6)
   block("问导师　" + draft.ask, 10.8, green)

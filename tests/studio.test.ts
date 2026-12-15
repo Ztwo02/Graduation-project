@@ -13,10 +13,14 @@ test("每个方向提供两个可区分的观察问题、动作和可替换的�
       assert.ok(choice.question.endsWith("？"))
       assert.ok(choice.action.length >= 25 && choice.action.endsWith("。"), d.id)
       assert.doesNotMatch(choice.action, /https?:|用户满意度提高|证明有效/)
+      assert.ok(choice.followUp && choice.followUp.task.endsWith("。"), d.id)
+      assert.ok(choice.followUp.proof.length >= 6, d.id)
     }
     return choices
   })
   assert.equal(all.length, 144)
+  assert.equal(new Set(all.map((c) => c.followUp?.task)).size, all.length)
+  assert.equal(new Set(all.map((c) => c.followUp?.proof)).size, all.length)
   for (const key of ["title", "question", "action"] as const)
     assert.equal(new Set(all.map((c) => c[key])).size, all.length)
 })

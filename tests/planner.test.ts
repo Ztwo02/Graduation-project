@@ -109,6 +109,13 @@ test("全量路线的两个决定产生不同计划。每周可检查、进度�
     )
     const [a, b] = plans
     assert.notEqual(a.today, b.today)
+    assert.notEqual(a.timeline[1].task, b.timeline[1].task)
+    assert.notEqual(a.timeline[1].proof, b.timeline[1].proof)
+    assert.notEqual(a.draft.scope, b.draft.scope)
+    assert.notEqual(a.draft.method, b.draft.method)
+    assert.equal(a.timeline[1].task, d.studio!.choices[0].followUp!.task)
+    assert.ok(b.draft.method.includes(b.timeline[1].task))
+    assert.ok(b.timeline.at(-2)?.task.includes(d.studio!.choices[1].question))
     assert.notEqual(a.draft.title, b.draft.title)
     for (const plan of plans) {
       assert.ok(plan.draft.title.includes(d.studio!.examples[0]))
@@ -201,4 +208,32 @@ test("资源只有在明确能使用时才预选，不把方法、假设或借�
   }
   assert.deepEqual(skillHits("会计专业关注问卷，参加过社会调查"), [])
   assert.deepEqual(skillHits("我是会计专业，学过 Excel，也会做问卷"), ["table", "survey"])
+})
+
+test("试做范围、第二周复核和可选扩展可区分，个人判断依据会用于后续核验", () => {
+  const profile = fromMessage("经管，四周，会 Excel，想研究网店退货运费")
+  const decision = {
+    focus: 0 as const,
+    subject: "两家文具网店",
+    aim: "退货也包邮吗？",
+    criterion: "区分垫付和最终承担",
+  }
+  const plan = planLesson(localCatalog, "returns-01", profile, decision)
+  assert.match(plan.draft.scope, /两家文具网店/)
+  assert.doesNotMatch(plan.draft.scope, /六家店/)
+  assert.match(plan.timeline[1].task, /垫付/)
+  assert.ok(plan.timeline.at(-2)?.task.includes(decision.criterion))
+  const previous = structuredClone(localCatalog)
+  delete previous.directions.find((d) => d.id === "returns-01")!.studio!.choices[0].followUp
+  assert.ok(planLesson(previous, "returns-01", profile, decision).timeline[1].task)
+})
+test("既要场馆又要参与者时，两项许可都要提醒", () => {
+  const p = toProfile({ weeks: 12, budget: 1000, teamSize: 4, excluded: [] })
+  const plan = planLesson(localCatalog, "exhibits-01", p, {
+    subject: "翻页互动展",
+    aim: "",
+    focus: 0,
+  })
+  assert.match(plan.confirmation, /现场/)
+  assert.match(plan.confirmation, /参与者/)
 })

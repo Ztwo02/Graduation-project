@@ -90,6 +90,7 @@ const focusSchema = z.strictObject({
   question: line.max(48),
   action: line.max(72),
   proof: line.max(38).optional(),
+  followUp: z.strictObject({ task: line.max(62), proof: line.max(28) }).optional(),
 })
 const studioSchema = z
   .strictObject({

@@ -365,8 +365,8 @@ export function Practice({
         <h3>见导师前，再核对一遍</h3>
         <dl className="plan-logic">
           <div>
-            <dt>范围</dt>
-            <dd>{d.scope}</dd>
+            <dt>试做范围</dt>
+            <dd>{plan.draft.scope}</dd>
           </div>
           <div>
             <dt>成果</dt>
@@ -374,8 +374,16 @@ export function Practice({
           </div>
           <div>
             <dt>验证</dt>
-            <dd>{d.measure}</dd>
+            <dd>{plan.draft.method}</dd>
           </div>
+          {plan.draft.scope !== d.scope && (
+            <div>
+              <dt>可选扩展</dt>
+              <dd>
+                {d.scope} {d.measure}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>遇到困难</dt>
             <dd>
