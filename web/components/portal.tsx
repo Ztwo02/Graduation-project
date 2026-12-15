@@ -19,6 +19,7 @@ import {
   tabShelf,
   recoverPending,
 } from "@/lib/shelf-journal"
+import type { BriefPlan } from "@/lib/brief-plan"
 import type { Catalog } from "@/lib/model"
 import { emptyShelf, readShelf, changeShelf, type ShelfChange, type Shelf } from "@/lib/shelf"
 
@@ -30,6 +31,8 @@ interface PortalState {
   change: (action: ShelfChange) => void
   storage: StorageState
   say: (message: string) => void
+  plan?: BriefPlan
+  setPlan: (value?: BriefPlan) => void
   assistant: AssistantSeed | null
   ask: (seed: AssistantSeed | null) => void
   onlineModel: boolean
@@ -67,6 +70,7 @@ export function PortalProvider({
   }, [])
   const [clearFailed, reportClearFailure] = useState(false)
   const [notification, setNotification] = useState<{ message: string }>()
+  const [plan, setPlan] = useState<BriefPlan>()
   const [assistant, ask] = useState<AssistantSeed | null>(null)
   const store = useRef<ReturnType<typeof createStore> | null>(null)
   const [journal] = useState(shelfJournal)
@@ -91,6 +95,7 @@ export function PortalProvider({
   }, [version, live])
   function refresh() {
     ask(null)
+    setPlan(undefined)
     router.refresh()
     if (revision?.issue === "unknown") void verify()
   }
@@ -151,6 +156,7 @@ export function PortalProvider({
       channel.current = new BroadcastChannel("grad-compass-shelf")
       channel.current.onmessage = ({ data }) => {
         if (data === "reset") {
+          setPlan(undefined)
           dirty.current++
           const cleanTab = storeTabShelf()
           const cleanLog = journal.forget()
@@ -225,6 +231,8 @@ export function PortalProvider({
     if (action.type === "save") say(action.on ? "已加入我的收藏" : "已取消收藏")
     if (action.type === "compare") say(action.on ? "已加入方向对比" : "已移出方向对比")
     if (action.type === "discard") say("已清除这份草稿")
+    if (action.type === "reset" || (action.type === "discard" && plan?.id === action.id))
+      setPlan(undefined)
     last.current = next
     setShelf(next)
     const serial = ++dirty.current
@@ -264,6 +272,8 @@ export function PortalProvider({
         storage,
         change,
         say,
+        plan,
+        setPlan,
         assistant,
         ask,
         notice: notification?.message,

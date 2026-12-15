@@ -376,6 +376,12 @@
   font-size: 14px;
   color: var(--muted);
 }
+.suggestion .plan-hint {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
 .suggestion .advice {
   font-size: 14px;
   margin-top: 9px;

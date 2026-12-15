@@ -295,7 +295,64 @@ select:focus-visible {
   gap: clamp(36px, 6vw, 94px);
   align-items: start;
 }
+.plan-preview {
+  border-block: 1px solid var(--edge);
+  font-size: 14px;
+  line-height: 1.75;
+  min-width: 0;
+}
+.plan-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 50px;
+  color: var(--green);
+  font-weight: 630;
+}
+.plan-heading svg {
+  flex-shrink: 0;
+}
+.plan-heading[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.plan-preview p {
+  margin: 4px 0 14px;
+  overflow-wrap: anywhere;
+}
+.plan-preview p strong {
+  margin-right: 10px;
+}
+.plan-preview .plan-old {
+  color: var(--muted);
+  max-height: 8em;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.plan-preview ol {
+  padding-block: 10px;
+}
+.plan-preview li {
+  display: grid;
+  grid-template-columns: 6em minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.plan-preview li span {
+  color: var(--green);
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+}
+.plan-preview .actions {
+  margin: 0 0 18px;
+}
+.plan-preview .actions .text-link {
+  min-height: 36px;
+}
 .editor-fields {
+  min-width: 0;
   display: grid;
   gap: 23px;
 }

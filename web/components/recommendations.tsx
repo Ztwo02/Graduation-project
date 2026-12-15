@@ -16,6 +16,7 @@ import {
   originalLabel,
   type Constraints,
 } from "@/lib/model"
+import { draftWithPlan, planFor } from "@/lib/brief-plan"
 import { conflicts, matchExplanation } from "@/lib/match"
 import { usePortal } from "./portal"
 import { External, CompareButton, DeskLink, Cover, BookmarkButton } from "./common"
@@ -39,7 +40,7 @@ const Request = createContext<{ conditions: Constraints; assisted: boolean }>({
   assisted: false,
 })
 function Item({ choice }: { choice: Choice }) {
-  const { catalog, ask, change } = usePortal()
+  const { catalog, ask, change, shelf, setPlan, storage } = usePortal()
   const { conditions: constraints, assisted } = useContext(Request)
   const d = catalog.directions.find((item) => item.id === choice.id)
   if (!d || conflicts(catalog, d, constraints).length) return null
@@ -50,6 +51,13 @@ function Item({ choice }: { choice: Choice }) {
   const close = () => {
     record()
     ask(null)
+  }
+  const prepare = () => {
+    const plan = planFor(catalog, d, constraints)
+    setPlan(plan)
+    const value = draftWithPlan(d, plan, assisted || shelf.aiAssisted.includes(plan.id))
+    if (!shelf.drafts[plan.id]) change({ type: "start", id: plan.id, value })
+    close()
   }
   return (
     <article className="suggestion" data-choice={d.id}>
@@ -106,9 +114,18 @@ function Item({ choice }: { choice: Choice }) {
           )
         })}
       </div>
+      <p className="plan-hint">
+        {shelf.drafts[d.id]
+          ? "已有草稿会保留，可在讨论单里对照本次计划。"
+          : "写讨论单会在本机保存条件、首周任务和导师问题，不含对话原文。"}
+      </p>
       <div className="actions">
         <CompareButton item={d} onAdd={record} />
-        <DeskLink item={d} onClick={close} />
+        {storage === "reading" ? (
+          <span className="tip">正在读取本机草稿…</span>
+        ) : (
+          <DeskLink item={d} onNavigate={prepare} />
+        )}
       </div>
     </article>
   )

@@ -173,9 +173,13 @@ export function CompareButton({ item, onAdd }: { item: Direction; onAdd?: () => 
     </button>
   )
 }
-export function DeskLink({ item, onClick }: { item: Direction; onClick?: () => void }) {
+export function DeskLink({ item, onNavigate }: { item: Direction; onNavigate?: () => void }) {
   return (
-    <Link className="btn primary" href={"/desk?tab=brief&direction=" + item.id} onClick={onClick}>
+    <Link
+      className="btn primary"
+      href={"/desk?tab=brief&direction=" + item.id}
+      onNavigate={onNavigate}
+    >
       写讨论单
       <ArrowRight size={17} />
     </Link>

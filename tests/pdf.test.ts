@@ -1,7 +1,9 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
-import { PDFDocument, PDFName, PDFArray } from "pdf-lib"
+import { PDFDocument, PDFName, PDFArray, PDFDict, PDFString } from "pdf-lib"
+import { draftWithPlan, planFor } from "../web/lib/brief-plan"
+import { resourceLabels, type Resource } from "../web/lib/model"
 import { localCatalog } from "../web/lib/catalog"
 import { draftFor, emptyShelf, formFields } from "../web/lib/shelf"
 import { briefPdf, listPdf, checkDraft, ExportError } from "../web/lib/pdf"
@@ -77,4 +79,33 @@ test("27 件收藏含长笔记时自动分页，链接完整，空清单和撤�
     briefPdf(await font, gone, gone.directions[0], draftFor(gone.directions[0]), false),
     /暂停/,
   )
+})
+
+test("全目录每个方向均能带上已确认的计划、问题与可点击原作排入一页", async () => {
+  for (const d of localCatalog.directions) {
+    const c = {
+      weeks: d.weeks[0],
+      budget: d.cost,
+      teamSize: d.teamSize,
+      excluded: (Object.keys(resourceLabels) as Resource[]).filter((k) => !d.resources.includes(k)),
+    }
+    const plan = planFor(localCatalog, d, c)
+    const draft = {
+      ...draftWithPlan(d, plan, true),
+      difference: "先换一组测试材料，对照记录结果，再决定是否扩大范围。",
+    }
+    const doc = await PDFDocument.load(await briefPdf(await font, localCatalog, d, draft, true))
+    assert.equal(doc.getPageCount(), 1, d.id)
+    assert.equal(refCount(doc), d.workIds.length, d.id)
+    const links = doc.getPage(0).node.lookup(PDFName.of("Annots"), PDFArray)
+    for (const [index, id] of d.workIds.entries()) {
+      const action = links.lookup(index, PDFDict).lookup(PDFName.of("A"), PDFDict)
+      assert.equal(
+        action.lookup(PDFName.of("URI"), PDFString).decodeText(),
+        localCatalog.works.find((w) => w.id === id)?.url,
+        d.id,
+      )
+    }
+    assert.ok(doc.getTitle()?.includes(d.title))
+  }
 })

@@ -17,6 +17,7 @@ import {
   sourceLabels,
   type Direction,
 } from "@/lib/model"
+import { milestones, type BriefPlan } from "@/lib/brief-plan"
 import { formFields, draftFor, noteLimit, type Draft } from "@/lib/shelf"
 
 function Erase({ direction }: { direction?: string }) {
@@ -268,17 +269,93 @@ function Comparison() {
   )
 }
 
+function PlanPreview({
+  item,
+  plan,
+  schedule,
+}: {
+  item: Direction
+  plan: BriefPlan
+  schedule: string
+}) {
+  const { change, setPlan } = usePortal()
+  const [previous, remember] = useState<string>()
+  const applied = plan.schedule === schedule
+  const [open, toggle] = useState(!applied)
+  const update = (value: string) => {
+    change({ type: "schedule", id: item.id, before: schedule, value })
+    remember(applied ? undefined : schedule)
+  }
+  return (
+    <section className="plan-preview" aria-label="本次选题计划">
+      <button
+        className="plan-heading"
+        type="button"
+        aria-expanded={open}
+        aria-controls="plan-details"
+        onClick={() => toggle(!open)}
+      >
+        <span>
+          {applied ? "本次条件已带入 · " + plan.weeks + " 周建议安排" : "已保留原稿 · 对照本次计划"}
+        </span>
+        <ChevronDown size={18} />
+      </button>
+      <div id="plan-details" hidden={!open}>
+        {!applied && (
+          <p className="plan-old">
+            <strong>原稿安排</strong>
+            {schedule || "未填写"}
+          </p>
+        )}
+        <p>
+          <strong>本次计划</strong>
+          {plan.schedule}
+        </p>
+        <ol>
+          {milestones(item, plan.weeks).map(({ when, task }) => (
+            <li key={when}>
+              <span>{when}</span>
+              {task}
+            </li>
+          ))}
+        </ol>
+        <div className="actions">
+          {!applied ? (
+            <button type="button" className="btn secondary" onClick={() => update(plan.schedule)}>
+              仅更新“时间与资源”
+            </button>
+          ) : (
+            previous !== undefined && (
+              <button type="button" className="text-link" onClick={() => update(previous)}>
+                撤销本次更新
+              </button>
+            )
+          )}
+          <button type="button" className="text-link" onClick={() => setPlan(undefined)}>
+            {applied ? "关闭计划提示" : "保留原稿并关闭"}
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Editor({ item }: { item: Direction }) {
-  const { shelf, change, catalog, storage } = usePortal()
+  const { shelf, change, catalog, storage, plan, setPlan } = usePortal()
   const assisted = shelf.aiAssisted.includes(item.id)
   const draft = shelf.drafts[item.id] ?? draftFor(item, assisted)
   const refs = item.workIds.map((id) => catalog.works.find((w) => w.id === id)!)
   const saved = !!shelf.drafts[item.id]
-  const write = (key: keyof Draft, value: string) =>
+  const write = (key: keyof Draft, value: string) => {
+    if (key === "schedule" && plan?.id === item.id) setPlan(undefined)
     change({ type: "draft", id: item.id, field: key, value: { ...draft, [key]: value } })
+  }
   return (
     <div className="editor">
       <div className="editor-fields">
+        {saved && plan?.id === item.id && (
+          <PlanPreview item={item} schedule={draft.schedule} plan={plan} />
+        )}
         {formFields.map((f) => {
           const value = draft[f.key]
           const shared = {

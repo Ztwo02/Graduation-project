@@ -1,5 +1,7 @@
 /** Same PDF generator as the browser. The example contains no real student data. */
 import { mkdir, writeFile, readFile } from "node:fs/promises"
+import { draftWithPlan, planFor } from "../web/lib/brief-plan"
+import { soloConstraints } from "../web/lib/match"
 import { localCatalog } from "../web/lib/catalog"
 import { draftFor, emptyShelf } from "../web/lib/shelf"
 import { briefPdf, listPdf } from "../web/lib/pdf"
@@ -7,6 +9,22 @@ async function writeExamples() {
   const dir = "output/pdf"
   await mkdir(dir, { recursive: true })
   const font = await readFile("web/public/fonts/discussion.ttf")
+  const menu = localCatalog.directions.find((d) => d.id === "coffee-01")!
+  const plan = planFor(localCatalog, menu, {
+    ...soloConstraints(true),
+    field: "design",
+    industry: "retail",
+  })
+  const menuDraft = {
+    ...draftWithPlan(menu, plan, false),
+    difference: "保留产地插画，改做手机菜单。只比较规格与加价信息是否清楚，不评价品牌偏好。",
+    aiUse: "使用本地条件筛选，未启用在线模型。主题配图不作为原作证据。",
+  }
+  await writeFile(
+    dir + "/four-week-brief.pdf",
+    await briefPdf(font, localCatalog, menu, menuDraft, false, true),
+  )
+  if (process.argv.includes("--four-week-only")) return
   const shelf = emptyShelf()
   shelf.notes = {
     "view-campus":

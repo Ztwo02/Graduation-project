@@ -72,6 +72,8 @@ const changeSchema = z.discriminatedUnion("type", [
     value: draftSchema,
     field: draftSchema.keyof().optional(),
   }),
+  z.strictObject({ type: z.literal("start"), id, value: draftSchema }),
+  z.strictObject({ type: z.literal("schedule"), id, before: paragraph, value: paragraph }),
   z.strictObject({ type: z.literal("discard"), id }),
   z.strictObject({ type: z.literal("assisted"), id }),
   z.strictObject({ type: z.literal("reset") }),
@@ -111,6 +113,15 @@ export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
       if (c.value.length) notes[c.id] = c.value
       else delete notes[c.id]
       return { ...s, notes }
+    }
+    // Recheck inside the IndexedDB transaction and on journal replay. A second
+    // window might have saved, edited or cleared the draft after the preview.
+    case "start":
+      return s.drafts[c.id] ? s : { ...s, drafts: { ...s.drafts, [c.id]: c.value } }
+    case "schedule": {
+      const before = s.drafts[c.id]
+      if (!before || before.schedule !== c.before) return s
+      return { ...s, drafts: { ...s.drafts, [c.id]: { ...before, schedule: c.value } } }
     }
     case "draft": {
       const before = s.drafts[c.id]
