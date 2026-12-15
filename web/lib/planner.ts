@@ -279,13 +279,7 @@ export interface Week {
   task: string
   proof: string
 }
-function schedule(
-  d: GuidedDirection,
-  subject: string,
-  action: string,
-  weeks: number,
-  field: Field,
-): Week[] {
+function schedule(d: GuidedDirection, firstWeek: Week, weeks: number, field: Field): Week[] {
   const phase: Record<Field, [string, string][]> = {
     software: [
       ["先写一条应当失败的输入，画出处理路径，明确返回值。", "输入、期望与实际对照表"],
@@ -322,7 +316,7 @@ function schedule(
     .slice(0, Math.max(0, weeks - 4))
     .map(([task, proof]) => ({ task, proof }))
   return [
-    { task: action, proof: "针对" + subject + "的一条试做记录" },
+    firstWeek,
     {
       task: d.scope + "先用自己的对象走通一次。",
       proof:
@@ -395,7 +389,15 @@ export function planLesson(
     tool: choice.tool,
     shortLimits,
     reserve: c.weeks - weeks,
-    timeline: schedule(d, subject, today, weeks, primary(active, d).field),
+    timeline: schedule(
+      d,
+      {
+        task: today,
+        proof: lens.proof ?? "针对" + subject + "的一条试做记录",
+      },
+      weeks,
+      primary(active, d).field,
+    ),
     requires: d.resources.map((r) => resourceLabels[r]),
   }
 }

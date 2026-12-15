@@ -926,3 +926,43 @@
     padding-inline: 12px;
   }
 }
+
+.rehearsal summary {
+  color: var(--green);
+}
+.rehearsal-options {
+  display: grid;
+  gap: 8px;
+  margin-top: 5px;
+}
+.rehearsal-options button {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  min-height: 48px;
+  text-align: left;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  line-height: 1.65;
+}
+.rehearsal-options button > span {
+  font-weight: 650;
+  color: var(--muted);
+}
+.rehearsal-options button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.rehearsal-result {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--wash);
+}
+.rehearsal-result[data-correct="true"] {
+  background: var(--hint);
+}
+.rehearsal-result :is(.text-link, .plan-help) {
+  margin-top: 8px;
+}

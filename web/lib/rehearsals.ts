@@ -1,0 +1,15 @@
+import entries from "../../content/rehearsals.json"
+
+// Editorial examples stay outside the catalogue sent to the exhibition and
+// the data sent to the model. A renamed focus never borrows another exercise.
+type Example = { scene: string; answer: string; alternative: string; explain: string }
+const examples = new Map<string, Example>(Object.entries(entries))
+
+export function rehearsalFor(title: string) {
+  const task = examples.get(title)
+  if (!task) return
+  const { answer, alternative } = task
+  // Deterministic order keeps the keyboard and rendered options in sync.
+  const options = task.scene.length % 2 ? [alternative, answer] : [answer, alternative]
+  return { ...task, options }
+}

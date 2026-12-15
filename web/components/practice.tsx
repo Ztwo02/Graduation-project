@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowRight, ChevronDown, Trash2, Check } from "lucide-react"
 import { usePortal } from "./portal"
 import { External, Dialog } from "./common"
+import { Rehearsal } from "./rehearsal"
 import { ExportButton } from "./export"
 import { planLesson } from "@/lib/planner"
 import { asProfile, unchanged, entryNames, type Project, type RecordLine } from "@/lib/projects"
@@ -122,6 +123,7 @@ function Evidence({ project }: { project: Project }) {
           <span>{entryNames[field]}</span>
           <textarea
             rows={2}
+            id={field === "material" ? "trial-material" : undefined}
             maxLength={180}
             value={project.record[field]}
             placeholder={
@@ -242,19 +244,20 @@ export function Practice({
           {nextWeek < 0
             ? "带着作品证据、验证记录与待确认的问题去见导师。"
             : nextWeek === 0
-              ? "能展示" + plan.timeline[0].proof + "，并指出一处需要复查的地方。"
+              ? "能展示" + plan.timeline[0].proof + "。"
               : plan.timeline[nextWeek].proof}
         </p>
         {nextWeek === 0 && <small>{plan.confirmation}</small>}
       </section>
+      <Rehearsal title={project.choice} />
       <details className="plan-detail">
         <summary>
-          没看明白？看一遍完整小样
+          看一遍准备、操作和检查的小样
           <ChevronDown size={16} />
         </summary>
         <div>
           <p className="plan-help">
-            这是编辑另拟的示例，帮助理解方法。请换成自己的对象，重新验证。
+            这是「{d.title}」的练习小样。请按自己选的具体问题更换对象和操作，重新验证。
           </p>
           <ol>
             {d.route.sample.map((t, i) => (
