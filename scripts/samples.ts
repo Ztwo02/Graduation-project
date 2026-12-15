@@ -71,10 +71,11 @@ async function actions(font: Uint8Array) {
     const top = rankPaths(localCatalog, profile)[0]
     if (top.item.id !== id || top.focus !== 0) throw Error("请复核首选方向 " + id)
     const project = newProject(top.item, profile, { subject, aim, criterion, focus: top.focus })
-    await writeFile(
-      "output/pdf/" + id + "-review.pdf",
-      await debriefPdf(font, localCatalog, prepareDebrief(project, [1, 2], reports[id]), true),
-    )
+    if (!process.argv.includes("--actions-only"))
+      await writeFile(
+        "output/pdf/" + id + "-review.pdf",
+        await debriefPdf(font, localCatalog, prepareDebrief(project, [1, 2], reports[id]), true),
+      )
     if (process.argv.includes("--reviews-only")) continue
     const csv = blankSheet(project.choice)
     if (!csv) throw Error("缺少试做记录表 " + id)
