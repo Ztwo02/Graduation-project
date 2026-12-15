@@ -41,6 +41,46 @@ test("PostgreSQL 内核验证初次导入、幂等、暂停、空导入保护、
   }
 })
 
+test("旧目录可按需升级和回退，初始化不会擅自覆盖在用的 18 件作品", async () => {
+  // Recreate the pre-spotlight shape without requiring a Git checkout or a second copy of the catalogue.
+  const legacy = structuredClone(localCatalog)
+  const original = new Set(
+    "pear view-campus virtual-museum tiger travel campus-map camera reviews herbal exhibits tour-3d packaging contest union ar lunch market xiangbo".split(
+      " ",
+    ),
+  )
+  legacy.works = legacy.works.filter((w) => original.has(w.id))
+  legacy.directions = legacy.directions.filter((d) => d.workIds.every((id) => original.has(id)))
+  for (const industry of legacy.industries) delete industry.spotlight
+  const db = new PGlite()
+  const sql: Query = (q, values) => db.query(q, values)
+  try {
+    const prior = await applyCatalog(sql, legacy)
+    assert.equal((await applyCatalog(sql, localCatalog, true)).hash, prior.hash)
+    const before = await getActive(sql)
+    assert.equal(before.works.length, 18)
+    assert.equal(before.directions.length, 18)
+    assert.ok(before.industries.every((i) => !i.spotlight))
+    assert.equal((await history(sql)).length, 1)
+
+    const next = await applyCatalog(sql, localCatalog)
+    const after = await getActive(sql)
+    assert.equal(after.works.length, 27)
+    assert.ok(after.industries.every((i) => i.spotlight))
+    for (const old of before.directions) {
+      assert.deepEqual(after.directions.find((d) => d.id === old.id)?.workIds, old.workIds)
+    }
+
+    await restoreCatalog(sql, prior.hash)
+    assert.deepEqual(await getActive(sql), before)
+    await restoreCatalog(sql, next.hash)
+    assert.deepEqual(await getActive(sql), after)
+    assert.equal((await history(sql)).length, 2)
+  } finally {
+    await db.close()
+  }
+})
+
 test("数据库重启造成空闲连接出错时，不抛出进程异常、不打印连接细节", async (t) => {
   const url = process.env.DATABASE_URL
   process.env.DATABASE_URL = "postgresql://127.0.0.1:1/unused"
