@@ -48,6 +48,7 @@ export const decisionSchema = z.strictObject({
   focus: z.union([z.literal(0), z.literal(1)]),
   subject: plain(18).refine((t) => t.length >= 2),
   aim: plain(42),
+  criterion: plain(42).optional(),
 })
 export type Decision = z.infer<typeof decisionSchema>
 export type GuidedDirection = Direction & { studio: Studio }
@@ -116,8 +117,28 @@ function positive(text: string) {
     )
 }
 export function skillHits(text: string) {
-  const clean = positive(text)
-  return skills.filter((key) => skillMap[key][0].test(clean))
+  // Interest is a search signal. Only preselect a skill when the student
+  // describes an existing ability, never just a topic they want to learn.
+  const clean = positive(text).split(/[,。;!\n]|但是?|不过|而且/)
+  const abilities = clean.flatMap((phrase) => {
+    const marker =
+      /(?:会(?!不会)|擅长|熟悉|掌握|学过|做过|用过|能独立|技能(?:是|有)?|能用|学了|熟练)/.exec(
+        phrase,
+      )
+    if (!marker) return []
+    if (
+      /想学|希望学|计划学|还没|不会|没有|不太|不熟|并不|没学|要学|不怎么|不怎么会/.test(
+        phrase.slice(0, marker.index + 1),
+      )
+    )
+      return []
+    return [
+      phrase
+        .slice(marker.index + marker[0].length)
+        .split(/想|喜欢|感兴趣|希望|打算|没学|不太|准备/)[0],
+    ]
+  })
+  return skills.filter((key) => abilities.some((s) => skillMap[key][0].test(s)))
 }
 export function toProfile(c: Constraints = {}, pin?: string): Profile {
   return profileSchema.parse({
@@ -230,9 +251,11 @@ export function rankPaths(catalog: Catalog, params: Profile): Picked[] {
       const style = skillLabels[d.studio.skill]
       const fit = matching.length
         ? "能用上你选的" + matching.map((s) => skillLabels[s]).join("、") + "。"
-        : "从" + style + "入手。"
+        : "可以从" + style + "开始。"
       const same = c.focus === w.id ? "沿用你选的《" + w.title + "》。" : ""
-      const why = same + fit + matchExplanation(d, c)
+      const interest = overlap.find((t) => title.toLowerCase().includes(t) && t.length >= 2)
+      const entry = same || (interest ? "从你提到的「" + interest + "」入手。" : "")
+      const why = entry + fit + matchExplanation(d, c)
       const gap = matching.length
         ? "先确认你能独立处理" + d.skills.join("、") + "中的关键一步。"
         : (p.skills.length ? "需要补做一次" + style + "练习。" : "先试试" + style + "。") +
@@ -338,7 +361,7 @@ export function planLesson(
   const choice = rankPaths(active, profile).find((r) => r.item.id === id)
   if (!choice) throw Error("来源或条件有变化。请重新确认选题。")
   const { item: d } = choice
-  const { subject, aim, focus } = decisionSchema.parse(raw)
+  const { subject, aim, focus, criterion } = decisionSchema.parse(raw)
   const lens = d.studio.choices[focus]
   const { conditions: c } = profile
   const weeks = Math.min(c.weeks, d.weeks[1])
@@ -353,13 +376,13 @@ export function planLesson(
         ? "先确认设备能借到并且兼容。"
         : "用自拟样例或有权使用的公开材料，把出处记下来。"
   const draft: Draft = {
-    title: subject + "的" + lens.title,
+    title: subject + " · " + lens.title,
     question: "以" + subject + "为例，" + lens.question,
     difference:
-      "改用" + subject + "，重点验证" + lens.title + "。" + (aim ? "我想解决的是" + aim : ""),
+      "改用" + subject + "，重点验证" + lens.title + "。" + (aim ? "我在意「" + aim + "」" : ""),
     scope: d.scope,
     deliverable: d.deliverable,
-    method: d.method + d.measure,
+    method: d.method + d.measure + (criterion ? "我打算这样判断「" + criterion + "」" : ""),
     schedule: shortLimits + "。首周" + today,
     risk: d.risk + d.fallback,
     ask: d.route?.mentor ?? "这一范围适合本专业的开题要求吗？",

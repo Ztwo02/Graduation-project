@@ -131,3 +131,31 @@ test("不能用伪造参数绕过限制、失效来源和个人资料保护", ()
   c.works.find((w) => w.id === "xiangbo")!.status = "paused"
   assert.throws(() => planLesson(c, "xiangbo-02", profile, choices))
 })
+
+test("兴趣不擅自算成能力，兴趣和技能可以分别影响解释", () => {
+  assert.deepEqual(skillHits("我想学插画、排版、Python，没学过前端。我不太会访谈"), [])
+  assert.deepEqual(skillHits("会排版和手绘，喜欢博物馆，打算学三维。"), ["draw", "layout"])
+  assert.deepEqual(skillHits("我只会用 Excel，想做问卷，还没学过访谈"), ["table"])
+  const path = rankPaths(localCatalog, fromMessage("经管，比较退货运费，我会用 Excel，不做问卷"))[0]
+  assert.match(path.why, /退货|运费/)
+  assert.match(path.why, /表格/)
+})
+test("个人验证依据只进入自己的计划和讨论单，最长组合也可导出", () => {
+  for (const d of localCatalog.directions) {
+    const p = toProfile({ weeks: 104, budget: 1000000, teamSize: 50, excluded: [] }, d.id)
+    for (const focus of [0, 1] as const) {
+      const chosen = {
+        subject: "展".repeat(18),
+        aim: "查".repeat(42),
+        criterion: "验".repeat(42),
+        focus,
+      }
+      const { draft } = planLesson(localCatalog, d.id, p, chosen, "千问和 OpenAI")
+      assert.ok(draft.method.includes(chosen.criterion))
+      assert.deepEqual(checkDraft(draft), [], d.id)
+      assert.throws(() =>
+        planLesson(localCatalog, d.id, p, { ...chosen, criterion: "手机号13812345678" }),
+      )
+    }
+  }
+})
