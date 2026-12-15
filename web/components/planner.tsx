@@ -73,6 +73,8 @@ export default function Planner() {
   const head = useRef<HTMLDivElement>(null)
   const alert = useRef<HTMLParagraphElement>(null)
   const cloud = !!onlineModel && allowed[0] && allowed[1]
+  const lastProject =
+    shelf.projects.find((p) => p.key === shelf.recentProject) ?? shelf.projects.at(0)
   const active = shelf.projects.find((p) => p.key === record)
   const choices =
     (stage === 2 || stage === 3) && profileSchema.safeParse(profile).success
@@ -370,13 +372,13 @@ export default function Planner() {
         <fieldset className="flow-content" disabled={!!busy} aria-busy={!!busy}>
           {stage === 0 && (
             <>
-              {shelf.projects[0] && (
+              {lastProject && (
                 <button
                   type="button"
                   className="plan-continue"
-                  onClick={() => resume(shelf.projects[0].key)}
+                  onClick={() => resume(lastProject.key)}
                 >
-                  继续上次的「{shelf.projects[0].decision.subject}」<ArrowRight size={17} />
+                  继续上次的「{lastProject.decision.subject}」<ArrowRight size={17} />
                 </button>
               )}
               {ready ? (

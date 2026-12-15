@@ -5,11 +5,12 @@ import { useRouter } from "next/navigation"
 import { ArrowRight, ChevronDown, Trash2, Check, Download } from "lucide-react"
 import { usePortal } from "./portal"
 import { External, Dialog } from "./common"
+import { TrialBook, TrialLinks, useTrialBook } from "./notebook"
 import { Rehearsal } from "./rehearsal"
 import { ExportButton } from "./export"
 import { rehearsalFor, blankSheet } from "@/lib/rehearsals"
 import { planLesson } from "@/lib/planner"
-import { asProfile, unchanged, entryNames, type Project, type RecordLine } from "@/lib/projects"
+import { asProfile, unchanged, type Project } from "@/lib/projects"
 import { assistance, formFields, type Draft } from "@/lib/shelf"
 import { creditFor } from "@/lib/services"
 import { pathHref, sourceEntry, originalLabel, primary } from "@/lib/model"
@@ -150,41 +151,6 @@ function BlankSheet({ project }: { project: Project }) {
   )
 }
 
-function Evidence({ project, active = false }: { project: Project; active?: boolean }) {
-  const { change, storage } = usePortal()
-  return (
-    <section className="evidence">
-      <h3>写下第一条试做记录</h3>
-      <p className="plan-help">
-        {storage === "local" ? "自动保存在本机。" : "仅临时保存。"}不发送给
-        AI，也不写入导师讨论单。请跳过个人信息。
-      </p>
-      {active && <BlankSheet project={project} />}
-      {(Object.keys(entryNames) as (keyof RecordLine)[]).map((field) => (
-        <label className="plan-field" key={field}>
-          <span>{entryNames[field]}</span>
-          <textarea
-            rows={2}
-            id={field === "material" ? "trial-material" : undefined}
-            maxLength={180}
-            value={project.record[field]}
-            placeholder={
-              field === "material"
-                ? "例如一张自己画的草图、五条模拟记录"
-                : field === "result"
-                  ? "还没做就先留空。只记录亲自观察到的情况。"
-                  : "下一次只改变哪一项？"
-            }
-            onChange={(e) =>
-              change({ type: "entry", key: project.key, field, value: e.target.value })
-            }
-          />
-        </label>
-      ))}
-    </section>
-  )
-}
-
 export function Practice({
   project,
   revise,
@@ -206,6 +172,7 @@ export function Practice({
       return undefined
     }
   }, [catalog, d, id, decision, project])
+  const state = useTrialBook(project)
   const aid = assistance(shelf, id)
   const removal = (
     <>
@@ -219,7 +186,7 @@ export function Practice({
           onClose={() => open(false)}
           styleName="search-panel confirm-panel"
         >
-          <p>会同时清除它的进度和试做记录。其他方案、讨论单和收藏仍会保留。</p>
+          <p>会同时清除它的进度、试做记录、反馈和复盘草稿。其他方案、讨论单和收藏仍会保留。</p>
           <div className="actions">
             <button className="btn secondary" onClick={() => open(false)}>
               取消
@@ -248,7 +215,7 @@ export function Practice({
         </p>
         {decision.aim && <p>{decision.aim}</p>}
         {decision.criterion && <p>{decision.criterion}</p>}
-        <Evidence project={project} />
+        <TrialBook project={project} state={state} />
         {removal}
       </>
     )
@@ -290,8 +257,9 @@ export function Practice({
               : plan.timeline[nextWeek].proof}
         </p>
         {nextWeek === 0 && <small>{plan.confirmation}</small>}
+        <TrialLinks state={state} />
       </section>
-      <Rehearsal title={project.choice} />
+      <Rehearsal title={project.choice} start={state.start} />
       <details className="plan-detail">
         <summary>
           看一遍准备、操作和检查的小样
@@ -336,7 +304,9 @@ export function Practice({
           {entry && <External href={entry.href}>{entry.label}</External>}
         </div>
       </details>
-      <Evidence project={project} active />
+      <TrialBook project={project} direction={d} state={state}>
+        <BlankSheet project={project} />
+      </TrialBook>
       <section className="schedule">
         <h3>
           按周推进{" "}

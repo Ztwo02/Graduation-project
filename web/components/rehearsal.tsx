@@ -3,7 +3,7 @@ import { useId, useState } from "react"
 import { ChevronDown, ArrowDown } from "lucide-react"
 import { rehearsalFor } from "@/lib/rehearsals"
 
-export function Rehearsal({ title }: { title: string }) {
+export function Rehearsal({ title, start }: { title: string; start: () => void }) {
   const [selection, select] = useState("")
   const id = useId()
   const exercise = rehearsalFor(title)
@@ -38,15 +38,7 @@ export function Rehearsal({ title }: { title: string }) {
               <strong>{correct ? "判断正确" : "再核对一下"}</strong>
               <p>{explain}</p>
               {correct ? (
-                <button
-                  type="button"
-                  className="text-link"
-                  onClick={() => {
-                    const field = document.getElementById("trial-material")
-                    field?.focus({ preventScroll: true })
-                    field?.scrollIntoView({ block: "center" })
-                  }}
-                >
+                <button type="button" className="text-link" onClick={start}>
                   换成我的材料试做 <ArrowDown size={16} />
                 </button>
               ) : (
