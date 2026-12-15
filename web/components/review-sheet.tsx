@@ -88,7 +88,7 @@ export function TrialComparison({
               </select>
               <button
                 className="text-link"
-                aria-label={"修改第 " + t.no + " 次记录"}
+                aria-label={"修改记录，第 " + t.no + " 次"}
                 onClick={() => write(t.id)}
               >
                 修改记录
@@ -355,7 +355,7 @@ export function ReviewSheet({
                   {canUse ? (
                     <button
                       className="text-link"
-                      aria-label={"采用" + labels[k]}
+                      aria-label={"采用这句，" + labels[k]}
                       onClick={() => set(k, reference)}
                     >
                       采用这句

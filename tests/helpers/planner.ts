@@ -32,7 +32,7 @@ export async function workbench(page: Page) {
           const tx = db.transaction("student")
           const store = tx.objectStore("student")
           const all: Record<string, string> = {}
-          for (const key of ["workbench-v1", "projects-v1"]) {
+          for (const key of ["workbench-v1", "projects-v1", "notebooks-v1"]) {
             const get = store.get(key)
             get.onsuccess = () => {
               if (get.result) all[key] = JSON.stringify(get.result)
