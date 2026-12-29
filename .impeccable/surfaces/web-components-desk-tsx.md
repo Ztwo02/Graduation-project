@@ -2,23 +2,23 @@
 version: 1
 slug: "web-components-desk-tsx"
 primary_target: "web/components/desk.tsx"
-related_targets: ["web/components/cs-workspace.tsx","web/components/cs-editor.tsx","web/app/computing.css"]
+related_targets: ["web/components/cs-workspace.tsx","web/components/cs-editor.tsx","web/components/design-assessment.tsx","web/app/computing.css","web/app/assessment.css"]
 ---
 
 # 选题工作台的计算机毕设分区
 
-模式为 Operate。延续工作台分区、比较与本机编辑。学生在机房日光灯下点开一个题目，或在手机上带着自己的想法进来。白底、清晰的标题和紧邻实例的操作让两种入口都容易找。
+模式为 Operate。扩展原有工作台。学生在机房日光灯下核对一组输入和预期，也会在手机上改一条规则。白底、清晰标题和原文旁的操作沿用既有编辑器。
 
 ## Direction contract
 
-**THESIS** 学生能亲手决定先做哪条功能、用什么数据检验。每个技术方向都给出一组能手算的输入与预期。
+**THESIS** 学生能说出最该先改哪一处、原因和验证办法。修改指向一个字段或用例，保留本人决定权。
 
-**OWN-WORLD** 沿用工作台纸白底、墨黑标题、灰底纸页和青柠选中提示。保留藏品图的小幅裁切和来源署名。数据流与测试共用同一组学生填写的字段。
+**OWN-WORLD** 保留作品浏览、比较和编辑分栏。灰底纸页展示原文，青柠标出选中项。用文字区分本机提示、模型建议与修改记录。
 
-**STORY** 按想练的技术查看实例，再把两到三条路线并排对照。也能直接自拟题目。选定首版与暂缓功能后核对模块、数据约束、测试和第一周交付物。分享由学生自己决定。
+**STORY** 从真实作品或自拟题目开始。写好首版功能、数据、测试、首周任务，先查一处矛盾。自选要交给模型的字段，核对后单次发送。对照原文修改，能撤回并复查。
 
-**FIRST VIEWPORT** 工作台标题和页签之下，自拟题目的按钮与计算机方向标题齐平。技术筛选下方左侧为可选的题目和所需时间，右侧首个实例露出输入、处理、预期及开始按钮。手机收成单列，选中的实例靠近题目。
+**FIRST VIEWPORT** 沿用章节导航，评审入口紧邻覆盖数。右侧先显示检查范围、可选的 AI 操作和首条具体问题。手机导航排在内容前，原文与修改稿纵排。
 
-**FORM** seed: none (pinned) “既能按技术方向逛和比较，也能带着自己的题目开始设计”。扩展既有工作台列表与编辑分栏，继承操作区与移动端的顺序。
+**FORM** seed: none (pinned) “先看问题和原因，再逐条预览改法、编辑采纳、撤回并复查”。在已有编辑器内逐条对照，与原稿共用数据。
 
 **FINISH** "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance"

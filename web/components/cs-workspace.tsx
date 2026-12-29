@@ -111,7 +111,13 @@ function NewTopic({ save, initialTrack }: { save: (b: Blueprint) => void; initia
     </div>
   )
 }
-function MyDesigns({ routes, save }: { routes: ComputingRoute[]; save: (b: Blueprint) => void }) {
+function MyDesigns({
+  routes,
+  save,
+}: {
+  routes: ComputingRoute[]
+  save: (b: Blueprint, copiedFrom?: string) => void
+}) {
   const { shelf, change, say } = usePortal()
   const [deleting, remove] = useState<string>()
   const target = shelf.designs.find((b) => b.key === deleting)
@@ -156,10 +162,13 @@ function MyDesigns({ routes, save }: { routes: ComputingRoute[]; save: (b: Bluep
                 )}
               </div>
               <div className="cs-actions">
-                <button className="btn secondary" onClick={() => edit(b.key, "preview")}>
+                <button className="btn secondary" onClick={() => edit(b.key, "review")}>
+                  方案评审
+                </button>
+                <button className="line-link" onClick={() => edit(b.key, "preview")}>
                   预览方案
                 </button>
-                <button className="line-link" onClick={() => save(copyBlueprint(b))}>
+                <button className="line-link" onClick={() => save(copyBlueprint(b), b.key)}>
                   <Copy size={15} />
                   复制一份
                 </button>
@@ -180,7 +189,7 @@ function MyDesigns({ routes, save }: { routes: ComputingRoute[]; save: (b: Bluep
         >
           <p>
             「{target.overview.title || "未命名方案"}
-            」的模块、用例和首周勾选会一并删除，无法恢复。原定制方案和其他记录不受影响。
+            」的模块、用例、首周勾选和评审修改记录会一并删除，无法恢复。原定制方案和其他记录不受影响。
           </p>
           <div className="actions">
             <button className="btn secondary" onClick={() => remove(undefined)}>
@@ -217,6 +226,7 @@ export default function Computing() {
   const current = shelf.designs.find((s) => s.key === key)
   const project = shelf.projects.find((p) => p.key === key)
   const chosen = shelf.compared.flatMap((id) => routes.filter((r) => r.item.id === id))
+  const jump = useRef<((root: HTMLElement) => HTMLElement | null) | undefined>(undefined)
   const last = useRef("")
   useEffect(() => {
     if (fragment === last.current) return
@@ -224,13 +234,20 @@ export default function Computing() {
     if (!fragment || fragment === "browse") window.scrollTo({ top: 0, behavior: "instant" })
     const el = root.current
     if (!el) return
+    const destination = jump.current?.(el)
+    jump.current = undefined
+    if (destination) {
+      destination.focus({ preventScroll: true })
+      destination.scrollIntoView({ block: "center", behavior: "instant" })
+      return
+    }
     el.focus({ preventScroll: true })
     if (fragment && fragment !== "browse")
       el.scrollIntoView({ block: "start", behavior: "instant" })
   }, [fragment])
-  function save(b: Blueprint) {
+  function save(b: Blueprint, copiedFrom?: string) {
     if (storage === "reading") return
-    change({ type: "createDesign", value: b })
+    change({ type: "createDesign", value: b, copiedFrom })
     edit(b.key)
   }
   async function start(r: ComputingRoute, carry = false) {
@@ -274,7 +291,10 @@ export default function Computing() {
             b={current}
             routes={routes}
             part={Object.hasOwn(parts, part) ? (part as Part) : "idea"}
-            changePart={(p) => edit(current.key, p)}
+            changePart={(p, locate) => {
+              jump.current = locate
+              edit(current.key, p)
+            }}
             back={back}
             mine={() => openView("mine")}
           />

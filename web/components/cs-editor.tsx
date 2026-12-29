@@ -1,16 +1,33 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, ArrowRight, Check, Download, FolderOpen, Printer } from "lucide-react"
+import dynamic from "next/dynamic"
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Download,
+  FolderOpen,
+  Printer,
+  ClipboardCheck,
+} from "lucide-react"
 import { type Blueprint, type DesignEdit } from "@/lib/blueprint"
 import { findReference, type ComputingRoute } from "@/lib/computing"
 import { designReport, designMarkdown, inspectDesign, parts, type Part } from "@/lib/design-review"
 import { usePortal } from "./portal"
 import { DataFields, FeatureFields, IdeaFields, TestFields, WeekFields } from "./cs-fields"
 
+const Assessment = dynamic(() => import("./design-assessment"), {
+  loading: () => (
+    <p className="tip" role="status">
+      正在检查这份方案…
+    </p>
+  ),
+})
+
 function Preview({ b, route }: { b: Blueprint; route?: ComputingRoute }) {
-  const { verify, revisionIssue, say } = usePortal()
-  const sections = designReport(b, route)
+  const { verify, revisionIssue, say, shelf } = usePortal()
+  const sections = designReport(b, route, shelf.designReviews[b.key]?.services)
   const md = designMarkdown(sections)
   const [confirmed, confirm] = useState<string>()
   const [pending, wait] = useState(false)
@@ -146,12 +163,15 @@ export default function Editor({
   b: Blueprint
   routes: ComputingRoute[]
   part: Part
-  changePart: (p: Part) => void
+  changePart: (p: Part, locate?: (root: HTMLElement) => HTMLElement | null) => void
   back: () => void
   mine: () => void
 }) {
   const { change, storage, revisionIssue } = usePortal()
   const { issues, covered, core } = inspectDesign(b)
+  // Keep the previous local checklist while visiting other chapters of
+  // this design. AI replies, draft edits and grants never leave Assessment.
+  const [baseline, saveBaseline] = useState<{ id: string; problem: string }[]>()
   const pos = steps.indexOf(part)
   const ref = b.origin ?? b.reading
   const route = findReference(routes, ref)
@@ -183,21 +203,36 @@ export default function Editor({
                 : "仅当前页面"}
           </p>
           <nav aria-label="技术方案章节">
-            {steps.map((p, i) => (
-              <button
-                key={p}
-                aria-current={part === p ? "step" : undefined}
-                onClick={() => changePart(p)}
-              >
-                <span>{parts[p]}</span>
-                {i < steps.length - 1 && !issues.some((issue) => issue.part === p) && (
-                  <>
-                    <Check size={16} aria-hidden="true" />
-                    <span className="sr-only">基本内容已填写</span>
-                  </>
-                )}
-              </button>
-            ))}
+            {steps
+              .filter((p) => p !== "review")
+              .map((p) => (
+                <button
+                  key={p}
+                  aria-current={part === p ? "step" : undefined}
+                  onClick={() => changePart(p)}
+                >
+                  <span>{parts[p]}</span>
+                  {p !== "preview" && !issues.some((issue) => issue.part === p) && (
+                    <>
+                      <Check size={16} aria-hidden="true" />
+                      <span className="sr-only">基本内容已填写</span>
+                    </>
+                  )}
+                </button>
+              ))}
+            <button
+              className="assessment-open"
+              aria-current={part === "review" ? "step" : undefined}
+              onClick={() => changePart("review")}
+            >
+              <span>
+                <ClipboardCheck size={17} />
+                方案评审
+              </span>
+              <span className="assessment-method">
+                本机检查 · 可选 AI <ArrowRight size={14} />
+              </span>
+            </button>
           </nav>
           <p className="cs-meter">
             首版用例覆盖{" "}
@@ -206,7 +241,7 @@ export default function Editor({
             </strong>
           </p>
           <p className="tip">按已写预期的功能计数，未运行测试。</p>
-          {issues.length > 0 && (
+          {part !== "review" && issues.length > 0 && (
             <div className="cs-gap">
               <strong>可以先补这里</strong>
               <p>{issues[0].message}</p>
@@ -233,6 +268,16 @@ export default function Editor({
           {part === "data" && <DataFields {...fields} />}
           {part === "cases" && <TestFields {...fields} />}
           {part === "week" && <WeekFields {...fields} />}
+          {part === "review" && (
+            <Assessment
+              b={b}
+              route={paused ? undefined : route}
+              paused={paused}
+              go={changePart}
+              previous={baseline}
+              savePrevious={saveBaseline}
+            />
+          )}
           {part === "preview" &&
             (!paused ? (
               <Preview b={b} route={route} />

@@ -1,0 +1,511 @@
+/* The optional review shares the six chapter controls and their keyboard path. */
+.cs-editor nav .assessment-open {
+  grid-column: 1/-1;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border: 1px solid var(--edge);
+  margin-top: 6px;
+  padding: 10px 12px;
+}
+.cs-editor nav .assessment-open[aria-current] {
+  border-color: var(--green);
+}
+.assessment-open > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.assessment-method {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 450;
+}
+.assessment-open[aria-current] .assessment-method {
+  color: inherit;
+}
+.assessment {
+  min-width: 0;
+  line-height: 1.7;
+  scroll-margin-top: 6px;
+}
+.assessment-tabs,
+.assessment-between,
+.assessment-offer,
+.assessment-caption,
+.assessment-chapter > div:first-child,
+.assessment-focus {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: space-between;
+}
+.assessment-tabs {
+  gap: 26px;
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--line);
+  margin-top: 12px;
+}
+.assessment-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 520;
+  font-size: 0.875rem;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  min-height: 49px;
+  padding-top: 3px;
+}
+.assessment-tabs button[aria-pressed="true"] {
+  border-color: var(--ink);
+  font-weight: 660;
+  color: var(--ink);
+}
+.assessment-tabs button span {
+  font-size: 0.875rem;
+}
+.assessment-tabs button[aria-pressed="true"] span {
+  font-weight: 650;
+  color: var(--green);
+}
+.assessment-tabs svg {
+  color: var(--green);
+}
+.assessment-between,
+.assessment-offer {
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.assessment-intro,
+.assessment-meta,
+.assessment-offer,
+.assessment-raw,
+.assessment-permit,
+.assessment-preview dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+.assessment-intro {
+  padding: 10px 0;
+}
+.assessment .assessment-scope {
+  margin: 0 0 14px;
+}
+.assessment-intro .line-link {
+  flex: none;
+}
+.assessment-offer {
+  margin-top: 15px;
+}
+.assessment .cs-actions {
+  gap: 10px 20px;
+  margin-top: 18px;
+}
+.assessment .line-link {
+  color: var(--ink);
+}
+.assessment .assessment-skip {
+  color: var(--muted);
+}
+.assessment-entry,
+.assessment-history li {
+  border-block-start: 1px solid var(--line);
+}
+.assessment-entry:last-child,
+.assessment-history li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.assessment .assessment-entry h4,
+.assessment .assessment-history h4 {
+  margin: 0;
+  letter-spacing: normal;
+}
+.assessment-caption {
+  text-align: left;
+  width: 100%;
+  padding: 21px 0;
+  gap: 12px;
+  color: var(--ink);
+}
+.assessment-title {
+  display: block;
+  font-size: clamp(1.0625rem, 1.32vw, 1.375rem);
+  font-weight: 650;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.assessment-caption .assessment-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 13px;
+  font-weight: 450;
+  margin-top: 5px;
+  font-size: 0.875rem;
+}
+.assessment-caption[aria-expanded="true"] {
+  padding-bottom: 14px;
+}
+.assessment-caption[aria-expanded="true"] svg,
+.assessment-chapter button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.assessment-urgent {
+  color: #9b360e;
+  font-weight: 600;
+}
+.assessment-answer {
+  padding-bottom: 24px;
+}
+.assessment-notes > div,
+.assessment-preview > div,
+.assessment-pair > div {
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.assessment-notes > div + div,
+.assessment-pair > div + div {
+  margin-top: 10px;
+}
+.assessment-notes dt,
+.assessment-pair dt {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.8;
+}
+.assessment-notes dd,
+.assessment-pair dd,
+.assessment-original p,
+.assessment-quote,
+.assessment-preview dd,
+.assessment-choices label > span > span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.assessment-quote,
+.assessment-original,
+.assessment-raw pre {
+  padding: 14px 18px;
+  border-radius: var(--round);
+  background: var(--wash);
+  font-size: 1rem;
+}
+.assessment-quote {
+  margin-bottom: 17px;
+}
+.assessment-quote span {
+  display: inline-block;
+  margin-right: 14px;
+  font-weight: 610;
+}
+.assessment-original p {
+  margin-top: 4px;
+}
+.assessment-edit {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--edge);
+}
+.assessment-edit > .cs-field {
+  margin-top: 14px;
+}
+.assessment-edit textarea {
+  background: var(--paper);
+}
+.assessment-callout,
+.assessment-confirm {
+  background: var(--hint);
+  color: var(--green);
+  padding: 14px 18px;
+  margin: 16px 0;
+  border-radius: var(--round);
+  font-size: 1rem;
+}
+.assessment-callout a,
+.assessment-consent a,
+.assessment-raw summary {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.assessment-callout a {
+  margin-left: 0.5em;
+}
+.assessment-callout p {
+  margin-top: 4px;
+}
+.assessment-callout .line-link {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.assessment-status .assessment-callout {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding-block: 10px;
+  font-weight: 530;
+}
+.assessment-status .cs-actions {
+  margin-top: 0;
+}
+.assessment-cleared {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+}
+.assessment-cleared svg {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.assessment-history ol {
+  margin-top: 18px;
+  list-style: none;
+}
+.assessment-history li {
+  padding-block: 20px 12px;
+}
+.assessment-history .assessment-between {
+  margin-bottom: 12px;
+}
+.assessment-pair {
+  margin-bottom: 5px;
+  font-size: 1rem;
+}
+.assessment-pair dt {
+  color: var(--muted);
+}
+.assessment-history .cs-sub {
+  margin-top: 20px;
+}
+.assessment-history .erase {
+  margin-top: 12px;
+}
+.assessment-confirm .cs-actions {
+  margin-top: 6px;
+}
+.assessment .assessment-consent h4 {
+  margin-top: 22px;
+}
+.assessment-focus {
+  justify-content: flex-start;
+  margin: 20px 0 12px;
+  flex-wrap: wrap;
+  font-weight: 580;
+}
+.cs-workspace .assessment-focus select {
+  width: auto;
+  max-width: 100%;
+  min-width: 12em;
+  margin-top: 0;
+  font-weight: 450;
+}
+.assessment-parts {
+  margin: 15px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+.assessment-chapter {
+  border-top: 1px solid var(--line);
+}
+.assessment-chapter > div:first-child {
+  min-height: 58px;
+}
+.assessment-chapter button {
+  gap: 7px;
+}
+.assessment-count {
+  margin-left: auto;
+  font-weight: 450;
+  color: var(--muted);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.assessment-consent :is(label:not(.assessment-focus), .assessment-permit label) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.assessment-consent input[type="checkbox"] {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+.assessment-choices {
+  min-width: 0;
+  padding: 0 0 10px 28px;
+}
+.assessment-consent .assessment-choices label {
+  align-items: flex-start;
+  padding: 11px 0;
+}
+.assessment-choices label + label {
+  border-top: 1px solid var(--line);
+}
+.assessment-choices input,
+.assessment-permit input {
+  margin-top: 4px;
+}
+.assessment-choices small {
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin-left: 10px;
+}
+.assessment-choices label > span,
+.assessment-permit label {
+  min-width: 0;
+}
+.assessment-choices label > span > span {
+  display: block;
+  font-size: 1rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.assessment-consent > .assessment-meta {
+  margin-top: 12px;
+  color: var(--ink);
+  font-weight: 610;
+}
+.assessment-preview {
+  margin-top: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.assessment-preview > div {
+  grid-template-columns: minmax(130px, 24%) minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  padding-block: 11px;
+}
+.assessment-raw summary {
+  min-height: 44px;
+  line-height: 44px;
+}
+.assessment-raw pre {
+  white-space: pre-wrap;
+  font: inherit;
+  color: var(--ink);
+  margin-bottom: 14px;
+}
+.assessment-permit {
+  margin: 18px 0 7px;
+  padding-block: 10px;
+  color: var(--ink);
+  border-block: 1px solid var(--line);
+  min-width: 0;
+}
+.assessment .assessment-permit label {
+  align-items: flex-start;
+  padding: 9px 0;
+}
+.assessment-message:not(:empty) {
+  margin-top: 15px;
+  color: #9b360e;
+  font-weight: 550;
+}
+.assessment-raw summary:focus-visible,
+.assessment :is(h4, div, p)[tabindex="-1"]:focus-visible,
+.assessment:focus-visible {
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .assessment-tabs button:hover {
+    color: var(--ink);
+    border-color: var(--green);
+  }
+  .assessment-caption:hover .assessment-title,
+  .assessment-chapter button:hover {
+    color: var(--green);
+  }
+}
+@media (max-width: 1024px) {
+  .cs-editor nav .assessment-open {
+    gap: 3px 6px;
+  }
+  .assessment-method svg {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .assessment .assessment-consent h4 {
+    margin-top: 18px;
+  }
+  .assessment-tabs {
+    gap: 12px;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+  .assessment-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    font-size: 0.875rem;
+  }
+  .assessment-caption {
+    padding-block: 17px;
+  }
+  .assessment-title {
+    font-size: 1.0625rem;
+  }
+  .assessment-notes > div,
+  .assessment-preview > div,
+  .assessment-pair > div {
+    display: block;
+  }
+  .assessment-notes > div + div {
+    margin-top: 15px;
+  }
+  .assessment-notes dd,
+  .assessment-preview dd {
+    margin-top: 3px;
+  }
+  .assessment-preview dt {
+    font-weight: 580;
+    color: var(--ink);
+  }
+  .assessment-choices {
+    padding-left: 0;
+  }
+  .assessment-callout,
+  .assessment-original,
+  .assessment-quote {
+    padding: 12px 14px;
+  }
+  .assessment .cs-actions {
+    gap: 6px 16px;
+  }
+  .assessment-consent .assessment-focus {
+    flex-wrap: nowrap;
+  }
+  .cs-workspace .assessment-focus select {
+    min-width: 0;
+    flex: 1;
+  }
+  .assessment-intro .line-link {
+    gap: 4px;
+  }
+}
+@media (max-width: 380px) {
+  .assessment-tabs {
+    gap: 4px;
+  }
+  .assessment-tabs button {
+    gap: 3px;
+  }
+  .assessment-tabs button svg {
+    display: none;
+  }
+  .assessment-chapter > div:first-child {
+    gap: 6px;
+  }
+  .assessment-chapter button {
+    gap: 3px;
+  }
+  .assessment .cs-actions {
+    gap: 6px 12px;
+  }
+}

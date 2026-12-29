@@ -18,10 +18,11 @@ export const parts = {
   data: "数据与接口",
   cases: "测试用例",
   week: "首周任务",
+  review: "方案评审",
   preview: "预览与导出",
 } as const
 export type Part = keyof typeof parts
-type Section = Exclude<Part, "preview">
+type Section = Exclude<Part, "preview" | "review">
 const filled = (...values: string[]) => values.every((s) => s.trim().length > 0)
 export function completeCase(t: TestExample) {
   return !!t.feature && filled(t.input, t.expected)
@@ -242,7 +243,7 @@ export function designReport(
       "技术评审记录",
       "曾收到" +
         reviewed.map((s) => serviceNames[s]).join("、") +
-        "的方案建议。具体采纳情况由本人说明，未据此判定程序正确。",
+        "的方案评审回复。具体采纳情况由本人说明，未据此判定程序正确。",
     ])
   }
   if (issues.length)

@@ -35,7 +35,7 @@ import { Trace } from "./cs-browser"
 import { usePortal } from "./portal"
 
 type Sheet = { b: Blueprint; write: (e: DesignEdit) => void }
-function Field({
+export function Field({
   label,
   value,
   set,
@@ -508,6 +508,7 @@ export function DataFields({ b, write }: Sheet) {
                       : ""}
                   </span>
                   <select
+                    data-access={f.id}
                     value={
                       b.access.find((a) => a.feature === f.id && a.entity === e.id)?.mode ?? ""
                     }
@@ -634,7 +635,11 @@ export function TestFields({ b, write }: Sheet) {
             <div className="cs-pair">
               <label className="cs-field">
                 关联功能
-                <select value={c.feature} onChange={(e) => patch({ feature: e.target.value })}>
+                <select
+                  data-link="feature"
+                  value={c.feature}
+                  onChange={(e) => patch({ feature: e.target.value })}
+                >
                   <option value="">未关联</option>
                   {b.features.map((t, j) => (
                     <option value={t.id} key={t.id}>

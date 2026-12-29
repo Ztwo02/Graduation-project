@@ -48,6 +48,9 @@
     .cs-demo button,
     .cs-topics button,
     .cs-editor nav button,
+    .assessment-tabs button,
+    .assessment-caption,
+    .assessment-chapter button,
     .plan-continue {
       transition: transform 125ms var(--ease-out-ui);
     }
@@ -55,11 +58,16 @@
     .cs-demo button:active,
     .cs-topics button:active,
     .cs-editor nav button:active,
+    .assessment-tabs button:not(:disabled):active,
+    .assessment-caption:active,
+    .assessment-chapter button:active,
     .plan-continue:not(:disabled):active {
       transform: scale(0.985);
     }
     .plan-detail summary > svg,
     .cs-more summary > svg,
+    .assessment-caption > svg,
+    .assessment-chapter button > svg,
     .plan-heading svg {
       transition: transform 150ms var(--ease-out-ui);
     }
