@@ -7,6 +7,8 @@ export const trackNames = {
   search: "搜索与推荐",
   data: "数据分析与预测",
   graphics: "图形与 AR",
+  ai: "AI 应用与评测",
+  device: "嵌入式与物联网",
   other: "其他方向",
 } as const
 export type Track = keyof typeof trackNames

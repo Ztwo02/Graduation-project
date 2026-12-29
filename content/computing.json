@@ -1,0 +1,1181 @@
+{
+  "study-room-01": {
+    "title": "自习座位预约的时间冲突检测",
+    "work": "study-room",
+    "original": "起航自习室（共享自习室）线上项目_前端",
+    "track": "algorithm",
+    "audience": "在同一天分时预约自习座位的学生",
+    "stack": "TypeScript + Vitest + 时间轴页面",
+    "reason": "把时刻换成分钟，用纯函数比对区间。先跑通单座的边界，再画界面。",
+    "contract": "canBook(seatId, startMin, endMin, bookings) → 允许或冲突的预约编号",
+    "invalid": {
+      "input": "A 座 10:00–10:00",
+      "expected": "拒绝零时长，保留原有预约"
+    },
+    "features": [
+      {
+        "name": "判断时段冲突",
+        "module": "时段判定器",
+        "logic": "只查同座有效预约。两个开始时刻的较大值小于两个结束时刻的较小值才算重叠。",
+        "input": "A 座已有 9:00–10:00，申请 9:30–10:30",
+        "expected": "拒绝申请，返回原预约编号"
+      },
+      {
+        "name": "取消后重新预约",
+        "module": "预约记录表",
+        "logic": "按预约编号标记取消。重新申请时跳过已取消记录。",
+        "input": "只取消 A 座 9:00–10:00 的唯一预约，再订相同时段",
+        "expected": "允许重订，旧预约仍标为已取消"
+      }
+    ],
+    "later": {
+      "name": "同时抢座",
+      "module": "数据库事务",
+      "logic": "需要两个独立会话和并发校验，单次函数调用证明不了。"
+    },
+    "data": [
+      {
+        "name": "预约",
+        "fields": "bookingId, seatId, startMin, endMin, status",
+        "constraint": "编号唯一。分钟数在 0 到 1440 之间，开始小于结束，结束点不占用。"
+      }
+    ],
+    "edge": {
+      "input": "A 座已有 9:00–10:00，申请 10:00–11:00",
+      "expected": "允许。相接的两个区间没有共用分钟"
+    }
+  },
+  "study-room-02": {
+    "title": "自习室连续空档的查找与推荐",
+    "work": "study-room",
+    "original": "起航自习室（共享自习室）线上项目_前端",
+    "track": "search",
+    "audience": "想一次坐满两小时的自习室使用者",
+    "stack": "Python + pytest + CSV",
+    "reason": "先用表格画出空档，再用固定数据核对两种排序。",
+    "contract": "findSlots(seats, open, close, duration) → 可用座位与最早开始时间列表",
+    "invalid": {
+      "input": "使用时长为 −30 分钟",
+      "expected": "拒绝查询，提示填写正时长"
+    },
+    "features": [
+      {
+        "name": "查连续空档",
+        "module": "区间合并器",
+        "logic": "按座位合并相交的占用段，裁到营业区间内，再取补集。只保留能连续坐满的空档。",
+        "input": "营业 9–13 点，A 座 10–12 点已占，需 2 小时",
+        "expected": "A 座没有连续 2 小时，不列入结果"
+      },
+      {
+        "name": "比较推荐顺序",
+        "module": "座位排序器",
+        "logic": "分别按开始时间升序和剩余空闲时长降序排列，同值按座位编号升序。",
+        "input": "A 空 9–11 点，B 空 10–13 点，需 2 小时",
+        "expected": "按开始时间 A 在前，按余量 B 在前"
+      }
+    ],
+    "later": {
+      "name": "跨天预约",
+      "module": "营业日历",
+      "logic": "要引入日期和闭馆规则，先保留同日时间轴。"
+    },
+    "data": [
+      {
+        "name": "占用段",
+        "fields": "seatId, start, end",
+        "constraint": "使用同日分钟，开始计入，结束不计入。"
+      },
+      {
+        "name": "营业时段",
+        "fields": "open, close",
+        "constraint": "开门早于关门，计算时不允许越过关门时间。"
+      }
+    ],
+    "edge": {
+      "input": "营业 9–13 点，A 座 9–11 点已占，需 2 小时",
+      "expected": "返回 A 座 11 点，恰好在关门时结束"
+    }
+  },
+  "faculty-01": {
+    "title": "毕业选题的名额冲突控制",
+    "work": "faculty",
+    "original": "基于本科高校实际情况的毕业论文选题信息管理系统",
+    "track": "backend",
+    "audience": "同时申请同一导师最后一个课题名额的学生",
+    "stack": "Java + Spring Boot + PostgreSQL",
+    "reason": "用两个本地连接同时提交。用事务把扣减余量和登记申请放在一起，对照分步读写。",
+    "contract": "confirm(topicId, studentId, requestId) → 已确认、重复或名额已满",
+    "invalid": {
+      "input": "提交不存在的课题编号",
+      "expected": "提示课题不存在，不创建申请"
+    },
+    "features": [
+      {
+        "name": "确认最后一个名额",
+        "module": "名额事务",
+        "logic": "仅在余量大于零时更新并核对影响行数。登记失败时撤销本次扣减。",
+        "input": "课题余量 1，甲先确认，提交后乙再确认",
+        "expected": "甲成功，乙收到已满，余量为 0"
+      },
+      {
+        "name": "撤销已确认申请",
+        "module": "申请状态机",
+        "logic": "仅首次从已确认变为已撤销时归还一个名额，与更新状态一起提交。",
+        "input": "已满的课题上，甲连续两次撤销同一申请",
+        "expected": "只释放 1 个名额，第二次不再增加"
+      }
+    ],
+    "later": {
+      "name": "候补递补",
+      "module": "队列调度",
+      "logic": "需先确定排队顺序和超时规则，首版只验证容量。"
+    },
+    "data": [
+      {
+        "name": "课题",
+        "fields": "topicId, quota, remaining",
+        "constraint": "余量为整数，介于 0 与总名额之间。"
+      },
+      {
+        "name": "申请",
+        "fields": "requestId, topicId, studentId, state",
+        "constraint": "请求号唯一，同一学生在同一课题最多有一条有效确认。"
+      }
+    ],
+    "edge": {
+      "input": "最后 1 个名额，甲乙在两个会话同时提交",
+      "expected": "总共 1 条有效确认，余量为 0，不规定谁先成功"
+    }
+  },
+  "faculty-02": {
+    "title": "选题申请的退回与重交流程",
+    "work": "faculty",
+    "original": "基于本科高校实际情况的毕业论文选题信息管理系统",
+    "track": "web",
+    "audience": "需要按导师意见修改选题后再次提交的学生",
+    "stack": "Vue + TypeScript + Vitest",
+    "reason": "先用状态表覆盖两个角色，再用同一张表控制按钮和提示。",
+    "contract": "transition(state, role, event, feedback) → 新状态与可用动作",
+    "invalid": {
+      "input": "导师退回待审表单但意见全是空格",
+      "expected": "要求填写意见，保留待审状态"
+    },
+    "features": [
+      {
+        "name": "限制申请操作",
+        "module": "状态转换表",
+        "logic": "只允许学生从草稿或退回提交，只有导师能审核待审申请。",
+        "input": "学生从草稿提交申请",
+        "expected": "转为待审，仅展示导师审核操作"
+      },
+      {
+        "name": "保留修改意见",
+        "module": "版本记录",
+        "logic": "退回时记录意见和原版本，重交生成新版本并关联原意见。",
+        "input": "导师填“缩小范围”并退回第 1 版，学生修改后再提交",
+        "expected": "第 2 版待审，仍能看到第 1 版的意见"
+      }
+    ],
+    "later": {
+      "name": "真实权限管理",
+      "module": "身份服务",
+      "logic": "演示角色切换只验证界面流程，真实权限还需服务端校验。"
+    },
+    "data": [
+      {
+        "name": "申请版本",
+        "fields": "id, revision, state, previousRevision",
+        "constraint": "同一申请的版本号递增，已通过时不允许继续提交。"
+      },
+      {
+        "name": "审核意见",
+        "fields": "id, revision, feedback",
+        "constraint": "退回必须填写意见，并绑定被审核的版本。"
+      }
+    ],
+    "edge": {
+      "input": "学生对已待审的申请再次点击提交",
+      "expected": "拒绝重复动作，版本号和状态不变"
+    }
+  },
+  "view-campus-01": {
+    "title": "面向新生的校园活动地图",
+    "work": "view-campus",
+    "original": "ViewCampus 视校园",
+    "track": "web",
+    "audience": "第一次去陌生场地参加活动的新生",
+    "stack": "Vue + SVG 校区图 + 本地 JSON",
+    "reason": "自绘一张小地图，用场地编号连接列表与图上标记，无需真实定位。",
+    "contract": "locate(eventId, venues) → 场地编号、名称和图上坐标",
+    "invalid": {
+      "input": "活动引用的场地编号不存在",
+      "expected": "展示待核对提示，不定位到默认原点"
+    },
+    "features": [
+      {
+        "name": "从活动定位场地",
+        "module": "场地索引",
+        "logic": "先按日期和类别筛选活动，再按场地编号查坐标，高亮对应点。",
+        "input": "读书会关联 V2，V2 坐标为 (40, 60)",
+        "expected": "高亮 V2，在 (40, 60) 显示读书会"
+      },
+      {
+        "name": "区分同名教室",
+        "module": "场地详情",
+        "logic": "以楼名、房号和唯一编号拼出完整名称，不用房号做主键。",
+        "input": "东楼和西楼都有 101，活动绑定西楼 V3",
+        "expected": "详情展示西楼 101，东楼不高亮"
+      }
+    ],
+    "later": {
+      "name": "步行导航",
+      "module": "路径规划",
+      "logic": "需要道路连通数据，首版只回答活动在哪里。"
+    },
+    "data": [
+      {
+        "name": "活动",
+        "fields": "eventId, startAt, category, venueId",
+        "constraint": "每条活动只关联一个场地编号。"
+      },
+      {
+        "name": "场地",
+        "fields": "venueId, building, room, x, y",
+        "constraint": "场地编号唯一，坐标限制在自绘图的边界内。"
+      }
+    ],
+    "edge": {
+      "input": "V1 位于图左上角 (0, 0)，活动绑定 V1",
+      "expected": "零坐标也有效，标记显示在左上角"
+    }
+  },
+  "view-campus-02": {
+    "title": "校园活动变更的差异提醒",
+    "work": "view-campus",
+    "original": "ViewCampus 视校园",
+    "track": "backend",
+    "audience": "只想收到已收藏活动重要变化的学生",
+    "stack": "Python + SQLite + pytest",
+    "reason": "把两版清单保存在本地，用唯一约束避免同一变更被重复处理。",
+    "contract": "diff(oldEvents, newEvents, savedIds) → 带有变更前后值的站内提醒",
+    "invalid": {
+      "input": "同一版本有两个 E1，地点不同",
+      "expected": "拒绝本次导入，指出重复编号"
+    },
+    "features": [
+      {
+        "name": "识别关键变更",
+        "module": "版本比较器",
+        "logic": "按编号配对，仅检查收藏活动的时间、地点和状态，忽略标题润色。",
+        "input": "已收藏 E1，地点由 A101 改为 B202",
+        "expected": "生成 1 条地点提醒，列出 A101 与 B202"
+      },
+      {
+        "name": "避免重复提醒",
+        "module": "提醒存储",
+        "logic": "用收藏人、活动、版本和字段组成唯一键，重复写入时跳过。",
+        "input": "同一学生连续两次导入 E1 的第 2 版地点变更",
+        "expected": "保留 1 条地点提醒"
+      }
+    ],
+    "later": {
+      "name": "发送手机通知",
+      "module": "通知渠道",
+      "logic": "需要设备授权与送达验证，首版仅展示本地提醒。"
+    },
+    "data": [
+      {
+        "name": "活动版本",
+        "fields": "eventId, version, title, room, time, status",
+        "constraint": "活动和版本联合唯一，旧版不会覆盖新版。"
+      },
+      {
+        "name": "收藏",
+        "fields": "readerId, eventId",
+        "constraint": "使用虚构编号，每人每活动最多收藏一次。"
+      }
+    ],
+    "edge": {
+      "input": "已收藏 E1，仅标题多了“欢迎”二字",
+      "expected": "不生成提醒，保留新版标题供查看"
+    }
+  },
+  "contest-01": {
+    "title": "高校竞赛报名的材料校验",
+    "work": "contest",
+    "original": "基于Web的大学生计算机设计大赛报名网站的开发",
+    "track": "web",
+    "audience": "需要在报名截止前一次交齐材料的竞赛队伍",
+    "stack": "Java + 本地表单 + JUnit",
+    "reason": "把报名限制写成独立规则，每次返回全部错误位置，避免只修一项又被退回。",
+    "contract": "validate(team, files, stage) → 缺项与字段位置清单",
+    "invalid": {
+      "input": "队伍人数填成负数",
+      "expected": "标出人数错误，阻止提交"
+    },
+    "features": [
+      {
+        "name": "提交前检查材料",
+        "module": "报名规则表",
+        "logic": "按自拟简章检查人数、队名和附件编号，收集缺项后一次展示。",
+        "input": "规则要求 2–4 人及作品说明，3 人小组缺说明",
+        "expected": "仅指出作品说明缺失，保留队伍草稿"
+      },
+      {
+        "name": "修改后重新提交",
+        "module": "重提控制器",
+        "logic": "只有退回的版本可以重提，补齐后再次运行完整校验。",
+        "input": "第 1 版缺说明被退回，学生补齐说明并提交",
+        "expected": "生成第 2 版待审记录，保留退回原因"
+      }
+    ],
+    "later": {
+      "name": "文件内容审查",
+      "module": "附件解析器",
+      "logic": "首版只使用模拟文件清单，文件名不能证明内容合规。"
+    },
+    "data": [
+      {
+        "name": "报名表",
+        "fields": "teamId, name, memberCount, revision, stage",
+        "constraint": "人数取正整数，队名去空格后非空。"
+      },
+      {
+        "name": "材料清单",
+        "fields": "teamId, revision, fileType, fileId",
+        "constraint": "一条材料必须绑定明确版本，旧版附件不得自动算作新版。"
+      }
+    ],
+    "edge": {
+      "input": "其余材料齐全，人数刚好 4 人，允许范围为 2–4 人",
+      "expected": "通过人数检查，允许提交"
+    }
+  },
+  "contest-02": {
+    "title": "竞赛作品与评委的均衡分配",
+    "work": "contest",
+    "original": "基于Web的大学生计算机设计大赛报名网站的开发",
+    "track": "algorithm",
+    "audience": "要给每份参赛作品安排合适评委的竞赛组织者",
+    "stack": "Python + pytest + 分配矩阵",
+    "reason": "把回避和容量作为硬限制，先手算可行解，再比较轮流分配与带回退的分配。",
+    "contract": "assign(entries, judges, exclusions, limit) → 评委名单与未分配原因",
+    "invalid": {
+      "input": "回避表使用不存在的评委编号",
+      "expected": "报告编号错误，暂停分配"
+    },
+    "features": [
+      {
+        "name": "避开有冲突的评委",
+        "module": "约束检查器",
+        "logic": "每件作品需一位评委。排除必须回避与已达上限的人，无法分配时保留缺口。",
+        "input": "作品 P1 需 1 人，甲须回避，乙有空额",
+        "expected": "只将 P1 分给乙"
+      },
+      {
+        "name": "平衡每人工作量",
+        "module": "负载排序器",
+        "logic": "在可行候选中先选负载最小的人。同负载按编号，遇到死路回退一项再试。",
+        "input": "甲已有 2 件，乙有 1 件，上限均为 3，P2 无回避",
+        "expected": "P2 分给乙，两人均为 2 件"
+      }
+    ],
+    "later": {
+      "name": "全局最优证明",
+      "module": "求解器",
+      "logic": "有限回退未必最优，先展示冲突数、缺口和负载差。"
+    },
+    "data": [
+      {
+        "name": "评委",
+        "fields": "judgeId, capacity, assigned",
+        "constraint": "负载不得超过上限。"
+      },
+      {
+        "name": "回避关系",
+        "fields": "entryId, judgeId",
+        "constraint": "组合唯一，列出的组合禁止分配。"
+      }
+    ],
+    "edge": {
+      "input": "仅 1 名评委，P1 恰好需回避该评委",
+      "expected": "P1 标为未分配并解释回避原因，不放宽规则"
+    }
+  },
+  "camera-01": {
+    "title": "租售共用库存的冲突处理",
+    "work": "camera",
+    "original": "摄影器材多模式交易平台",
+    "track": "backend",
+    "audience": "需要同时处理相机出租与销售的店员",
+    "stack": "PostgreSQL + Python + 两个独立数据库连接",
+    "reason": "用同一设备编号做条件更新。通过两个会话观察竞争时库存和订单是否一起改变。",
+    "contract": "claim(deviceId, mode, orderId) → 成功、重复或已占用",
+    "invalid": {
+      "input": "请求包含未知交易类型",
+      "expected": "不改设备状态，不写订单"
+    },
+    "features": [
+      {
+        "name": "占用可用设备",
+        "module": "库存事务",
+        "logic": "只把空闲设备改成租出或已售，更新成功后再写订单，任一步失败就回滚。",
+        "input": "设备 C1 空闲，先出租 C1，再销售 C1",
+        "expected": "租单成功，销售被拒，C1 仍为租出"
+      },
+      {
+        "name": "按原单释放设备",
+        "module": "取消处理器",
+        "logic": "只撤销当前有效租单，订单编号与设备当前持有单一致时才释放。",
+        "input": "租单 R1 已取消，R2 正在租用，再次取消 R1",
+        "expected": "R2 保持有效，C1 仍在租用"
+      }
+    ],
+    "later": {
+      "name": "在线支付",
+      "module": "支付回调",
+      "logic": "实际扣款和对账依赖外部服务，先只检验库存状态。"
+    },
+    "data": [
+      {
+        "name": "设备",
+        "fields": "deviceId, state, activeOrder",
+        "constraint": "一个设备同一时刻最多关联一个有效订单。"
+      },
+      {
+        "name": "订单",
+        "fields": "orderId, deviceId, mode, state",
+        "constraint": "编号唯一，已售设备不接受租用。"
+      }
+    ],
+    "edge": {
+      "input": "同时租用和购买唯一一台空闲相机",
+      "expected": "仅 1 笔成功，设备状态与成功订单一致"
+    }
+  },
+  "camera-02": {
+    "title": "租赁器材的归还缓冲排期",
+    "work": "camera",
+    "original": "摄影器材多模式交易平台",
+    "track": "algorithm",
+    "audience": "安排两日相机租借和归还检查的器材管理员",
+    "stack": "TypeScript + Vitest + 日历网格",
+    "reason": "把两天都换算成从首日零点起的分钟数。先画出检查期，再做区间比较。",
+    "contract": "available(deviceId, from, to, rentals, buffer) → 可预约或最早归还检查结束时刻",
+    "invalid": {
+      "input": "归还时刻早于取用时刻",
+      "expected": "拒绝该区间并保留原日历"
+    },
+    "features": [
+      {
+        "name": "预留归还检查时间",
+        "module": "排期冲突判定器",
+        "logic": "每段租期的结束点向后延长 30 分钟，再检查同一设备的有效占用是否重叠。",
+        "input": "C1 已租 9:00–11:00，下一笔从 11:00 开始",
+        "expected": "拒绝，最早从 11:30 开始"
+      },
+      {
+        "name": "处理跨日归还",
+        "module": "时刻转换器",
+        "logic": "日期和时刻一起换算为分钟，保留次日偏移量及检查期。",
+        "input": "C1 首日 23:00 租到次日 0:00，次日 0:00 再租",
+        "expected": "仍在检查，次日 0:30 才可用"
+      }
+    ],
+    "later": {
+      "name": "动态检查时长",
+      "module": "设备规则表",
+      "logic": "需不同器材的检查记录，先固定为半小时。"
+    },
+    "data": [
+      {
+        "name": "租期",
+        "fields": "deviceId, fromMin, toMin, cancelled",
+        "constraint": "以半小时为一格，开始小于结束，已取消的记录不占用。"
+      }
+    ],
+    "edge": {
+      "input": "C1 11:00 归还，下一笔恰好从 11:30 开始",
+      "expected": "允许，检查结束点不占用"
+    }
+  },
+  "eshop-01": {
+    "title": "购物车满减的金额核对",
+    "work": "eshop",
+    "original": "基于.Net平台的网上购物系统的设计与实现（asp.net）",
+    "track": "algorithm",
+    "audience": "需要核对两件商品满减分摊的结算人员",
+    "stack": "TypeScript + Vitest + 本地账单表",
+    "reason": "全部用整数分计算，手算应付总额和两行优惠，单独核对尾差。",
+    "contract": "discount(priceA, priceB, threshold, saving) → 两行分摊金额与实付总额，单位为分",
+    "invalid": {
+      "input": "第一件商品为 −1 分",
+      "expected": "拒绝负价，本次不生成账单"
+    },
+    "features": [
+      {
+        "name": "判断满减门槛",
+        "module": "金额规则器",
+        "logic": "两件商品合计达到 10000 分时减 1000 分，未达到时按原价结算。",
+        "input": "商品 6000 分与 5000 分，满百减十",
+        "expected": "优惠 1000 分，实付 10000 分"
+      },
+      {
+        "name": "按比例分摊优惠",
+        "module": "尾差分配器",
+        "logic": "第一件按金额占比向下取整，第二件拿到总优惠减去第一件后的余额。",
+        "input": "两件 3333 分与 6667 分，共优惠 1000 分",
+        "expected": "分别分摊 333 与 667 分，合计 1000 分"
+      }
+    ],
+    "later": {
+      "name": "优惠叠加",
+      "module": "多规则调度器",
+      "logic": "需要先定优先级，避免分摊差异与叠加差异混在一起。"
+    },
+    "data": [
+      {
+        "name": "结算行",
+        "fields": "sku, priceFen, discountFen, paidFen",
+        "constraint": "所有金额为非负整数分，两行优惠之和等于订单优惠。"
+      }
+    ],
+    "edge": {
+      "input": "固定第一件 6000 分，第二件从 3999 分调到 4000 分",
+      "expected": "前一单无优惠，后一单首次触发 1000 分优惠"
+    }
+  },
+  "eshop-02": {
+    "title": "部分退货后的订单金额核对",
+    "work": "eshop",
+    "original": "基于.Net平台的网上购物系统的设计与实现（asp.net）",
+    "track": "backend",
+    "audience": "按商品逐次受理部分退款的店铺售后人员",
+    "stack": "Python + SQLite + pytest",
+    "reason": "用唯一请求号和只追加的本地流水，重放同一组请求核对余额。",
+    "contract": "refund(requestId, orderId, lineId, quantity) → 本次退款和剩余可退金额",
+    "invalid": {
+      "input": "仅买 1 件，申请退 2 件",
+      "expected": "拒绝超量，流水与余额不变"
+    },
+    "features": [
+      {
+        "name": "按已付明细退款",
+        "module": "明细余额表",
+        "logic": "按下单实付金额退款，先查剩余件数，再扣减当前行余额并写流水。",
+        "input": "三件实付 20、30、50 元，只退第二件",
+        "expected": "本次退 30 元，全单剩余可退 70 元"
+      },
+      {
+        "name": "防止重复入账",
+        "module": "请求去重表",
+        "logic": "相同请求号与内容返回首笔结果。同号不同内容要提示冲突。",
+        "input": "请求 R1 已退 30 元，重放同一 R1",
+        "expected": "返回原流水，无新增退款，累计仍为 30 元"
+      }
+    ],
+    "later": {
+      "name": "接入支付平台",
+      "module": "资金渠道",
+      "logic": "本地流水只核对账目，不证明实际到账。"
+    },
+    "data": [
+      {
+        "name": "订单行",
+        "fields": "orderId, lineId, paidFen, quantity, remaining",
+        "constraint": "单件实付按下单时记录，累计退款不超原实付。"
+      },
+      {
+        "name": "退款",
+        "fields": "requestId, lineId, quantity, refundFen",
+        "constraint": "请求号唯一，流水与行余额一起提交。"
+      }
+    ],
+    "edge": {
+      "input": "三件中已退 20 元与 30 元，再退最后 50 元",
+      "expected": "累计刚好 100 元，剩余可退 0 元"
+    }
+  },
+  "mall-01": {
+    "title": "购物车跨页状态的一致性",
+    "work": "mall",
+    "original": "小程序网上商城",
+    "track": "web",
+    "audience": "在商品页、购物车和结算预览之间切换的买家",
+    "stack": "Vue + Pinia + 组件测试",
+    "reason": "把数量和选中状态放在同一份按规格编号索引的记录中，逐页检查快照。",
+    "contract": "cartReducer(current, event) → 按规格保存的购物车新状态",
+    "invalid": {
+      "input": "把购买数量设置为 −1",
+      "expected": "拒绝更新，保持原数量并提示原因"
+    },
+    "features": [
+      {
+        "name": "同步规格数量",
+        "module": "购物车状态表",
+        "logic": "以规格编号为键累加数量。三个页面都读取同一份状态，合计金额从当前行计算。",
+        "input": "红款 1 件，再从商品页加 2 件红款，返回购物车",
+        "expected": "红款为 3 件，其他规格数量不变"
+      },
+      {
+        "name": "保留选中项",
+        "module": "结算预览器",
+        "logic": "生成预览时只读取已勾选行，返回购物车不清空原选择。",
+        "input": "只勾选蓝款，打开结算预览后返回",
+        "expected": "预览仅有蓝款，返回后仍只勾选蓝款"
+      }
+    ],
+    "later": {
+      "name": "跨设备同步",
+      "module": "用户账户",
+      "logic": "需要登录和多端冲突策略，先在一个浏览器中验证。"
+    },
+    "data": [
+      {
+        "name": "购物车行",
+        "fields": "skuId, quantity, selected, unitPriceFen",
+        "constraint": "同一规格只存一行，数量为非负整数，减为零时删除该行。"
+      }
+    ],
+    "edge": {
+      "input": "唯一一款商品只剩 1 件，执行减 1",
+      "expected": "移除该行，购物车数量和合计都为 0"
+    }
+  },
+  "mall-02": {
+    "title": "多张优惠券的可用性解释",
+    "work": "mall",
+    "original": "小程序网上商城",
+    "track": "backend",
+    "audience": "想知道哪张优惠券能用、为什么不能用的顾客",
+    "stack": "Java + JUnit + JSON 样例",
+    "reason": "把适用范围、门槛和有效期各写成一条可独立测试的规则，固定评估时间。",
+    "contract": "quote(cart, coupon, now) → 可用性、优惠额与原因列表",
+    "invalid": {
+      "input": "券的起始日期晚于到期日期",
+      "expected": "报告券配置错误，优惠金额为 0"
+    },
+    "features": [
+      {
+        "name": "按品类算门槛",
+        "module": "资格计算器",
+        "logic": "只累计券覆盖的品类，满 5000 分减 500 分，购物车其他金额不计入门槛。",
+        "input": "饮料 4800 分、文具 1000 分，使用饮料满减券",
+        "expected": "不可用，饮料还差 200 分"
+      },
+      {
+        "name": "解释多个失败原因",
+        "module": "原因汇总器",
+        "logic": "逐条执行规则，以固定顺序列出所有失败原因，不在第一条失败后中断。",
+        "input": "饮料 3000 分，饮料满减券已经过期",
+        "expected": "同时提示已过期和差 2000 分"
+      }
+    ],
+    "later": {
+      "name": "多券组合优化",
+      "module": "组合搜索",
+      "logic": "需先有叠加规则，暂时只评估单张券。"
+    },
+    "data": [
+      {
+        "name": "券规则",
+        "fields": "couponId, category, minFen, saveFen, validFrom, validUntil",
+        "constraint": "起点计入、终点不计入，优惠不大于门槛。"
+      },
+      {
+        "name": "商品行",
+        "fields": "skuId, category, paidFen",
+        "constraint": "按品类分别汇总，金额为整数分。"
+      }
+    ],
+    "edge": {
+      "input": "券有效，饮料恰好 5000 分",
+      "expected": "可用，优惠 500 分，饮料实付 4500 分"
+    }
+  },
+  "market-01": {
+    "title": "长尾商品搜索的同义词扩展",
+    "work": "market",
+    "original": "Qingge Market 电商平台",
+    "track": "search",
+    "audience": "用口语别名搜索小众商品的顾客",
+    "stack": "Python + pytest + 自拟商品词表",
+    "reason": "先固定字面匹配结果，再只加同义词。对比前五项命中与新增误匹配。",
+    "contract": "search(query, catalog, aliases) → 至多五个商品编号与命中词",
+    "invalid": {
+      "input": "查询全是空白字符",
+      "expected": "提醒填写关键词，不返回全部商品"
+    },
+    "features": [
+      {
+        "name": "扩展别名检索",
+        "module": "词表索引",
+        "logic": "先匹配原词，再从当前品类词表取一次映射，检索标准名称。",
+        "input": "词表把“充电宝”映射到“移动电源”，P1 名为移动电源",
+        "expected": "扩展后找到 P1，保留命中词移动电源"
+      },
+      {
+        "name": "拦截近义误配",
+        "module": "候选过滤器",
+        "logic": "限定品类，对原词和扩展词的候选按商品编号去重，原词优先。",
+        "input": "限定移动电源品类，P2 是“充电宝保护套”且属于配件",
+        "expected": "排除 P2，记录被过滤的候选"
+      }
+    ],
+    "later": {
+      "name": "使用向量模型",
+      "module": "语义召回",
+      "logic": "先保留词典基线和人工相关清单，后续再评估增加模型的收益。"
+    },
+    "data": [
+      {
+        "name": "商品",
+        "fields": "productId, name, category",
+        "constraint": "同一编号只展示一次。"
+      },
+      {
+        "name": "别名",
+        "fields": "category, alias, canonical",
+        "constraint": "只在对应品类生效，不递归扩展。"
+      }
+    ],
+    "edge": {
+      "input": "同一 P1 标题同时含“充电宝”和“移动电源”",
+      "expected": "P1 在前五项中只出现一次"
+    }
+  },
+  "market-02": {
+    "title": "商品比较表的规格单位归一",
+    "work": "market",
+    "original": "Qingge Market 电商平台",
+    "track": "data",
+    "audience": "希望按相同容量比较饮料价格的购物者",
+    "stack": "Python + pandas + CSV 对照表",
+    "reason": "保留原始规格和清洗结果两列，先手算再用脚本复算单价。",
+    "contract": "normalize(label, priceFen) → 毫升数、每百毫升价格或不可比原因",
+    "invalid": {
+      "input": "标注“0 mL”，售价 500 分",
+      "expected": "标记容量无效，不除以零，也不参与排序"
+    },
+    "features": [
+      {
+        "name": "把规格换算为毫升",
+        "module": "规格解析器",
+        "logic": "只识别单瓶的升和毫升。升乘以 1000，再把价格除以毫升数并乘 100。",
+        "input": "0.5 L 饮料售价 500 分",
+        "expected": "500 毫升，每百毫升 100 分"
+      },
+      {
+        "name": "标出缺失规格",
+        "module": "质量检查器",
+        "logic": "区分没写容量、单位未知和容量非正数，保留原始记录及原因。",
+        "input": "售价 600 分，容量一栏留空",
+        "expected": "标为缺容量，不参与单价排名"
+      }
+    ],
+    "later": {
+      "name": "多包装拆算",
+      "module": "组合规格解析器",
+      "logic": "瓶数、赠品和净容量另有规则，先只处理单瓶。"
+    },
+    "data": [
+      {
+        "name": "规格",
+        "fields": "sku, rawLabel, priceFen, volumeMl, issue",
+        "constraint": "原始字符串保留。只对正容量计算，按未取整结果排序。"
+      }
+    ],
+    "edge": {
+      "input": "1 L 售价 800 分，另一瓶 500 mL 售价 400 分",
+      "expected": "两者都为每百毫升 80 分，单价并列"
+    }
+  },
+  "virtual-museum-01": {
+    "title": "面向小型展览的藏品检索",
+    "work": "virtual-museum",
+    "original": "Virtual Museum",
+    "track": "search",
+    "audience": "在小型线上展览中寻找某件藏品的观众",
+    "stack": "JavaScript + 本地 JSON + 浏览器表单",
+    "reason": "先用固定条目实现名称检索，再增加材质筛选。逐个查询核对多找和漏找的编号。",
+    "contract": "findItems(query, material, items) → 匹配的展品编号和命中字段",
+    "invalid": {
+      "input": "载入的展品缺少唯一编号",
+      "expected": "报告所在行并排除该条目"
+    },
+    "features": [
+      {
+        "name": "按名称找展品",
+        "module": "名称匹配器",
+        "logic": "去掉查询两端空白，按包含关系查名称，按编号稳定排列。",
+        "input": "X1 名为青瓷碗、X2 名为铜镜，搜索“碗”",
+        "expected": "仅返回 X1，命中名称"
+      },
+      {
+        "name": "按材质缩小结果",
+        "module": "材质过滤器",
+        "logic": "把名称命中和材质要求取交集。没有选择材质时保留全部名称命中。",
+        "input": "X1 瓷碗、X2 木碗，搜“碗”并选木质",
+        "expected": "只显示 X2，去掉材质条件后两件都出现"
+      }
+    ],
+    "later": {
+      "name": "图片相似搜索",
+      "module": "视觉索引",
+      "logic": "需要可用图片与相似度标注，先用自拟文字记录建立对照。"
+    },
+    "data": [
+      {
+        "name": "藏品",
+        "fields": "itemId, name, material, room",
+        "constraint": "编号唯一，缺失材质单独归为未知，不能匹配已知材质。"
+      }
+    ],
+    "edge": {
+      "input": "X1 青瓷碗，查询词为“  碗  ”",
+      "expected": "去掉两端空白，仍能找到 X1"
+    }
+  },
+  "virtual-museum-02": {
+    "title": "线上展览的失效引用检查器",
+    "work": "virtual-museum",
+    "original": "Virtual Museum",
+    "track": "algorithm",
+    "audience": "在展览上线前检查展签跳转的策展人",
+    "stack": "Python + 本地 JSON + pytest",
+    "reason": "用编号索引查失效目标，再用访问路径查循环。分别统计两类错误，不发起网络请求。",
+    "contract": "audit(nodes, links) → 来源、目标、错误类别和引用路径",
+    "invalid": {
+      "input": "展品表出现两个相同编号",
+      "expected": "指出重复编号，暂停建索引"
+    },
+    "features": [
+      {
+        "name": "定位失效目标",
+        "module": "引用索引",
+        "logic": "逐条检查目标编号是否存在且在展，输出来源展厅、展签和目标。",
+        "input": "一厅展签 A 引用 B，展品表中只有 A",
+        "expected": "报告一厅 A → B 的目标缺失"
+      },
+      {
+        "name": "查找循环推荐",
+        "module": "路径遍历器",
+        "logic": "沿推荐边深度遍历，仅当目标在当前路径上时标记循环，汇合路径允许重复到达。",
+        "input": "A 推荐 B，B 推荐 A",
+        "expected": "标出 A → B → A 的循环，停止重复展开"
+      }
+    ],
+    "later": {
+      "name": "检查站外链接",
+      "module": "外部访问器",
+      "logic": "外部站点状态随时间变化，先限定在本地展品编号。"
+    },
+    "data": [
+      {
+        "name": "展品",
+        "fields": "id, room, status",
+        "constraint": "编号唯一，暂停的展品不能作为可用目标。"
+      },
+      {
+        "name": "引用",
+        "fields": "sourceId, targetId, type",
+        "constraint": "来源可定位到展签，区分普通引用和推荐。"
+      }
+    ],
+    "edge": {
+      "input": "展签 A 指向存在但暂停展出的 B",
+      "expected": "报目标暂停，不能归成编号缺失"
+    }
+  },
+  "flow-01": {
+    "title": "景区日客流的两种基线预测",
+    "work": "flow",
+    "original": "基于多特征融合的广州市旅游景点客流量预测系统",
+    "track": "data",
+    "audience": "需要提前一天估计客流的虚拟景区排班员",
+    "stack": "Python + pandas + 折线图",
+    "reason": "只需要一段自编的日序列。固定预测区间，分别算昨天和上周同日两个基线的绝对误差。",
+    "contract": "predict(history, day) → 昨日值预测与上周同日预测",
+    "invalid": {
+      "input": "输入中同一日期有两条客流记录",
+      "expected": "先报告重复日期，暂停计算误差"
+    },
+    "features": [
+      {
+        "name": "逐日生成预测",
+        "module": "历史切片器",
+        "logic": "对每个目标日只读过去。取前一天和前七天的观测值，两种方法使用相同日期。",
+        "input": "预测第 8 天，第 1 天 100 人，第 7 天 160 人",
+        "expected": "昨日法 160 人，上周同日法 100 人"
+      },
+      {
+        "name": "对照绝对误差",
+        "module": "误差汇总器",
+        "logic": "预测完成后再读取当天真值，逐日取差的绝对值后求均值，保留闭园日标记。",
+        "input": "两天真实值 100、120，预测值 90、140",
+        "expected": "绝对误差 10、20，平均为 15 人"
+      }
+    ],
+    "later": {
+      "name": "训练复杂模型",
+      "module": "模型训练器",
+      "logic": "模拟序列能检验实现，不能用来声称真实景区的预测精度。"
+    },
+    "data": [
+      {
+        "name": "客流日表",
+        "fields": "date, count, closed",
+        "constraint": "日期连续且唯一，客流为非负整数，闭园为明确的 0。"
+      },
+      {
+        "name": "预测行",
+        "fields": "target, method, prediction, lastObserved",
+        "constraint": "最后观测日期必须早于目标日。"
+      }
+    ],
+    "edge": {
+      "input": "预测第 7 天，只有此前 6 天数据，第 6 天为 120 人",
+      "expected": "昨日法 120 人，上周同日法标为历史不足，不能补 0"
+    }
+  },
+  "flow-02": {
+    "title": "景区客流缺失值的处理对照",
+    "work": "flow",
+    "original": "基于多特征融合的广州市旅游景点客流量预测系统",
+    "track": "data",
+    "audience": "核对景区周报中闭园和漏报的运营人员",
+    "stack": "Python + pandas + 缺失标记表",
+    "reason": "保留一份完整的模拟底表，再遮住指定日期。用同一名单比较三种处理方法。",
+    "contract": "repair(series, policy) → 补值结果、处理标记和仍未解决的日期",
+    "invalid": {
+      "input": "同一天标为闭园且记录了 50 名游客",
+      "expected": "标出矛盾，先核对原始记录"
+    },
+    "features": [
+      {
+        "name": "区分零值和缺报",
+        "module": "状态清洗器",
+        "logic": "闭园的零值保持原样。只对缺报项尝试填零、保留空值或用上周同日值。",
+        "input": "周一闭园为 0，周二漏报，上周二为 80，选同日补值",
+        "expected": "周一仍为 0，周二为 80 并标记为估计"
+      },
+      {
+        "name": "复算均值与峰值",
+        "module": "周报对照表",
+        "logic": "只对可计算项取均值并列出有效天数，峰值日期与遮挡前的完整记录对照。",
+        "input": "三天原值 0、90、60，第二天缺报后填 0",
+        "expected": "均值从 50 降到 20，峰值从第二天移到第三天"
+      }
+    ],
+    "later": {
+      "name": "接真实数据流",
+      "module": "增量导入器",
+      "logic": "真实漏报原因未知，先在能找回真值的自编数据上验证。"
+    },
+    "data": [
+      {
+        "name": "日记录",
+        "fields": "date, count, status, estimated",
+        "constraint": "0 与空值分开存，补值保留方法标签。"
+      },
+      {
+        "name": "遮挡名单",
+        "fields": "date, originalCount",
+        "constraint": "真值只供最后评价，补值逻辑不可读取。"
+      }
+    ],
+    "edge": {
+      "input": "第一周某天漏报，选择上周同日补值",
+      "expected": "保留空值并标为缺少历史，不读取下一周数据"
+    }
+  },
+  "travelee-01": {
+    "title": "游客附近地点的筛选与排序",
+    "work": "travelee",
+    "original": "Next-Generation Tour Guide - an AR Travel Assistant",
+    "track": "search",
+    "audience": "在步行途中筛选附近文化地点的游客",
+    "stack": "JavaScript + 平面坐标表 + 浏览器列表",
+    "reason": "用虚构米制坐标把距离画在方格纸上，不申请定位权限。按固定规则核对半径与并列顺序。",
+    "contract": "nearby(origin, radius, category, places) → 有序地点编号和直线距离",
+    "invalid": {
+      "input": "搜索半径为负数",
+      "expected": "拒绝查询，提示输入非负半径"
+    },
+    "features": [
+      {
+        "name": "筛选半径内的地点",
+        "module": "距离过滤器",
+        "logic": "先筛类别，再计算与原点的平面直线距离，边界上的地点也纳入。",
+        "input": "原点 (0,0)，半径 6 米，同类 A(3,4)、B(8,0)",
+        "expected": "只返回 A，距离 5 米"
+      },
+      {
+        "name": "稳定排列等距地点",
+        "module": "距离排序器",
+        "logic": "按未取整的距离升序排列，相同距离按编号升序。",
+        "input": "原点 (0,0)，半径 5 米，先传 B(0,5) 再传 A(3,4)",
+        "expected": "两地都是 5 米，始终先 A 后 B"
+      }
+    ],
+    "later": {
+      "name": "真实街道导航",
+      "module": "路网服务",
+      "logic": "平面距离不代表步行时间，首版不承诺到达路线。"
+    },
+    "data": [
+      {
+        "name": "地点",
+        "fields": "id, category, xMetres, yMetres",
+        "constraint": "坐标单位统一为米，地点编号唯一，距离不提前取整。"
+      }
+    ],
+    "edge": {
+      "input": "原点 (0,0)，半径 5 米，地点 A 在 (3,4)",
+      "expected": "A 正好在圆周上，保留在结果里"
+    }
+  },
+  "travelee-02": {
+    "title": "实景导览的标记遮挡处理",
+    "work": "travelee",
+    "original": "Next-Generation Tour Guide - an AR Travel Assistant",
+    "track": "graphics",
+    "audience": "在街景画面中辨认多个相邻景点的游客",
+    "stack": "Canvas + TypeScript + 自摄静态背景",
+    "reason": "先在固定画布上检查矩形交集，重叠时展开列表，记录能否找回每个地点。",
+    "contract": "layout(labels, viewport) → 可见标签和各标签下的折叠地点",
+    "invalid": {
+      "input": "一个标签的宽度为负数",
+      "expected": "标记该标签尺寸异常，跳过布局"
+    },
+    "features": [
+      {
+        "name": "合并重叠标记",
+        "module": "矩形碰撞检测器",
+        "logic": "按距离从近到远放置，矩形交集面积大于零时把远处地点归入首个相交的近标记。",
+        "input": "A 近 B 远，矩形均为 20×10，左上角 (0,0) 与 (10,0)",
+        "expected": "保留 A，将 B 放进 A 的列表"
+      },
+      {
+        "name": "展开找回地点",
+        "module": "聚合地点列表",
+        "logic": "每个聚合标记保留所有原始编号，点击时按距离和编号展开完整清单。",
+        "input": "标记 A 下还有 B 和 C，点击 A",
+        "expected": "列出 A、B、C，均可打开各自详情"
+      }
+    ],
+    "later": {
+      "name": "摄像头实时跟踪",
+      "module": "场景追踪器",
+      "logic": "先排除相机抖动影响，用静态坐标验证排版。"
+    },
+    "data": [
+      {
+        "name": "标签",
+        "fields": "placeId, x, y, width, height, distance",
+        "constraint": "坐标在同一画布内，宽高为正，地点编号唯一。"
+      }
+    ],
+    "edge": {
+      "input": "两个 20×10 标签左上角为 (0,0) 和 (20,0)",
+      "expected": "仅接触边缘，交集面积为 0，两个都保留"
+    }
+  },
+  "ar-01": {
+    "title": "单件展品的增强现实标注",
+    "work": "ar",
+    "original": "Enhancing the guided cultural heritage tours using augmented reality",
+    "track": "graphics",
+    "audience": "用兼容手机观察单件展品三个部件的参观者",
+    "stack": "Unity + C# + 兼容手机的图像跟踪组件",
+    "reason": "先用自制识别图验证设备支持。标注跟随识别状态，再比较固定距离与光照下的表现。",
+    "contract": "onTracking(imageId, state, pose) → 锚点位置与三个标注的可见性",
+    "invalid": {
+      "input": "识别事件中的图像编号未登记",
+      "expected": "不显示任何部件名，提示核对识别图"
+    },
+    "features": [
+      {
+        "name": "把标注固定到识别图",
+        "module": "锚点控制器",
+        "logic": "识别到已登记图像后，以它的局部坐标放置三个标记，失去跟踪时隐藏。",
+        "input": "识别图 M1 进入稳定跟踪，配置三个有效部件",
+        "expected": "三处标注可见，都隶属于 M1 的锚点"
+      },
+      {
+        "name": "记录丢失与恢复",
+        "module": "跟踪事件记录器",
+        "logic": "只在状态改变时记时间，恢复后更新原锚点，不重复创建部件。",
+        "input": "第 2 秒丢失，第 5 秒重新跟踪到 M1",
+        "expected": "记 1 次丢失，恢复耗时 3 秒，仍为 3 个标注"
+      }
+    ],
+    "later": {
+      "name": "多人共享标注",
+      "module": "共享锚点服务",
+      "logic": "多机同步需要额外设备，先固定一台手机和一张识别图。"
+    },
+    "data": [
+      {
+        "name": "部件",
+        "fields": "imageId, partId, localX, localY, localZ",
+        "constraint": "同一图内编号唯一，位置使用识别图局部坐标。"
+      },
+      {
+        "name": "跟踪事件",
+        "fields": "runId, timeMs, state, distanceCm",
+        "constraint": "同一轮时间单调递增，固定距离和光照再做重复测试。"
+      }
+    ],
+    "edge": {
+      "input": "刚识别 M1 就收到丢失跟踪事件",
+      "expected": "所有标注隐藏，不把上一次位置留在画面中"
+    }
+  },
+  "ar-02": {
+    "title": "讲解与展品标记的时间同步",
+    "work": "ar",
+    "original": "Enhancing the guided cultural heritage tours using augmented reality",
+    "track": "graphics",
+    "audience": "拖动语音讲解进度查看展品细节的线上观众",
+    "stack": "HTML Audio + SVG + JavaScript",
+    "reason": "自录一段讲解并自绘展品，按当前播放时间选中区域，跳转和静音都能反复检查。",
+    "contract": "activePart(seconds, segments) → 当前部件编号或无高亮",
+    "invalid": {
+      "input": "标注区间结束时间早于开始时间",
+      "expected": "提示该段时间无效，不载入错误区间"
+    },
+    "features": [
+      {
+        "name": "让讲解与标记同步",
+        "module": "播放时钟",
+        "logic": "按开始计入、结束不计入的区间查找标记。拖动进度后只用最新时刻重算。",
+        "input": "A 段 0–5 秒，B 段 5–12 秒，从第 2 秒跳到第 8 秒",
+        "expected": "清除 A，仅点亮 B"
+      },
+      {
+        "name": "清除静音段残留",
+        "module": "高亮渲染器",
+        "logic": "当前时间无对应区间或音频已结束时，清空上一个标记。",
+        "input": "B 段在 12 秒结束，下一段从 15 秒开始，跳到 13 秒",
+        "expected": "没有高亮，B 不再显示"
+      }
+    ],
+    "later": {
+      "name": "自动语音对齐",
+      "module": "语音分段器",
+      "logic": "需要额外对照标注，先固定手写时间段。"
+    },
+    "data": [
+      {
+        "name": "讲解片段",
+        "fields": "partId, startSec, endSec",
+        "constraint": "时间段不得重叠，允许空隙，终点不超过录音长度。"
+      }
+    ],
+    "edge": {
+      "input": "A 段 0–5 秒，B 段 5–12 秒，恰在第 5 秒",
+      "expected": "只点亮 B，A 已结束"
+    }
+  }
+}
