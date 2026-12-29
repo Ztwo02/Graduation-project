@@ -6,6 +6,7 @@ import {
   newTask,
   trackNames,
   type Blueprint,
+  type AccessMode,
   type Reference,
   type Track,
 } from "./blueprint"
@@ -26,7 +27,7 @@ type Pattern = {
   edge: IO
   features: (Part & IO)[]
   later: Part
-  data: { name: string; fields: string; constraint: string }[]
+  data: { name: string; fields: string; constraint: string; access: string[] }[]
 }
 const library = new Map<string, Pattern>(Object.entries(entries))
 export type ComputingRoute = { item: Direction; work: Work; pattern: Pattern; track: Track }
@@ -137,6 +138,19 @@ export function patternBlueprint(route: ComputingRoute): Blueprint {
     module,
     logic,
   }))
+  const entities = p.data.map(({ name, fields, constraint }) => ({
+    id: crypto.randomUUID(),
+    name,
+    fields,
+    constraint,
+  }))
+  const access = p.data.flatMap((record, index) =>
+    record.access.flatMap((mode, i) =>
+      mode === "none"
+        ? []
+        : [{ feature: features[i].id, entity: entities[index].id, mode: mode as AccessMode }],
+    ),
+  )
   const [first] = features
   const cases = p.features.map(({ input, expected }, i) => ({
     ...newExample(features[i].id),
@@ -173,7 +187,8 @@ export function patternBlueprint(route: ComputingRoute): Blueprint {
         priority: "later",
       },
     ],
-    entities: p.data.map((entry) => ({ id: crypto.randomUUID(), ...entry })),
+    entities,
+    access,
     cases,
     week: [
       newTask(d.firstWeek, "一份列出输入与手算预期的样例表，标明数据来源。"),

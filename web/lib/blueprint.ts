@@ -47,6 +47,11 @@ const feature = z.strictObject({
   logic: text,
   deferral: text,
 })
+export const accessNames = { read: "读取", write: "写入", both: "读写" } as const
+const accessMode = z.enum(["read", "write", "both"])
+export type AccessMode = z.infer<typeof accessMode>
+const accessPair = { feature: uuid, entity: uuid }
+const access = z.strictObject({ ...accessPair, mode: accessMode })
 const entity = z.strictObject({ name: text, fields: text, constraint: text })
 const example = z.strictObject({
   feature: z.union([uuid, z.literal("")]),
@@ -69,6 +74,7 @@ export const blueprintSchema = z
     overview,
     features: z.array(feature.extend(row)),
     entities: z.array(entity.extend(row)),
+    access: z.array(access).default([]),
     cases: z.array(example.extend(row)),
     week: z.array(task.extend(row)),
   })
@@ -76,6 +82,11 @@ export const blueprintSchema = z
     (b) =>
       !(b.origin && b.reading) &&
       groups.every((g) => new Set(b[g].map((r) => r.id)).size === b[g].length) &&
+      new Set(b.access.map((a) => a.feature + "/" + a.entity)).size === b.access.length &&
+      b.access.every(
+        (a) =>
+          b.features.some((f) => a.feature === f.id) && b.entities.some((e) => a.entity === e.id),
+      ) &&
       b.cases.every((c) => !c.feature || b.features.some((f) => f.id === c.feature)),
   )
 export type Blueprint = z.infer<typeof blueprintSchema>
@@ -138,12 +149,20 @@ export function copyBlueprint(b: Blueprint): Blueprint {
   }
 }
 
+const replacement = z.strictObject({
+  id: uuid,
+  before: task.optional(),
+  action: text,
+  proof: text,
+})
+export type Replacement = z.infer<typeof replacement>
 const editSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("overview"), patch: overview.partial() }),
   z.strictObject({ kind: z.literal("track"), value: track }),
   z.strictObject({ kind: z.literal("reading"), value: reference.nullable() }),
   z.strictObject({ kind: z.literal("features"), id: uuid, patch: feature.partial() }),
   z.strictObject({ kind: z.literal("entities"), id: uuid, patch: entity.partial() }),
+  z.strictObject({ kind: z.literal("access"), ...accessPair, mode: accessMode.nullable() }),
   z.strictObject({ kind: z.literal("cases"), id: uuid, patch: example.partial() }),
   z.strictObject({ kind: z.literal("week"), id: uuid, patch: task.omit({ done: true }).partial() }),
   z.strictObject({
@@ -156,6 +175,7 @@ const editSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("addFeature"), value: feature.extend(row) }),
   z.strictObject({ kind: z.literal("addEntity"), value: entity.extend(row) }),
   z.strictObject({ kind: z.literal("addCase"), value: example.extend(row) }),
+  z.strictObject({ kind: z.literal("reschedule"), changes: z.array(replacement).min(1).max(3) }),
   z.strictObject({ kind: z.literal("addTask"), value: task.extend(row) }),
   z.strictObject({ kind: z.literal("remove"), group: z.enum(groups), id: uuid }),
 ])
@@ -176,9 +196,55 @@ export function revise(b: Blueprint, e: DesignEdit): Blueprint {
       return { ...b, track: e.value }
     case "reading":
       return b.origin ? b : { ...b, reading: e.value ?? undefined }
+    case "access": {
+      if (
+        !b.features.some((f) => f.id === e.feature) ||
+        !b.entities.some((data) => data.id === e.entity)
+      )
+        return b
+      const access = b.access.filter((a) => a.feature !== e.feature || a.entity !== e.entity)
+      if (e.mode) access.push({ feature: e.feature, entity: e.entity, mode: e.mode })
+      return { ...b, access }
+    }
     case "remove":
       if (e.group === "features" && b.cases.some((c) => c.feature === e.id)) return b
-      return { ...b, [e.group]: b[e.group].filter((r) => r.id !== e.id) }
+      return {
+        ...b,
+        [e.group]: b[e.group].filter((r) => r.id !== e.id),
+        access: b.access.filter(
+          (a) =>
+            !(
+              (e.group === "features" && e.id === a.feature) ||
+              (e.group === "entities" && e.id === a.entity)
+            ),
+        ),
+      }
+    case "reschedule": {
+      // Re-check the whole selection inside the transaction. A stale preview
+      // must not undo the student's changes in another tab or reopen a task.
+      const week = [...b.week]
+      if (new Set(e.changes.map((c) => c.id)).size !== e.changes.length) return b
+      for (const { id, before, action, proof } of e.changes) {
+        if (!action.trim() || !proof.trim()) return b
+        const index = week.findIndex((t) => t.id === id)
+        const prior = week[index]
+        if (!before) {
+          if (prior) return b
+          week.push({ id, action, proof, done: false })
+        } else {
+          if (
+            !prior ||
+            before.done ||
+            prior.done ||
+            prior.action !== before.action ||
+            prior.proof !== before.proof
+          )
+            return b
+          week[index] = { id, action, proof, done: false }
+        }
+      }
+      return { ...b, week }
+    }
     case "week":
       return {
         ...b,

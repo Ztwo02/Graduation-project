@@ -2,10 +2,10 @@ import {
   type Blueprint,
   type TestExample,
   type WeekTask,
+  accessNames,
   caseKinds,
   priorities,
   trackNames,
-  newTask,
 } from "./blueprint"
 import { referenceFor, type ComputingRoute } from "./computing"
 import { attribution, sourceLabels } from "./model"
@@ -27,6 +27,17 @@ export function completeCase(t: TestExample) {
 }
 export function firstFeatures(b: Blueprint) {
   return b.features.filter((f) => f.priority === "first")
+}
+function linkedData(b: Blueprint, feature: string) {
+  return b.entities.flatMap((e) => {
+    const mode = b.access.find((a) => a.feature === feature && a.entity === e.id)?.mode
+    return mode ? [{ name: e.name.trim(), mode }] : []
+  })
+}
+export function dataUses(b: Blueprint, feature: string) {
+  return linkedData(b, feature)
+    .map(({ mode, name }) => accessNames[mode] + (name || "未命名数据"))
+    .join("、")
 }
 export function activeCases(b: Blueprint) {
   const ids = new Set(firstFeatures(b).map((f) => f.id))
@@ -55,6 +66,8 @@ export function inspectDesign(b: Blueprint) {
     add("scope", "给暂缓或舍弃的功能写明理由，保留原处理规则以便以后重启。")
   if (!b.entities.length || b.entities.some((e) => !filled(e.name, e.fields, e.constraint)))
     add("data", "为数据写出名称、字段和至少一条约束。")
+  const unused = core.find((f) => !b.access.some((a) => a.feature === f.id))
+  if (unused) add("data", "注明「" + (unused.name.trim() || "未命名功能") + "」要读写哪项数据。")
   if (!filled(f.contract, f.failure)) add("data", "写出接口或函数的输入、输出，以及错误时的处理。")
   const active = activeCases(b)
   const complete = active.filter(completeCase)
@@ -86,30 +99,46 @@ export function inspectDesign(b: Blueprint) {
     add("week", "为首周每个任务写清操作和要留下的材料。")
   return { issues, core, covered: core.length - missing.length, missing, active, complete }
 }
-export function proposedWeek(b: Blueprint): WeekTask[] {
-  const f = firstFeatures(b)[0]
+export function proposedWeek(b: Blueprint, focus?: string): Pick<WeekTask, "action" | "proof">[] {
+  const core = firstFeatures(b)
+  const f = core.find((t) => t.id === focus) ?? core[0]
   const name = f?.name.trim() || "一项核心功能"
   const test = b.cases.find((c) => c.feature === f?.id && c.kind === "normal" && completeCase(c))
-  const first = b.entities.find((t) => t.name.trim())?.name.trim()
+  const boundary = b.cases.find(
+    (c) => c.feature === f?.id && c.kind !== "normal" && completeCase(c),
+  )
+  const first = f && linkedData(b, f.id).find((t) => t.name)?.name
   const material = first ? "先为「" + short(first) + "」准备三条虚构记录。" : "列出要用的虚构记录。"
   const start = guidance[b.track].first
   return [
-    newTask(start + material, "一份注明来源、输入和预期的样例表。"),
-    newTask(
-      "只做「" +
+    { action: start + material, proof: "一份注明来源、输入和预期的样例表。" },
+    {
+      action:
+        "只做「" +
         short(name) +
         "」。" +
+        (f?.module.trim() ? "用「" + short(f.module.trim()) + "」处理。" : "") +
         (test
           ? "先试「" + short(test.input) + "」。"
           : "从一组正常输入开始，跑通从输入到输出的最短路径。"),
-      test
+      proof: test
         ? "记录真实输出，再与「" + short(test.expected) + "」比较。"
         : "保留一组输入、预期和实际输出。",
-    ),
-    newTask(
-      "保留前一组的其他条件，再改变一个边界值。核对两次输出。",
-      "对照表、一个还不能证明的结论和一个准备问导师的问题。",
-    ),
+    },
+    {
+      action: boundary
+        ? "检验「" +
+          short(name) +
+          "」的" +
+          caseKinds[boundary.kind] +
+          "情况。输入「" +
+          short(boundary.input) +
+          "」。"
+        : "保留前一组的其他条件，再改变一个边界值。核对两次输出。",
+      proof: boundary
+        ? "记录实际表现，对照预期「" + short(boundary.expected) + "」，写下还缺哪条证据。"
+        : "对照表、一个还不能证明的结论和一个准备问导师的问题。",
+    },
   ]
 }
 function short(s: string) {
@@ -149,7 +178,7 @@ export function designReport(b: Blueprint, route?: ComputingRoute): DesignSectio
       lines: b.features.map((f) => [
         priorities[f.priority],
         f.priority === "first"
-          ? joined(f.name, f.module, f.logic)
+          ? joined(f.name, f.module, f.logic, dataUses(b, f.id) || "读写关系待补充")
           : [value(f.name), f.module.trim(), f.deferral.trim()].filter(Boolean).join(" · "),
       ]),
     },
@@ -212,7 +241,9 @@ export function designReport(b: Blueprint, route?: ComputingRoute): DesignSectio
         "起点",
         b.origin
           ? "参考编辑示例起草，可由学生修改。技术与测试方案不代表原作实现。"
-          : "自拟题目。原作仅供阅读，方案内容由本人核对。",
+          : b.reading
+            ? "自拟题目。原作仅供阅读，方案内容由本人核对。"
+            : "自拟题目。方案内容由本人核对。",
       ],
     ],
   }

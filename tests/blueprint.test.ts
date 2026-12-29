@@ -118,3 +118,32 @@ test("首版与暂缓反复切换时，处理规则和不做原因分开保存",
   assert.equal(next.features[0].logic, "在同一事务核对容量")
   assert.equal(next.features[0].deferral, "先走通单人流程")
 })
+
+test("模块与数据的读写关系稳定，重复或失效的引用不能写回", () => {
+  const b = ownBlueprint("窗口", "web")
+  const feature = b.features[0].id,
+    entity = b.entities[0].id
+  const edit = { kind: "access", feature, entity, mode: "both" } as const
+  const linked = revise(b, edit)
+  assert.equal(linked.access.length, 1)
+  assert.equal(revise(linked, { ...edit, mode: "read" }).access[0].mode, "read")
+  assert.equal(revise(linked, { ...edit, mode: null }).access.length, 0)
+  for (const access of [
+    [...linked.access, ...linked.access],
+    [{ ...linked.access[0], feature: crypto.randomUUID() }],
+    [{ ...linked.access[0], mode: "other" }],
+  ]) {
+    assert.equal(blueprintSchema.safeParse({ ...b, access }).success, false)
+  }
+  const removed = revise(linked, { kind: "remove", group: "entities", id: entity })
+  assert.equal(removed.access.length, 0)
+  assert.equal(revise(removed, edit), removed)
+  const unlinked = revise(
+    { ...linked, cases: [] },
+    { kind: "remove", group: "features", id: feature },
+  )
+  assert.equal(unlinked.access.length, 0)
+  assert.equal(revise(unlinked, edit), unlinked)
+  const pause = revise(linked, { kind: "features", id: feature, patch: { priority: "later" } })
+  assert.deepEqual(pause.access, linked.access)
+})

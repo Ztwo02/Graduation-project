@@ -71,7 +71,7 @@ test("独立课题能生成不依赖原作、可补写的任务建议。未绑�
     b.cases[0].expected = "乙".repeat(320)
     b.entities[0].name = "表".repeat(320)
     const suggestion = proposedWeek(b)
-    assert.ok(suggestion.every((t) => !t.done && t.action.length <= 320 && t.proof.length <= 320))
+    assert.ok(suggestion.every((t) => t.action.length <= 320 && t.proof.length <= 320))
     assert.ok(suggestion[1].action.includes("长"))
     assert.ok(!b.week[1].action)
     assert.ok(!designMarkdown(designReport(b)).includes("公开来源"))
@@ -85,4 +85,49 @@ test("Markdown 对用户输入做纯文字处理，防止标题、图片或链�
   assert.ok(!md.includes("<img"))
   assert.ok(!md.includes("\n## 伪造章节"))
   assert.ok(md.includes("伪造章节"))
+})
+
+test("首周建议只取选中的首版功能、模块、输入和预期。核对通过才局部更新", () => {
+  const b = patternBlueprint(routes[0])
+  const target = b.features[1]
+  b.cases[1].expected = "程序应恢复释放状态"
+  b.week[0].done = true
+  const suggestions = proposedWeek(b, target.id)
+  assert.ok(suggestions[1].action.includes(target.module))
+  assert.ok(suggestions[1].action.includes(b.cases[1].input))
+  assert.ok(suggestions[1].proof.includes("程序应恢复释放状态"))
+  assert.ok(!suggestions[1].action.includes(b.cases[0].input))
+  const change = (i: number) => {
+    const { id, ...before } = b.week[i]
+    return { id, before, ...suggestions[i] }
+  }
+  const chosen = { kind: "reschedule", changes: [change(1), change(2)] } as const
+  const apply = (data: typeof b) =>
+    revise(data, { kind: chosen.kind, changes: [...chosen.changes] })
+  const next = apply(b)
+  assert.deepEqual(next.week[0], b.week[0])
+  assert.equal(next.week[1].action, suggestions[1].action)
+  assert.equal(apply(next), next)
+  assert.equal(revise(b, { kind: "reschedule", changes: [change(0)] }), b)
+  const newer = revise(b, { kind: "week", id: b.week[2].id, patch: { proof: "新材料" } })
+  assert.equal(apply(newer), newer)
+  const finished = revise(b, { kind: "check", ...b.week[1], done: true })
+  assert.equal(apply(finished), finished)
+  const removed = revise(b, { kind: "remove", group: "week", id: b.week[1].id })
+  assert.equal(apply(removed), removed)
+})
+
+test("首周建议、缺口提示和导出跟随模块关联的数据与名称", () => {
+  const r = routes.find((x) => x.item.id === "study-room-02")!
+  const b = patternBlueprint(r),
+    second = b.features[1],
+    entity = b.entities[2]
+  entity.name = "开放窗口"
+  assert.ok(proposedWeek(b, second.id)[0].action.includes("开放窗口"))
+  assert.ok(designMarkdown(designReport(b, r)).includes("读取开放窗口"))
+  const missing = revise(b, { kind: "access", feature: second.id, entity: entity.id, mode: null })
+  assert.ok(
+    inspectDesign(missing).issues.some((x) => x.part === "data" && x.message.includes(second.name)),
+  )
+  assert.ok(!proposedWeek(missing, second.id)[0].action.includes(b.entities[0].name))
 })

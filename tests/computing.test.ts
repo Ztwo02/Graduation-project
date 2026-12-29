@@ -31,6 +31,13 @@ test("每个公开计算机方向匹配一份独立设计。功能、数据和�
     assert.equal(b.overview.aiUse, "")
     assert.ok(b.overview.ask)
     assert.ok(b.entities.length)
+    for (const e of route.pattern.data) {
+      assert.equal(e.access.length, 2)
+      assert.ok(e.access.some((x) => x !== "none"))
+    }
+    for (const f of b.features.slice(0, 2)) {
+      assert.ok(b.access.some((a) => a.feature === f.id))
+    }
     assert.deepEqual(
       b.features.map((f) => f.priority),
       ["first", "first", "later"],

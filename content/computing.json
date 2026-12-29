@@ -37,7 +37,8 @@
       {
         "name": "预约",
         "fields": "bookingId, seatId, startMin, endMin, status",
-        "constraint": "编号唯一。分钟数在 0 到 1440 之间，开始小于结束，结束点不占用。"
+        "constraint": "编号唯一。分钟数在 0 到 1440 之间，开始小于结束，结束点不占用。",
+        "access": ["read", "both"]
       }
     ],
     "edge": {
@@ -83,12 +84,20 @@
       {
         "name": "占用段",
         "fields": "seatId, start, end",
-        "constraint": "使用同日分钟，开始计入，结束不计入。"
+        "constraint": "使用同日分钟，开始计入，结束不计入。",
+        "access": ["read", "none"]
       },
       {
         "name": "营业时段",
         "fields": "open, close",
-        "constraint": "开门早于关门，计算时不允许越过关门时间。"
+        "constraint": "开门早于关门，计算时不允许越过关门时间。",
+        "access": ["read", "none"]
+      },
+      {
+        "name": "可用空档",
+        "fields": "seatId, start, end, duration",
+        "constraint": "连续可用分钟数为结束减去开始。排序使用已筛选的空档。",
+        "access": ["write", "read"]
       }
     ],
     "edge": {
@@ -134,12 +143,14 @@
       {
         "name": "课题",
         "fields": "topicId, quota, remaining",
-        "constraint": "余量为整数，介于 0 与总名额之间。"
+        "constraint": "余量为整数，介于 0 与总名额之间。",
+        "access": ["both", "both"]
       },
       {
         "name": "申请",
         "fields": "requestId, topicId, studentId, state",
-        "constraint": "请求号唯一，同一学生在同一课题最多有一条有效确认。"
+        "constraint": "请求号唯一，同一学生在同一课题最多有一条有效确认。",
+        "access": ["both", "both"]
       }
     ],
     "edge": {
@@ -185,12 +196,14 @@
       {
         "name": "申请版本",
         "fields": "id, revision, state, previousRevision",
-        "constraint": "同一申请的版本号递增，已通过时不允许继续提交。"
+        "constraint": "同一申请的版本号递增，已通过时不允许继续提交。",
+        "access": ["read", "both"]
       },
       {
         "name": "审核意见",
         "fields": "id, revision, feedback",
-        "constraint": "退回必须填写意见，并绑定被审核的版本。"
+        "constraint": "退回必须填写意见，并绑定被审核的版本。",
+        "access": ["read", "both"]
       }
     ],
     "edge": {
@@ -236,12 +249,14 @@
       {
         "name": "活动",
         "fields": "eventId, startAt, category, venueId",
-        "constraint": "每条活动只关联一个场地编号。"
+        "constraint": "每条活动只关联一个场地编号。",
+        "access": ["read", "none"]
       },
       {
         "name": "场地",
         "fields": "venueId, building, room, x, y",
-        "constraint": "场地编号唯一，坐标限制在自绘图的边界内。"
+        "constraint": "场地编号唯一，坐标限制在自绘图的边界内。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
@@ -287,12 +302,20 @@
       {
         "name": "活动版本",
         "fields": "eventId, version, title, room, time, status",
-        "constraint": "活动和版本联合唯一，旧版不会覆盖新版。"
+        "constraint": "活动和版本联合唯一，旧版不会覆盖新版。",
+        "access": ["read", "none"]
       },
       {
         "name": "收藏",
         "fields": "readerId, eventId",
-        "constraint": "使用虚构编号，每人每活动最多收藏一次。"
+        "constraint": "使用虚构编号，每人每活动最多收藏一次。",
+        "access": ["read", "none"]
+      },
+      {
+        "name": "提醒",
+        "fields": "readerId, eventId, version, field, oldValue, newValue",
+        "constraint": "同一读者、活动、版本和变动字段只生成一条提醒。",
+        "access": ["write", "both"]
       }
     ],
     "edge": {
@@ -338,12 +361,14 @@
       {
         "name": "报名表",
         "fields": "teamId, name, memberCount, revision, stage",
-        "constraint": "人数取正整数，队名去空格后非空。"
+        "constraint": "人数取正整数，队名去空格后非空。",
+        "access": ["read", "both"]
       },
       {
         "name": "材料清单",
         "fields": "teamId, revision, fileType, fileId",
-        "constraint": "一条材料必须绑定明确版本，旧版附件不得自动算作新版。"
+        "constraint": "一条材料必须绑定明确版本，旧版附件不得自动算作新版。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
@@ -389,12 +414,14 @@
       {
         "name": "评委",
         "fields": "judgeId, capacity, assigned",
-        "constraint": "负载不得超过上限。"
+        "constraint": "负载不得超过上限。",
+        "access": ["read", "both"]
       },
       {
         "name": "回避关系",
         "fields": "entryId, judgeId",
-        "constraint": "组合唯一，列出的组合禁止分配。"
+        "constraint": "组合唯一，列出的组合禁止分配。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
@@ -440,12 +467,14 @@
       {
         "name": "设备",
         "fields": "deviceId, state, activeOrder",
-        "constraint": "一个设备同一时刻最多关联一个有效订单。"
+        "constraint": "一个设备同一时刻最多关联一个有效订单。",
+        "access": ["both", "both"]
       },
       {
         "name": "订单",
         "fields": "orderId, deviceId, mode, state",
-        "constraint": "编号唯一，已售设备不接受租用。"
+        "constraint": "编号唯一，已售设备不接受租用。",
+        "access": ["both", "both"]
       }
     ],
     "edge": {
@@ -491,7 +520,8 @@
       {
         "name": "租期",
         "fields": "deviceId, fromMin, toMin, cancelled",
-        "constraint": "以半小时为一格，开始小于结束，已取消的记录不占用。"
+        "constraint": "以半小时为一格，开始小于结束，已取消的记录不占用。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
@@ -537,7 +567,8 @@
       {
         "name": "结算行",
         "fields": "sku, priceFen, discountFen, paidFen",
-        "constraint": "所有金额为非负整数分，两行优惠之和等于订单优惠。"
+        "constraint": "所有金额为非负整数分，两行优惠之和等于订单优惠。",
+        "access": ["read", "both"]
       }
     ],
     "edge": {
@@ -583,12 +614,14 @@
       {
         "name": "订单行",
         "fields": "orderId, lineId, paidFen, quantity, remaining",
-        "constraint": "单件实付按下单时记录，累计退款不超原实付。"
+        "constraint": "单件实付按下单时记录，累计退款不超原实付。",
+        "access": ["both", "none"]
       },
       {
         "name": "退款",
         "fields": "requestId, lineId, quantity, refundFen",
-        "constraint": "请求号唯一，流水与行余额一起提交。"
+        "constraint": "请求号唯一，流水与行余额一起提交。",
+        "access": ["write", "both"]
       }
     ],
     "edge": {
@@ -634,7 +667,8 @@
       {
         "name": "购物车行",
         "fields": "skuId, quantity, selected, unitPriceFen",
-        "constraint": "同一规格只存一行，数量为非负整数，减为零时删除该行。"
+        "constraint": "同一规格只存一行，数量为非负整数，减为零时删除该行。",
+        "access": ["both", "read"]
       }
     ],
     "edge": {
@@ -680,12 +714,14 @@
       {
         "name": "券规则",
         "fields": "couponId, category, minFen, saveFen, validFrom, validUntil",
-        "constraint": "起点计入、终点不计入，优惠不大于门槛。"
+        "constraint": "起点计入、终点不计入，优惠不大于门槛。",
+        "access": ["read", "read"]
       },
       {
         "name": "商品行",
         "fields": "skuId, category, paidFen",
-        "constraint": "按品类分别汇总，金额为整数分。"
+        "constraint": "按品类分别汇总，金额为整数分。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
@@ -731,12 +767,14 @@
       {
         "name": "商品",
         "fields": "productId, name, category",
-        "constraint": "同一编号只展示一次。"
+        "constraint": "同一编号只展示一次。",
+        "access": ["read", "read"]
       },
       {
         "name": "别名",
         "fields": "category, alias, canonical",
-        "constraint": "只在对应品类生效，不递归扩展。"
+        "constraint": "只在对应品类生效，不递归扩展。",
+        "access": ["read", "none"]
       }
     ],
     "edge": {
@@ -782,7 +820,8 @@
       {
         "name": "规格",
         "fields": "sku, rawLabel, priceFen, volumeMl, issue",
-        "constraint": "原始字符串保留。只对正容量计算，按未取整结果排序。"
+        "constraint": "原始字符串保留。只对正容量计算，按未取整结果排序。",
+        "access": ["both", "both"]
       }
     ],
     "edge": {
@@ -828,7 +867,8 @@
       {
         "name": "藏品",
         "fields": "itemId, name, material, room",
-        "constraint": "编号唯一，缺失材质单独归为未知，不能匹配已知材质。"
+        "constraint": "编号唯一，缺失材质单独归为未知，不能匹配已知材质。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
@@ -874,12 +914,14 @@
       {
         "name": "展品",
         "fields": "id, room, status",
-        "constraint": "编号唯一，暂停的展品不能作为可用目标。"
+        "constraint": "编号唯一，暂停的展品不能作为可用目标。",
+        "access": ["read", "read"]
       },
       {
         "name": "引用",
         "fields": "sourceId, targetId, type",
-        "constraint": "来源可定位到展签，区分普通引用和推荐。"
+        "constraint": "来源可定位到展签，区分普通引用和推荐。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
@@ -925,12 +967,14 @@
       {
         "name": "客流日表",
         "fields": "date, count, closed",
-        "constraint": "日期连续且唯一，客流为非负整数，闭园为明确的 0。"
+        "constraint": "日期连续且唯一，客流为非负整数，闭园为明确的 0。",
+        "access": ["read", "read"]
       },
       {
         "name": "预测行",
         "fields": "target, method, prediction, lastObserved",
-        "constraint": "最后观测日期必须早于目标日。"
+        "constraint": "最后观测日期必须早于目标日。",
+        "access": ["write", "read"]
       }
     ],
     "edge": {
@@ -976,12 +1020,14 @@
       {
         "name": "日记录",
         "fields": "date, count, status, estimated",
-        "constraint": "0 与空值分开存，补值保留方法标签。"
+        "constraint": "0 与空值分开存，补值保留方法标签。",
+        "access": ["both", "read"]
       },
       {
         "name": "遮挡名单",
         "fields": "date, originalCount",
-        "constraint": "真值只供最后评价，补值逻辑不可读取。"
+        "constraint": "真值只供最后评价，补值逻辑不可读取。",
+        "access": ["none", "read"]
       }
     ],
     "edge": {
@@ -1027,7 +1073,8 @@
       {
         "name": "地点",
         "fields": "id, category, xMetres, yMetres",
-        "constraint": "坐标单位统一为米，地点编号唯一，距离不提前取整。"
+        "constraint": "坐标单位统一为米，地点编号唯一，距离不提前取整。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
@@ -1073,7 +1120,14 @@
       {
         "name": "标签",
         "fields": "placeId, x, y, width, height, distance",
-        "constraint": "坐标在同一画布内，宽高为正，地点编号唯一。"
+        "constraint": "坐标在同一画布内，宽高为正，地点编号唯一。",
+        "access": ["read", "read"]
+      },
+      {
+        "name": "聚合组",
+        "fields": "visibleId, hiddenIds",
+        "constraint": "被折叠的地点保留原编号，展开时可以逐个找回。",
+        "access": ["write", "read"]
       }
     ],
     "edge": {
@@ -1119,12 +1173,14 @@
       {
         "name": "部件",
         "fields": "imageId, partId, localX, localY, localZ",
-        "constraint": "同一图内编号唯一，位置使用识别图局部坐标。"
+        "constraint": "同一图内编号唯一，位置使用识别图局部坐标。",
+        "access": ["read", "none"]
       },
       {
         "name": "跟踪事件",
         "fields": "runId, timeMs, state, distanceCm",
-        "constraint": "同一轮时间单调递增，固定距离和光照再做重复测试。"
+        "constraint": "同一轮时间单调递增，固定距离和光照再做重复测试。",
+        "access": ["read", "write"]
       }
     ],
     "edge": {
@@ -1170,7 +1226,8 @@
       {
         "name": "讲解片段",
         "fields": "partId, startSec, endSec",
-        "constraint": "时间段不得重叠，允许空隙，终点不超过录音长度。"
+        "constraint": "时间段不得重叠，允许空隙，终点不超过录音长度。",
+        "access": ["read", "read"]
       }
     ],
     "edge": {
