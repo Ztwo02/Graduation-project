@@ -114,7 +114,7 @@ function PillList({
           aria-pressed={i.id === selected}
           onClick={() => onSelect(i.id)}
         >
-          {i.title}
+          <span>{i.title}</span>
           <span>{i.note}</span>
         </button>
       ))}

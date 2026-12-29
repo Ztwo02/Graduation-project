@@ -20,7 +20,9 @@ export function Sharing({ b, p, route, show }: Sheet) {
     <>
       <section className="build build-share" aria-label="选择导出内容">
         <div className="build-line">
-          <h4>这次想给导师看什么？</h4>
+          <h4 id="build-share-heading" tabIndex={-1}>
+            这次想给导师看什么？
+          </h4>
           <button
             className="line-link"
             disabled={!sections.length}

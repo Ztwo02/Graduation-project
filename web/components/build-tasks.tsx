@@ -147,7 +147,9 @@ export function Development(sheet: Sheet) {
   return (
     <section aria-label="分批开发">
       <div className="build-line">
-        <h4>安排 {modules.length} 个模块</h4>
+        <h4 id="build-work-heading" tabIndex={-1}>
+          安排 {modules.length} 个模块
+        </h4>
         <button className="text-link" onClick={() => go("week")}>
           对照首周任务
           <ArrowRight size={15} />

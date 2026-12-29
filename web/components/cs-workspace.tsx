@@ -244,19 +244,12 @@ export default function Computing() {
       destination.scrollIntoView({ block: "center", behavior: "instant" })
       return
     }
-    if (part === "build" && page === "edit") {
-      const title = el.querySelector<HTMLElement>(".cs-edit-body > h3")
-      if (title) {
-        title.focus({ preventScroll: true })
-        const entry = window.matchMedia("(max-width:840px)").matches ? title : el
-        entry.scrollIntoView({ block: "start", behavior: "instant" })
-        return
-      }
-    }
+    // The lazy chapter focuses its actual step once that content is mounted.
+    if (part === "build" && page === "edit" && current) return
     el.focus({ preventScroll: true })
     if (fragment && fragment !== "browse")
       el.scrollIntoView({ block: "start", behavior: "instant" })
-  }, [fragment, page, part])
+  }, [fragment, page, part, current])
   function save(b: Blueprint, copiedFrom?: string) {
     if (storage === "reading") return
     change({ type: "createDesign", value: b, copiedFrom })

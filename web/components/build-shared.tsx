@@ -135,7 +135,8 @@ export function Batches({
           aria-pressed={value === batch}
           onClick={() => choose(batch)}
         >
-          第 {batch} 批<span>{note}</span>
+          <span>第 {batch} 批</span>
+          <span>{note}</span>
         </button>
       ))}
     </div>

@@ -317,7 +317,7 @@ export function Acceptance(sheet: Sheet) {
         }}
       />
       <div className="build-line">
-        <h4>
+        <h4 id="build-tests-heading" tabIndex={-1}>
           第 {batch} 批 · {s.runs.length} / {tests.length} 条通过
         </h4>
         <button className="text-link" onClick={() => go("cases")}>

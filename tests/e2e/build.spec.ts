@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test"
+import { test, expect, type Locator } from "@playwright/test"
 import { button, workbench } from "../helpers/planner"
 import { box, field, section } from "../helpers/assessment"
 import { audit } from "../helpers/accessibility"
@@ -17,6 +17,14 @@ import {
   startBuild,
 } from "../helpers/build"
 
+async function marked(selection: Locator) {
+  const current = selection.locator('button[aria-pressed="true"] > span:first-child')
+  await expect(current).toHaveCSS("text-decoration-line", "underline")
+  await expect(
+    selection.locator('button[aria-pressed="false"] > span:first-child').first(),
+  ).toHaveCSS("text-decoration-line", "none")
+}
+
 test("全案先设计表和接口，外键、同名、空字段与无效请求可改正，核对页可直达每个模块", async ({
   page,
 }) => {
@@ -25,7 +33,10 @@ test("全案先设计表和接口，外键、同名、空字段与无效请求�
   await audit(page, "数据与模块全景")
   await expect(page.locator(".build-map dt")).toHaveCount(2)
   await startBuild(page)
+  await expect(page.locator("#build-table-heading")).toBeFocused()
+  await marked(page.getByRole("group", { name: "选择数据表" }))
   await button(page, "全案对照").click()
+  await expect(page.getByRole("heading", { name: "数据表与关联" })).toBeFocused()
   await expect(build(page)).toContainText("topicId → topics.topicId")
   await expect(build(page)).toContainText("名额事务")
   await expect(build(page)).toContainText("申请状态机")
@@ -62,6 +73,8 @@ test("全案先设计表和接口，外键、同名、空字段与无效请求�
   )
   await audit(page, "数据库字段与外键")
   await button(page, "确认全部表结构").click()
+  await expect(page.locator("#build-call-heading")).toBeFocused()
+  await marked(page.getByRole("group", { name: "选择接口" }))
   await page.getByLabel("调用方式").selectOption("POST")
   const path = field(page, "请求路径")
   await path.fill("https://intranet.invalid/name")
@@ -79,6 +92,8 @@ test("全案先设计表和接口，外键、同名、空字段与无效请求�
   await expect(path).toHaveValue("/applications")
   await audit(page, "接口设计与调用对照")
   await button(page, "确认全部接口").click()
+  await expect(page.getByRole("heading", { name: "安排 2 个模块" })).toBeFocused()
+  await marked(page.getByRole("group", { name: "切换批次" }))
   await page.getByLabel("申请状态机的批次").selectOption("1")
   await expect(page.locator(".build-job")).toHaveCount(4)
   await expect(build(page)).toContainText("POST /applications、checkState")
@@ -111,6 +126,8 @@ test("学生主动记录失败、创建返工任务再复测。可选择导出�
   await startBuild(page)
   await acceptPlan(page)
   await finishBatch(page)
+  await expect(page.getByRole("heading", { name: /第 1 批 · 0 \/ 3 条通过/ })).toBeFocused()
+  await marked(page.locator(".build-cases"))
   const save = button(page, "保存实测记录")
   await expect(save).toBeDisabled()
   await field(page, "实际结果").fill("第一次没有拦住")
@@ -141,6 +158,7 @@ test("学生主动记录失败、创建返工任务再复测。可选择导出�
   await button(page, "确认本批验收").click()
   await expect(build(page)).toContainText("已自验 2 / 2 批")
   await button(page, "导出实施单").click()
+  await expect(page.getByRole("heading", { name: "这次想给导师看什么？" })).toBeFocused()
   await expect(page.locator(".cs-document")).toHaveCount(0)
   await expect(page.locator(".build-share input:checked")).toHaveCount(0)
   const options = page.locator(".build-option")

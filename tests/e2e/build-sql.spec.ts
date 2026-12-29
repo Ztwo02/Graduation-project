@@ -25,6 +25,9 @@ test("键盘或触屏查看、复制和撤回试插数据，浏览器拒绝时�
   }
   await seedBuild(page)
   await use(button(page, "起草全案表与接口"))
+  const title = page.getByRole("heading", { name: "核对 1 张表" })
+  await expect(title).toBeFocused()
+  if (!hasTouch) await expect(title).toHaveCSS("outline-style", "solid")
   await use(page.getByText("查看全案 SQLite 建表语句"))
   await use(button(page, "复制建表语句"))
   await expect(page.getByText("已复制全部表的建表语句。")).toBeVisible()

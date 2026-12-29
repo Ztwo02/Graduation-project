@@ -175,6 +175,14 @@ function resume({ b }: Source, p: Book): Step {
     ? "work"
     : "tests"
 }
+const stepHeadings: Record<Step, string> = {
+  tables: "build-table-heading",
+  calls: "build-call-heading",
+  work: "build-work-heading",
+  tests: "build-tests-heading",
+  map: "build-map-heading",
+  share: "build-share-heading",
+}
 export default function Implementation(props: Source) {
   const { b, route, paused } = props
   const { change, shelf, say } = usePortal()
@@ -188,19 +196,31 @@ export default function Implementation(props: Source) {
     Object.hasOwn(stages, requested) || requested === "share" || requested === "map"
       ? (requested as Step)
       : initial
+  const inScope = !!p && matchesBuild(b, p)
   useEffect(() => {
-    if (!/^[0-9a-f-]{36}$/.test(target)) return
-    // Land directly on the repair or the original observation, even after a
-    // history navigation or a reload of the code-split chapter.
-    const id = step === "tests" ? "build-observation" : step === "work" ? "job-" + target : ""
-    if (!id) return
+    // A repair and its retest take priority over the normal step heading.
+    // A keystroke or evidence save never moves focus back to the heading.
+    const direct = /^[0-9a-f-]{36}$/.test(target)
+    const id =
+      direct && step === "tests"
+        ? "build-observation"
+        : direct && step === "work"
+          ? "job-" + target
+          : ""
     const frame = requestAnimationFrame(() => {
-      const el = document.getElementById(id)
-      el?.focus({ preventScroll: true })
-      el?.scrollIntoView({ block: "start", behavior: "instant" })
+      const destination = id && document.getElementById(id)
+      const title = document.querySelector<HTMLElement>(".cs-edit-body > h3")
+      const heading = destination || document.getElementById(stepHeadings[step]) || title
+      if (!heading) return
+      heading.focus({ preventScroll: true })
+      const entry =
+        destination ||
+        (matchMedia("(max-width:840px)").matches ? title : heading.closest(".cs-workspace"))
+      ;(entry ?? heading).scrollIntoView({ block: "start", behavior: "instant" })
+      if (!destination) heading.scrollIntoView({ block: "nearest", behavior: "instant" })
     })
     return () => cancelAnimationFrame(frame)
-  }, [step, target])
+  }, [inScope, step, target, b.key])
   function show(step: Step, target = "") {
     openView("edit/" + b.key + "/build/" + step + (target ? "/" + target : ""))
   }
@@ -228,7 +248,7 @@ export default function Implementation(props: Source) {
       />
     </div>
   )
-  if (!p || !matchesBuild(b, p))
+  if (!p || !inScope)
     return (
       <section className="build" aria-label="实施范围">
         <Overview

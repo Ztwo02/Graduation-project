@@ -13,7 +13,9 @@ export default function BuildMap({ b, p, show }: Sheet) {
       <p className="cs-sub">
         对照每张表的主键和关联，再按接口追到读写的表。点名称可以回到对应位置修改。
       </p>
-      <h4>数据表与关联</h4>
+      <h4 id="build-map-heading" tabIndex={-1}>
+        数据表与关联
+      </h4>
       {tables.map((t, i) => {
         const primary = t.columns
           .filter((c) => c.role === "primary")

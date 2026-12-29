@@ -22,7 +22,7 @@
 .build :is(.btn, .text-link, .line-link) svg {
   flex: none;
 }
-.cs-edit-body:has(.build) > h3:focus,
+.cs-edit-body:has(.build) > h3:focus:not(:focus-visible),
 .build [tabindex="-1"]:focus:not(:focus-visible) {
   outline: none;
 }
@@ -169,8 +169,12 @@
   text-align: start;
   border-radius: 11px;
 }
-.build-choices .btn span {
+.build-choices .btn span:last-child {
   font-weight: 400;
+}
+:is(.build-choices, .build-cases) button[aria-pressed="true"] > span:first-child {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.22em;
 }
 .build-source,
 .build-exercise,
@@ -458,6 +462,7 @@
     height: 22px;
   }
   .build-map > div,
+  .cs-pair.build-table-meta,
   .build-checklist {
     grid-template-columns: 1fr;
     gap: 7px;
