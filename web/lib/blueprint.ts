@@ -61,6 +61,7 @@ const example = z.strictObject({
 })
 const task = z.strictObject({ action: text, proof: text, done: z.boolean() })
 const row = { id: uuid }
+export const testExampleSchema = example.extend(row)
 const groups = ["features", "entities", "cases", "week"] as const
 export type Group = (typeof groups)[number]
 export const blueprintSchema = z
@@ -75,7 +76,7 @@ export const blueprintSchema = z
     features: z.array(feature.extend(row)),
     entities: z.array(entity.extend(row)),
     access: z.array(access).default([]),
-    cases: z.array(example.extend(row)),
+    cases: z.array(testExampleSchema),
     week: z.array(task.extend(row)),
   })
   .refine(
@@ -174,14 +175,18 @@ const editSchema = z.discriminatedUnion("kind", [
   }),
   z.strictObject({ kind: z.literal("addFeature"), value: feature.extend(row) }),
   z.strictObject({ kind: z.literal("addEntity"), value: entity.extend(row) }),
-  z.strictObject({ kind: z.literal("addCase"), value: example.extend(row) }),
+  z.strictObject({ kind: z.literal("addCase"), value: testExampleSchema }),
   z.strictObject({ kind: z.literal("reschedule"), changes: z.array(replacement).min(1).max(3) }),
   z.strictObject({ kind: z.literal("addTask"), value: task.extend(row) }),
   z.strictObject({ kind: z.literal("remove"), group: z.enum(groups), id: uuid }),
 ])
 export type DesignEdit = z.infer<typeof editSchema>
 export const blueprintActions = [
-  z.strictObject({ type: z.literal("createDesign"), value: blueprintSchema }),
+  z.strictObject({
+    type: z.literal("createDesign"),
+    value: blueprintSchema,
+    copiedFrom: uuid.optional(),
+  }),
   z.strictObject({ type: z.literal("editDesign"), key: uuid, edit: editSchema }),
   z.strictObject({ type: z.literal("deleteDesign"), key: uuid }),
 ] as const

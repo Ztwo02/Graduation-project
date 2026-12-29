@@ -5,12 +5,20 @@ export const shelfKey = "workbench-v1"
 const projectKey = "projects-v1"
 const notebookKey = "notebooks-v1"
 const designKey = "designs-v1"
-const keys = [shelfKey, projectKey, notebookKey, designKey]
+const reviewKey = "design-reviews-v1"
+const keys = [shelfKey, projectKey, notebookKey, designKey, reviewKey]
 export const eraseShelf = (db: UseStore) => delMany(keys, db)
 
-function joinShelf(legacy: unknown, extension: unknown, records: unknown, designs: unknown) {
+function joinShelf(
+  legacy: unknown,
+  extension: unknown,
+  records: unknown,
+  designs: unknown,
+  designReviews: unknown,
+) {
   const base = readShelf(legacy)
-  if (extension === undefined) return readShelf({ ...base, designs })
+  if (extension === undefined)
+    extension = { projects: base.projects, openaiAssisted: base.openaiAssisted }
   if (
     !extension ||
     typeof extension !== "object" ||
@@ -26,6 +34,7 @@ function joinShelf(legacy: unknown, extension: unknown, records: unknown, design
   const shelf = readShelf({
     ...base,
     designs,
+    designReviews,
     projects: extension.projects,
     openaiAssisted: extension.openaiAssisted,
     notebooks: records?.notebooks,
@@ -35,11 +44,15 @@ function joinShelf(legacy: unknown, extension: unknown, records: unknown, design
   const ids = new Set(shelf.projects.map((p) => p.key))
   for (const id of Object.keys(shelf.notebooks)) if (!ids.has(id)) delete shelf.notebooks[id]
   if (shelf.recentProject && !ids.has(shelf.recentProject)) delete shelf.recentProject
+  // A v0.6 tab can delete a design without knowing about review history.
+  const keys = new Set(shelf.designs.map((b) => b.key))
+  for (const id of Object.keys(shelf.designReviews))
+    if (!keys.has(id)) delete shelf.designReviews[id]
   return shelf
 }
 
 // Keep workbench-v1 and projects-v1 readable by previous releases. Read and
-// write all four keys in order inside a single IndexedDB transaction.
+// write all five keys in order inside a single IndexedDB transaction.
 export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shelf> {
   return db(
     "readwrite",
@@ -50,17 +63,25 @@ export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shel
         const extra = store.get(projectKey)
         const books = store.get(notebookKey)
         const sheets = store.get(designKey)
+        const reviews = store.get(reviewKey)
         let result: Shelf
         tx.oncomplete = () => resolve(result)
         tx.onabort = () => reject(tx.error ?? Error("本机保存失败"))
-        sheets.onsuccess = () => {
+        reviews.onsuccess = () => {
           try {
             result = actions.reduce(
               changeShelf,
-              joinShelf(base.result, extra.result, books.result, sheets.result),
+              joinShelf(base.result, extra.result, books.result, sheets.result, reviews.result),
             )
-            const { projects, openaiAssisted, notebooks, recentProject, designs, ...legacy } =
-              result
+            const {
+              projects,
+              openaiAssisted,
+              notebooks,
+              recentProject,
+              designs,
+              designReviews,
+              ...legacy
+            } = result
             store.put(legacy, shelfKey)
             store.put({ projects, openaiAssisted }, projectKey)
             if (recentProject || Object.keys(notebooks).length)
@@ -68,6 +89,8 @@ export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shel
             else store.delete(notebookKey)
             if (designs.length) store.put(designs, designKey)
             else store.delete(designKey)
+            if (Object.keys(designReviews).length) store.put(designReviews, reviewKey)
+            else store.delete(reviewKey)
           } catch (err) {
             tx.abort()
             reject(err)
@@ -154,6 +177,6 @@ export async function loadShelf(db: UseStore, initial: boolean) {
     // A new action may have been journalled while this transaction ran.
     if (sessionStorage.getItem(pendingKey) === raw) sessionStorage.removeItem(pendingKey)
   }
-  const [base, extra, books, designs] = await getMany<unknown>(keys, db)
-  return joinShelf(base, extra, books, designs)
+  const [base, extra, books, designs, reviews] = await getMany<unknown>(keys, db)
+  return joinShelf(base, extra, books, designs, reviews)
 }

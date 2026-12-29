@@ -1,4 +1,12 @@
 import { z } from "zod"
+import {
+  emptyRecord,
+  maxEdits,
+  patchDesign,
+  recordSchema,
+  reviewActions,
+  withCredit,
+} from "./design-changes"
 import { blueprintActions, blueprintSchema, revise } from "./blueprint"
 import { notebookSchema, notebookChange, editNotebook } from "./notebook"
 import { entrySchema, projectSchema } from "./projects"
@@ -59,6 +67,7 @@ const schema = z.strictObject({
   projects: z.array(projectSchema).default([]),
   notebooks: z.record(z.string().uuid(), notebookSchema).default({}),
   recentProject: z.string().uuid().optional(),
+  designReviews: z.record(z.string().uuid(), recordSchema).default({}),
   designs: z
     .array(blueprintSchema)
     .refine((items) => new Set(items.map((item) => item.key)).size === items.length)
@@ -76,6 +85,7 @@ export const emptyShelf = (): Shelf => ({
   projects: [],
   notebooks: {},
   designs: [],
+  designReviews: {},
 })
 export const readShelf = (value: unknown) =>
   value === undefined ? emptyShelf() : schema.parse(value)
@@ -98,6 +108,7 @@ const changeSchema = z.discriminatedUnion("type", [
     project: z.string().uuid().optional(),
   }),
   ...blueprintActions,
+  ...reviewActions,
   notebookChange,
   z.strictObject({ type: z.literal("project"), value: projectSchema }),
   z.strictObject({
@@ -169,10 +180,49 @@ export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
       }
       return s[field].includes(c.id) ? next : { ...next, [field]: [...s[field], c.id] }
     }
-    case "createDesign":
-      return s.designs.some((b) => b.key === c.value.key)
-        ? s
-        : { ...s, designs: [c.value, ...s.designs] }
+    case "createDesign": {
+      if (s.designs.some((b) => b.key === c.value.key)) return s
+      const origin = c.copiedFrom && s.designReviews[c.copiedFrom]
+      const designReviews =
+        origin && origin.services.length
+          ? { ...s.designReviews, [c.value.key]: { services: origin.services, changes: [] } }
+          : s.designReviews
+      return { ...s, designReviews, designs: [c.value, ...s.designs] }
+    }
+    case "designConsulted":
+    case "acceptReview":
+    case "undoReview":
+    case "forgetEdits": {
+      const current = s.designs.find((b) => b.key === c.key)
+      if (!current) return s
+      const record = s.designReviews[c.key] ?? emptyRecord()
+      let log = record,
+        designs = s.designs
+      if (c.type === "designConsulted") log = withCredit(record, c.service)
+      else if (c.type === "forgetEdits") {
+        log = { ...record, changes: record.changes.filter((change) => !c.ids.includes(change.id)) }
+      } else {
+        const undo = c.type === "undoReview"
+        const item = undo ? record.changes.find((change) => change.id === c.id) : c.edit
+        if (!item || (!undo && record.changes.some((change) => change.id === item.id))) return s
+        // Model replies may only propose one text change. Adding a test or
+        // deferring a feature are explicit local decisions.
+        if (item.source !== "local" && item.patch.kind !== "text") return s
+        const next = patchDesign(current, item.patch, undo)
+        if (!next) return s
+        designs = s.designs.map((b) => (b === current ? next : b))
+        const changes = undo
+          ? record.changes.filter((change) => change.id !== item.id)
+          : [item, ...record.changes].slice(0, maxEdits)
+        log = { ...record, changes }
+        if (item.source !== "local") log = withCredit(log, item.source)
+      }
+      if (log === record) return s
+      const designReviews = { ...s.designReviews }
+      if (log.changes.length || log.services.length) designReviews[c.key] = log
+      else delete designReviews[c.key]
+      return { ...s, designs, designReviews }
+    }
     case "editDesign": {
       const current = s.designs.find((b) => b.key === c.key)
       if (!current) return s
@@ -181,8 +231,11 @@ export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
         ? s
         : { ...s, designs: s.designs.map((b) => (b === current ? next : b)) }
     }
-    case "deleteDesign":
-      return { ...s, designs: s.designs.filter((b) => b.key !== c.key) }
+    case "deleteDesign": {
+      const designReviews = { ...s.designReviews }
+      delete designReviews[c.key]
+      return { ...s, designReviews, designs: s.designs.filter((b) => b.key !== c.key) }
+    }
     case "trial": {
       const current = s.projects.find((p) => p.key === c.key)
       if (!current) return s

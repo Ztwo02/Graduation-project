@@ -9,6 +9,7 @@ import {
 } from "./blueprint"
 import { referenceFor, type ComputingRoute } from "./computing"
 import { attribution, sourceLabels } from "./model"
+import { serviceNames, type Service } from "./services"
 import { guidance } from "./technical-guidance"
 
 export const parts = {
@@ -149,7 +150,11 @@ export type DesignSection = { heading: string; lines: [string, string][] }
 const blank = "待补充"
 const value = (s: string) => s.trim() || blank
 const joined = (...values: string[]) => values.map(value).join(" · ")
-export function designReport(b: Blueprint, route?: ComputingRoute): DesignSection[] {
+export function designReport(
+  b: Blueprint,
+  route?: ComputingRoute,
+  reviewed: readonly Service[] = [],
+): DesignSection[] {
   const ref = b.origin ?? b.reading
   if (ref) {
     if (
@@ -232,6 +237,14 @@ export function designReport(b: Blueprint, route?: ComputingRoute): DesignSectio
       ],
     },
   ]
+  if (reviewed.length) {
+    report[report.length - 1].lines.push([
+      "技术评审记录",
+      "曾收到" +
+        reviewed.map((s) => serviceNames[s]).join("、") +
+        "的方案建议。具体采纳情况由本人说明，未据此判定程序正确。",
+    ])
+  }
   if (issues.length)
     report.push({ heading: "还需核对", lines: issues.map((i) => [parts[i.part], i.message]) })
   const credit: DesignSection = {
