@@ -35,6 +35,10 @@ export async function minuteExample(page: Page) {
 
 export async function exportDesign(page: Page) {
   await section(page, "预览与导出")
+  return exportDocument(page)
+}
+
+export async function exportDocument(page: Page, minPages = 2) {
   const confirm = page.locator(".cs-preview input")
   const print = button(page, "打印或存为 PDF")
   await expect(print).toBeDisabled()
@@ -79,6 +83,6 @@ export async function exportDesign(page: Page) {
   })
   await expect(page.locator(".cs-preview[data-print]")).toHaveCount(0)
   const doc = await PDFDocument.load(pdf)
-  expect(doc.getPageCount()).toBeGreaterThanOrEqual(2)
+  expect(doc.getPageCount()).toBeGreaterThanOrEqual(minPages)
   return { pdf, md }
 }

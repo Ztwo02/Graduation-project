@@ -38,6 +38,7 @@ export async function workbench(page: Page) {
             "notebooks-v1",
             "designs-v1",
             "design-reviews-v1",
+            "implementations-v1",
           ]) {
             const get = store.get(key)
             get.onsuccess = () => {

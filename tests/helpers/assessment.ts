@@ -62,10 +62,15 @@ export function requests(page: Page) {
   })
   return calls
 }
-export async function exerciseReview(page: Page, service: Service) {
+export async function exerciseReview(
+  page: Page,
+  service: Service,
+  prepare: (page: Page) => Promise<void>,
+) {
   const calls = requests(page)
   const name = serviceNames[service]
   await seedReview(page, true)
+  await prepare(page)
   await selectCase(page)
   await expect(review(page)).not.toContainText("私人")
   await expect(review(page)).toContainText(name)
@@ -94,6 +99,7 @@ export async function exerciseReview(page: Page, service: Service) {
   await expect(notes.first()).toContainText("怎么验证")
   await audit(page, "有原文依据的两条技术意见")
   const before = await workbench(page)
+  expect(before["implementations-v1"]).toContain("演示日志 1")
   expect(before["designs-v1"]).toContain("输出正常")
   expect(before["designs-v1"]).not.toContain("应拒绝这次预约")
   expect(before["design-reviews-v1"]).toContain(service)
@@ -130,6 +136,8 @@ export async function exerciseReview(page: Page, service: Service) {
   expect(stored).not.toContain("原预约的状态不明确")
   expect(stored).not.toContain("应拒绝这次预约")
   const { md } = await exportDesign(page)
+  expect(md).not.toContain("演示日志 1")
+  expect(md).not.toContain("两条重叠预约")
   expect(md).toContain("曾收到" + name)
   expect(md).toContain(replacement)
   expect(md).not.toContain("输出正常")
