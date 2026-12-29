@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import {
   ArrowUpRight,
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -306,6 +307,12 @@ export function Explore() {
           </button>
         </div>
       </div>
+      {filter.field === "software" && (
+        <Link className="text-link cs-exhibit-link" href="/desk?tab=cs">
+          按技术方向选题，或自拟计算机毕设
+          <ArrowRight size={16} />
+        </Link>
+      )}
       {!!active.length && (
         <div className="active-filters">
           {active.map((t) => (

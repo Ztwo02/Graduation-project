@@ -730,21 +730,6 @@
   }
 }
 @media (max-width: 630px) {
-  .desk-nav {
-    justify-content: space-between;
-    gap: 5px;
-    flex-wrap: nowrap;
-  }
-  .desk-nav a {
-    font-size: 14px;
-    gap: 3px;
-    justify-content: start;
-    white-space: nowrap;
-  }
-  .desk-nav span {
-    padding: 1px 5px;
-    font-size: 11px;
-  }
   .plan-steps {
     gap: 3px;
   }
@@ -890,23 +875,6 @@
   }
 }
 @media (max-width: 480px) {
-  .desk-nav a {
-    flex-direction: column;
-    gap: 2px;
-    position: relative;
-    align-items: center;
-    font-size: 14px;
-    justify-content: center;
-    padding: 15px 0 26px;
-  }
-  .desk-nav span {
-    position: absolute;
-    top: calc(100% - 22px);
-    padding: 0 5px;
-  }
-  .desk-nav:not(:has(span)) a {
-    padding-bottom: 16px;
-  }
   .plan-flow .actions .btn {
     padding: 0 15px;
   }

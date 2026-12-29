@@ -4,12 +4,14 @@ import { useState, useEffect, useRef } from "react"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
 import { Search, Menu, Bookmark, ArrowRight, ArrowUpRight } from "lucide-react"
 import { usePortal } from "./portal"
+import { returnToDirections } from "./cs-navigation"
 import { Dialog, AskButton, Cover } from "./common"
 import { explore } from "@/lib/match"
 import { sectors, type Sector, attribution, pathHref } from "@/lib/model"
 
 const nav = [
   { href: "/", name: "作品展" },
+  { href: "/desk?tab=cs", name: "计算机毕设" },
   { href: "/industries", name: "行业探索" },
   { href: "/guide", name: "选题指南" },
   { href: "/desk", name: "选题工作台" },
@@ -132,13 +134,15 @@ export function Header() {
   useEffect(() => {
     close()
   }, [path])
+  const current = path === "/desk" && params.get("tab") === "cs" ? "/desk?tab=cs" : path
   const links = nav.map((n) => (
     <Link
       key={n.href}
       onClick={close}
       aria-current={
-        n.href === path || (n.href === "/" && path.startsWith("/works/")) ? "page" : undefined
+        n.href === current || (n.href === "/" && path.startsWith("/works/")) ? "page" : undefined
       }
+      onNavigate={n.href === "/desk?tab=cs" ? returnToDirections : undefined}
       href={n.href}
     >
       {n.name}

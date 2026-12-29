@@ -6,6 +6,7 @@ import dynamic from "next/dynamic"
 import { useSearchParams, useRouter } from "next/navigation"
 import { ArrowRight, ChevronDown, Trash2, X } from "lucide-react"
 import { usePortal } from "./portal"
+import { returnToDirections } from "./cs-navigation"
 import { ExportButton } from "./export"
 import { BookmarkButton, CompareButton, Cover, DeskLink, Dialog, Empty, External } from "./common"
 import {
@@ -42,7 +43,7 @@ function Erase({ direction }: { direction?: string }) {
           <p>
             {direction
               ? "清除后将恢复为初始建议，其他方向的草稿会保留。"
-              : "将清除本站保存的方案、试做记录、复盘草稿、导师反馈、进度、收藏、笔记、对比和讨论单。请同时关闭其他标签页。已导出的文件不受影响。"}
+              : "将清除本站保存的定制方案、技术方案、试做记录、复盘草稿、导师反馈、进度、收藏、笔记、对比和讨论单。请同时关闭其他标签页。已导出的文件不受影响。"}
             此操作无法撤销。
           </p>
           <div className="actions">
@@ -227,6 +228,14 @@ function Comparison() {
           <h2>方向对比</h2>
           <p>从最小范围、验证和资源限制判断可行性。周期与费用为策展估算。</p>
         </div>
+        {shelf.compared.some((id) =>
+          catalog.directions.some((d) => d.id === id && primary(catalog, d).field === "software"),
+        ) && (
+          <Link className="btn secondary" href="/desk?tab=cs#cs-compare">
+            对比计算机方案
+            <ArrowRight size={16} />
+          </Link>
+        )}
         <Link className="line-link" href="/#exhibits">
           继续挑选
           <ArrowRight size={16} />
@@ -287,7 +296,15 @@ function Comparison() {
                   </div>
                 ))}
               </dl>
-              <DeskLink item={d} />
+              <div className="compare-links">
+                <DeskLink item={d} />
+                {w.field === "software" && (
+                  <Link className="text-link" href={"/desk?tab=cs&direction=" + d.id}>
+                    设计技术方案
+                    <ArrowRight size={15} />
+                  </Link>
+                )}
+              </div>
             </article>
           )
         })}
@@ -517,6 +534,13 @@ function Discussion() {
     </>
   )
 }
+const Computing = dynamic(() => import("./cs-workspace"), {
+  loading: () => (
+    <p role="status" className="tip">
+      正在整理技术方向…
+    </p>
+  ),
+})
 const Planner = dynamic(() => import("./planner"), {
   loading: () => <p role="status">正在准备选题问题…</p>,
 })
@@ -524,15 +548,17 @@ export function Desk() {
   const params = useSearchParams()
   const { shelf, storage } = usePortal()
   const tab = params.get("tab")
-  const section = tab === "compare" || tab === "brief" || tab === "plan" ? tab : "saved"
+  const section =
+    tab === "compare" || tab === "brief" || tab === "plan" || tab === "cs" ? tab : "saved"
   const items = [
     ["plan", "定制方案", shelf.projects.length],
+    ["cs", "技术方案", shelf.designs.length],
     ["saved", "我的收藏", shelf.saved.length],
     ["compare", "方向对比", shelf.compared.length],
     ["brief", "讨论单", Object.keys(shelf.drafts).length],
   ] as const
   return (
-    <div className="wrap desk subpage">
+    <div className={"wrap desk subpage" + (section === "cs" ? " cs-desk" : "")}>
       <div className="desk-title">
         <h1>选题工作台</h1>
         <div>
@@ -557,6 +583,7 @@ export function Desk() {
           <Link
             key={id}
             aria-current={section === id ? "page" : undefined}
+            onNavigate={id === "cs" ? returnToDirections : undefined}
             href={"/desk?tab=" + id}
           >
             {name}
@@ -570,6 +597,8 @@ export function Desk() {
         </p>
       ) : section === "plan" ? (
         <Planner key={(params.get("direction") ?? "") + "/" + (params.get("work") ?? "")} />
+      ) : section === "cs" ? (
+        <Computing key={params.get("direction") ?? ""} />
       ) : section === "saved" ? (
         <ShelfItems />
       ) : section === "compare" ? (

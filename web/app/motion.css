@@ -45,14 +45,21 @@
       transform: scale(0.92);
     }
     :is(.plan-examples, .plan-alternatives, .rehearsal-options) button,
+    .cs-demo button,
+    .cs-topics button,
+    .cs-editor nav button,
     .plan-continue {
       transition: transform 125ms var(--ease-out-ui);
     }
     :is(.plan-examples, .plan-alternatives, .rehearsal-options) button:not(:disabled):active,
+    .cs-demo button:active,
+    .cs-topics button:active,
+    .cs-editor nav button:active,
     .plan-continue:not(:disabled):active {
       transform: scale(0.985);
     }
     .plan-detail summary > svg,
+    .cs-more summary > svg,
     .plan-heading svg {
       transition: transform 150ms var(--ease-out-ui);
     }

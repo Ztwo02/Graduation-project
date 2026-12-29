@@ -381,6 +381,15 @@ export function Practice({
         <div className="practice-controls">
           <ExportButton project={project} />
           <Transfer key={key} id={id} proposal={plan.draft} />
+          {w.field === "software" && (
+            <Link
+              className="btn secondary"
+              href={"/desk?tab=cs&direction=" + id + "#cs-from/" + project.key}
+            >
+              继续设计技术方案
+              <ArrowRight size={16} />
+            </Link>
+          )}
         </div>
         {aid && !project.aided && (
           <p className="plan-help">

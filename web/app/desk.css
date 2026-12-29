@@ -536,3 +536,38 @@ select:focus-visible {
     font-size: 15px;
   }
 }
+
+@media (max-width: 680px) {
+  .desk-nav {
+    justify-content: space-between;
+    gap: 6px;
+    margin: 16px 0 23px;
+  }
+  .desk-nav a {
+    font-size: 0.875rem;
+    padding: 10px 0;
+    gap: 4px;
+    min-height: 44px;
+    white-space: nowrap;
+    justify-content: center;
+  }
+  .desk-nav span {
+    padding: 1px 5px;
+    font-size: 0.6875rem;
+  }
+}
+@media (max-width: 500px) {
+  .desk-nav {
+    gap: 5px;
+  }
+  .desk-nav a {
+    font-size: clamp(0.8125rem, 3.9vw, 0.875rem);
+  }
+  .desk-nav:has(span) a {
+    padding-bottom: 27px;
+  }
+  .desk-nav span {
+    position: absolute;
+    bottom: 6px;
+  }
+}
