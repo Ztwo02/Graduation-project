@@ -1,7 +1,7 @@
 import type { Blueprint } from "./blueprint"
 import {
   activeBook,
-  buildBasis,
+  matchesBuild,
   bookSchema,
   type Book,
   type BuildAction,
@@ -25,18 +25,10 @@ function start(
 ): Book | undefined {
   const features = b.features.filter((f) => f.priority === "first")
   if (
-    value.basis !== buildBasis(b) ||
-    value.basis === p?.basis ||
-    !features.length ||
-    !b.entities.length ||
+    !matchesBuild(b, value) ||
+    (p && matchesBuild(b, p)) ||
     b.entities.length !== value.tables.length ||
     features.length !== value.units.length ||
-    !b.entities.every((e) => value.tables.some((t) => e.id === t.entity)) ||
-    !features.every(
-      (f) =>
-        value.units.some((u) => u.feature === f.id && u.name === f.name && u.module === f.module) &&
-        value.endpoints.some((a) => a.feature === f.id),
-    ) ||
     value.units.some((u) => u.tasks.some((t) => t.done || t.repair))
   )
     return
@@ -54,16 +46,31 @@ function start(
     )
     if (peer) unit.batch = peer.batch
   }
+  // A newly added child can reference an already edited parent. Link only
+  // to an unambiguous original column on the same entity. Missing or renamed
+  // targets stay invalid until the student explicitly reconnects them.
+  const savedIds = new Map<string, string>()
+  for (const table of value.tables) {
+    const prev = p?.tables.find((t) => t.entity === table.entity)
+    if (!prev) continue
+    for (const c of table.columns) {
+      const matching = prev.columns.filter((x) => x.name.trim() === c.name.trim())
+      if (matching.length === 1) savedIds.set(c.id, matching[0].id)
+    }
+  }
+  const additions = value.tables
+    .filter((t) => !p?.tables.some((old) => old.entity === t.entity))
+    .map((t) => ({
+      ...t,
+      columns: t.columns.map((c) => ({ ...c, target: savedIds.get(c.target) ?? c.target })),
+    }))
   const parsed = bookSchema.safeParse({
     revision,
     basis: value.basis,
     ready: 0,
     edition: (p?.edition ?? 0) + 1,
     units: [...units, ...(p?.units ?? []).filter((u) => !features.some((f) => f.id === u.feature))],
-    tables: [
-      ...(p?.tables ?? []),
-      ...value.tables.filter((t) => !p?.tables.some((old) => old.entity === t.entity)),
-    ],
+    tables: [...(p?.tables ?? []), ...additions],
     endpoints: [
       ...(p?.endpoints ?? []),
       ...value.endpoints.filter((a) => !p?.endpoints.some((old) => old.feature === a.feature)),
@@ -137,7 +144,7 @@ export function applyBuild(
   if (action.key !== b.key || (p?.revision ?? null) !== before || before === revision) return p
   if (e.kind === "clear") return
   if (e.kind === "start") return start(b, e.value, revision, p) ?? p
-  if (!p || p.basis !== buildBasis(b)) return p
+  if (!p || !matchesBuild(b, p)) return p
   const { units, tables, endpoints } = activeBook(b, p)
   const live = (id: string) => units.find((u) => u.feature === id)
   const except = (n: number) => p.approvals.filter((a) => a.batch !== n)

@@ -9,6 +9,7 @@ import {
   blankColumn,
   buildAction,
   bookSchema,
+  matchesBuild,
   type Table,
   type Column,
 } from "../web/lib/build-book"
@@ -232,4 +233,56 @@ test("手动改为 HTTP 时校验路径并识别参数别名，不等同于真�
   assert.match(issues(), /失败/)
   b.access = []
   assert.match(issues(), /写入/)
+})
+
+test("增补子表时外键保留父表的实际字段标识，不能猜测重命名的目标", () => {
+  const r = routes.find((r) => r.item.id === "faculty-01")!
+  const b = patternBlueprint(r)
+  const first = { ...b, entities: b.entities.slice(0, 1) }
+  const partial = applyBuild(first, undefined, {
+    type: "implement",
+    key: b.key,
+    before: null,
+    revision: crypto.randomUUID(),
+    edit: proposeBuild(first, r),
+  })!
+  partial.tables[0].name = "edited_topics"
+  const add = () =>
+    applyBuild(b, partial, {
+      type: "implement",
+      key: b.key,
+      before: partial.revision,
+      revision: crypto.randomUUID(),
+      edit: proposeBuild(b, r),
+    })!
+  const p = add()
+  assert.equal(p.tables[0].name, "edited_topics")
+  assert.equal(p.tables[1].columns[1].target, partial.tables[0].columns[0].id)
+  assert.match(sqliteSchema(p.tables)!, /REFERENCES "edited_topics"/)
+  partial.tables[0].columns[0].name = "renamed"
+  assert.match(tableProblems(add().tables)[0].message, /请重新选择外键/)
+})
+test("缺少表、模块或接口的实施稿先补齐范围，不将不完整方案当作已通过", () => {
+  const r = routes[0],
+    b = patternBlueprint(r)
+  const p = applyBuild(b, undefined, {
+    type: "implement",
+    key: b.key,
+    before: null,
+    revision: crypto.randomUUID(),
+    edit: proposeBuild(b, r),
+  })!
+  for (const field of ["tables", "endpoints", "units"] as const) {
+    const incomplete = { ...p, [field]: [], ready: 2 }
+    assert.ok(!matchesBuild(b, incomplete))
+    const restored = applyBuild(b, incomplete, {
+      type: "implement",
+      key: b.key,
+      before: p.revision,
+      revision: crypto.randomUUID(),
+      edit: proposeBuild(b, r),
+    })!
+    assert.ok(matchesBuild(b, restored))
+    assert.equal(restored.ready, 0)
+  }
 })

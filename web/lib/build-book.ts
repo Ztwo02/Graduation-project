@@ -168,6 +168,22 @@ export function buildBasis(b: Blueprint) {
     contract: [b.overview.contract, b.overview.failure],
   })
 }
+// A matching source snapshot alone cannot make a partial restore editable.
+// Rebuild only the missing rows, retaining the student’s other edits.
+export function matchesBuild(b: Blueprint, p: Outline & { basis: string }) {
+  if (p.basis !== buildBasis(b)) return false
+  const features = b.features.filter((f) => f.priority === "first")
+  return !!(
+    features.length &&
+    b.entities.length &&
+    b.entities.every((e) => p.tables.some((t) => t.entity === e.id)) &&
+    features.every(
+      (f) =>
+        p.units.some((u) => u.feature === f.id && u.name === f.name && u.module === f.module) &&
+        p.endpoints.some((a) => a.feature === f.id),
+    )
+  )
+}
 export function activeBook(b: Blueprint, p: Outline): Outline {
   const active = new Set(b.features.filter((f) => f.priority === "first").map((f) => f.id))
   return {

@@ -1,5 +1,5 @@
 import { accessNames, caseKinds, type Blueprint } from "./blueprint"
-import { activeBook, buildBasis, keyNames, type Book, type Run } from "./build-book"
+import { activeBook, matchesBuild, keyNames, type Book, type Run } from "./build-book"
 import { batchList, batchStatus, currentRun, findColumn, callLabel } from "./build-checks"
 import type { ComputingRoute } from "./computing"
 import { designCredit, type DesignSection } from "./design-review"
@@ -40,7 +40,7 @@ export function isLatest(b: Blueprint, p: Book, r: Run) {
     t &&
     u &&
     b.features.some((f) => f.id === u.feature && f.priority === "first") &&
-    buildBasis(b) === p.basis &&
+    matchesBuild(b, p) &&
     currentRun(p, u, t)?.id === r.id
   )
 }
@@ -56,7 +56,7 @@ export function buildReport(
   route?: ComputingRoute,
   services: readonly Service[] = [],
 ): DesignSection[] {
-  if (buildBasis(b) !== p.basis) throw Error("请先核对方案变动")
+  if (!matchesBuild(b, p)) throw Error("请先核对方案变动")
   const credit = designCredit(b, route)
   const { tables, endpoints, units } = activeBook(b, p)
   const chosen = tables.filter((t) => pick.tables.includes(t.entity))

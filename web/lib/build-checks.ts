@@ -1,7 +1,7 @@
 import type { Blueprint, TestExample } from "./blueprint"
 import {
   activeBook,
-  buildBasis,
+  matchesBuild,
   type Book,
   type Column,
   type Endpoint,
@@ -163,7 +163,7 @@ export function taskBlock(u: Unit) {
   return ""
 }
 export function recordBlock(b: Blueprint, p: Book, u: Unit, t: TestExample) {
-  if (buildBasis(b) !== p.basis) return "方案有变动，先核对实施范围"
+  if (!matchesBuild(b, p)) return "方案有变动，先核对实施范围"
   if (p.ready < 2) return "先核对全案表结构和接口"
   if (!filled(t.input, t.expected)) return "在测试用例中补全输入和预期"
   const last = currentRun(p, u, t)
@@ -190,7 +190,7 @@ export function batchStatus(b: Blueprint, p: Book, batch: number) {
   const problem = units.map(taskBlock).find(Boolean)
   const waiting = tests.filter(({ t }) => !!p.drafts[t.id]).length
   let reason = ""
-  if (buildBasis(b) !== p.basis) reason = "核对方案变动"
+  if (!matchesBuild(b, p)) reason = "核对方案变动"
   else if (!units.length) reason = "这一批没有模块"
   else if (p.ready < 2) reason = "先核对全部表和接口"
   else if (missing) reason = "给「" + missing.name + "」补一条用例"
