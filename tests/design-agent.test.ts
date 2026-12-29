@@ -93,6 +93,7 @@ test("OpenAI Agents 与千问只接收核对过的材料，服务端将可改字
         assert.equal(body.tools?.length ?? 0, 0)
         assert.equal(body.max_output_tokens, 1200)
       } else {
+        assert.equal(body.max_tokens, 1100)
         assert.equal(body.enable_thinking, false)
         assert.equal(body.stream, false)
       }

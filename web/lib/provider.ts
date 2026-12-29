@@ -204,7 +204,7 @@ export async function complete(
     model,
     enable_thinking: false,
     stream: false,
-    max_tokens: 600,
+    max_tokens: name === "assess_design" ? 1100 : 600,
     temperature: 0,
     messages: [
       {
