@@ -1,0 +1,649 @@
+{
+  "study-room-01": {
+    "tables": [
+      {
+        "entity": "预约",
+        "name": "bookings",
+        "primary": ["bookingId"]
+      }
+    ],
+    "check": "用两条不同时段的 A 座记录试插，再把第二条的编号改成和第一条相同。座位可以相同，预约编号不能重复。",
+    "operations": [
+      {
+        "feature": "判断时段冲突",
+        "action": "把 9:00、10:00 换成 540、600。先算 599 是否重叠，再把开始时刻改为 600。"
+      },
+      {
+        "feature": "取消后重新预约",
+        "action": "只取消第一条预约，按编号回查两条记录，再重订原来的时段。",
+        "call": "rebook(bookingId, seatId, startMin, endMin) → 旧单状态和新预约编号",
+        "error": "找不到原单或该时段仍有其他有效预约时，不新建预约。"
+      }
+    ]
+  },
+  "study-room-02": {
+    "tables": [
+      {
+        "entity": "占用段",
+        "name": "occupied",
+        "primary": ["seatId", "start", "end"]
+      },
+      {
+        "entity": "营业时段",
+        "name": "hours",
+        "primary": ["open", "close"]
+      },
+      {
+        "entity": "可用空档",
+        "name": "slots",
+        "primary": ["seatId", "start"]
+      }
+    ],
+    "check": "同一座位可以有多段占用。先把两段相交的记录放进样本，再看合并后的空档是否落在营业时间内。",
+    "operations": [
+      {
+        "feature": "查连续空档",
+        "action": "画一条 9–13 点的刻度线，先裁掉营业时间外的占用，再按相邻空白刻度计算最长空档。"
+      },
+      {
+        "feature": "比较推荐顺序",
+        "action": "固定两段空档和所需时长，分别按开始时间与剩余时长排序，写下顺序改变的理由。",
+        "call": "rankSlots(slots, duration, order) → 带开始时刻和剩余时长的座位序列",
+        "error": "排序方式不在约定内时说明可选值，原空档列表不变。"
+      }
+    ]
+  },
+  "faculty-01": {
+    "tables": [
+      {
+        "entity": "课题",
+        "name": "topics",
+        "primary": ["topicId"]
+      },
+      {
+        "entity": "申请",
+        "name": "applications",
+        "primary": ["requestId"],
+        "references": {
+          "topicId": "topics.topicId"
+        }
+      }
+    ],
+    "check": "先写入课题 T1，再登记引用 T1 的申请。把课题号改成不存在的 T2，检查能否留下失去关联的申请。",
+    "operations": [
+      {
+        "feature": "确认最后一个名额",
+        "action": "给同一个课题留一个名额，先按申请顺序扣减，再故意中断登记，核对回滚后两张表的行数和余量。"
+      },
+      {
+        "feature": "撤销已确认申请",
+        "action": "保存撤销前后的余量和申请状态。重复提交相同请求，只允许第一次增加余量。",
+        "call": "revoke(requestId, studentId) → 撤销状态及剩余名额",
+        "error": "拒绝撤销他人的申请，未确认或已经撤销的申请不归还名额。"
+      }
+    ]
+  },
+  "faculty-02": {
+    "tables": [
+      {
+        "entity": "申请版本",
+        "name": "versions",
+        "primary": ["id", "revision"],
+        "optional": ["previousRevision"]
+      },
+      {
+        "entity": "审核意见",
+        "name": "reviews",
+        "primary": ["id", "revision"]
+      }
+    ],
+    "check": "一份申请有两版，保留相同 id 和不同 revision。核对审核意见也用这两列关联，避免把旧意见移到新版。",
+    "operations": [
+      {
+        "feature": "限制申请操作",
+        "action": "列出角色、当前状态和事件的组合，逐行标出合法的下一状态与被隐藏的动作。"
+      },
+      {
+        "feature": "保留修改意见",
+        "action": "先退回第一版，生成第二版，再用原 id 和版本号查回修改意见。",
+        "call": "resubmit(id, revision, feedback) → 新版本号和可追溯的原意见",
+        "error": "只接收待修改的当前版，版本落后时返回最新版本号，不覆盖旧意见。"
+      }
+    ]
+  },
+  "view-campus-01": {
+    "tables": [
+      {
+        "entity": "活动",
+        "name": "events",
+        "primary": ["eventId"],
+        "references": {
+          "venueId": "venues.venueId"
+        }
+      },
+      {
+        "entity": "场地",
+        "name": "venues",
+        "primary": ["venueId"]
+      }
+    ],
+    "check": "给两栋楼各建一个 101 教室，编号不同。活动只存场地编号，改同名教室的坐标应互不影响。",
+    "operations": [
+      {
+        "feature": "从活动定位场地",
+        "action": "先在自绘底图标出已知点，用场地编号找到坐标，再核对显示位置。"
+      },
+      {
+        "feature": "区分同名教室",
+        "action": "交换两个同名教室的输入顺序，只按场地编号取楼名和房号。",
+        "call": "venueLabel(venueId, venues) → 楼名、房号和唯一场地编号",
+        "error": "场地不存在就显示待核对，保留原活动，不按相同房号猜测。"
+      }
+    ]
+  },
+  "view-campus-02": {
+    "tables": [
+      {
+        "entity": "活动版本",
+        "name": "events",
+        "primary": ["eventId", "version"]
+      },
+      {
+        "entity": "收藏",
+        "name": "favorites",
+        "primary": ["readerId", "eventId"]
+      },
+      {
+        "entity": "提醒",
+        "name": "notices",
+        "primary": ["readerId", "eventId", "version", "field"]
+      }
+    ],
+    "check": "先给同一活动存两个版本。对同一人同时变更地点和时间时允许两条提醒，重放同一次地点变更只留一条。",
+    "operations": [
+      {
+        "feature": "识别关键变更",
+        "action": "按活动编号对齐两个版本，只改教室，核对收藏和未收藏两人的提醒差异。"
+      },
+      {
+        "feature": "避免重复提醒",
+        "action": "把同一份变更导入两次，再改另一个字段，比较每次导入后的记录数。",
+        "call": "saveNotice(readerId, eventId, version, field, change) → 新增或已存在",
+        "error": "同一提醒重复写入时保留第一条，缺少版本或字段名时不写入。"
+      }
+    ]
+  },
+  "contest-01": {
+    "tables": [
+      {
+        "entity": "报名表",
+        "name": "teams",
+        "primary": ["teamId", "revision"]
+      },
+      {
+        "entity": "材料清单",
+        "name": "documents",
+        "primary": ["teamId", "revision", "fileType"]
+      }
+    ],
+    "check": "同一队伍保留两个版本，按队号和版本逐一对照附件。给第二版撤下说明文件，第一版应仍可查到。",
+    "operations": [
+      {
+        "feature": "提交前检查材料",
+        "action": "用一份三人队伍草稿，依次缺队名、说明或二者，核对字段位置和缺项数量。"
+      },
+      {
+        "feature": "修改后重新提交",
+        "action": "创建新版时先保留上一版退回原因，再按新版本号读附件并重新校验。",
+        "call": "resubmit(teamId, revision, files) → 新版报名状态和缺项列表",
+        "error": "未退回的版本不接受重提，旧附件不能抵消新版缺项。"
+      }
+    ]
+  },
+  "contest-02": {
+    "tables": [
+      {
+        "entity": "评委",
+        "name": "judges",
+        "primary": ["judgeId"]
+      },
+      {
+        "entity": "回避关系",
+        "name": "exclusions",
+        "primary": ["entryId", "judgeId"],
+        "references": {
+          "judgeId": "judges.judgeId"
+        }
+      }
+    ],
+    "check": "让同一评委回避两件作品，再重复提交其中一对。作品号与评委号一起唯一，单独一列可以重复。",
+    "operations": [
+      {
+        "feature": "避开有冲突的评委",
+        "action": "先列出符合容量要求的评委，再剔除回避者。把最后一位可用评委改为满额试一次。"
+      },
+      {
+        "feature": "平衡每人工作量",
+        "action": "把候选按当前负载和编号排序，每分配一件立即更新负载，记录无法继续时的回退。",
+        "call": "balance(entries, judges, exclusions) → 分配结果与每人负载",
+        "error": "无人可选时记录缺口，不突破容量或取消回避。"
+      }
+    ]
+  },
+  "camera-01": {
+    "tables": [
+      {
+        "entity": "设备",
+        "name": "devices",
+        "primary": ["deviceId"],
+        "optional": ["activeOrder"]
+      },
+      {
+        "entity": "订单",
+        "name": "orders",
+        "primary": ["orderId"],
+        "references": {
+          "deviceId": "devices.deviceId"
+        }
+      }
+    ],
+    "check": "给 C1 建两笔不同时间的订单，空闲时允许 activeOrder 为空。用订单的 deviceId 关联设备，再检查当前持有单是否匹配。",
+    "operations": [
+      {
+        "feature": "占用可用设备",
+        "action": "先读空闲状态，尝试同时更新状态和登记订单。模拟登记失败，回查是否仍为空闲。"
+      },
+      {
+        "feature": "按原单释放设备",
+        "action": "让 R1 结束后用 R2 占用同一设备，重放 R1 的释放请求，对照持有单和设备状态。",
+        "call": "release(orderId, deviceId) → 取消状态和当前设备状态",
+        "error": "原租单与当前持有单不同就不释放设备，保留新的占用。"
+      }
+    ]
+  },
+  "camera-02": {
+    "tables": [
+      {
+        "entity": "租期",
+        "name": "rentals",
+        "primary": ["deviceId", "fromMin", "toMin"]
+      }
+    ],
+    "check": "同一台设备在不同日期可以重复利用。用连续分钟表达跨日租期，给第二天零点写入 1440，避免回到 0。",
+    "operations": [
+      {
+        "feature": "预留归还检查时间",
+        "action": "先把结束时刻向后推 30 分钟，分别手算 11:29 和 11:30 能否开始下一单。"
+      },
+      {
+        "feature": "处理跨日归还",
+        "action": "用日期偏移乘 1440 再加上当天分钟数，核对 23:59 到次日 0:00 是否只差一分钟。",
+        "call": "absoluteMinute(dayOffset, hour, minute) → 相对起始日的分钟数",
+        "error": "日期偏移或时刻无效时停止计算，不截断到当天零点。"
+      }
+    ]
+  },
+  "eshop-01": {
+    "tables": [
+      {
+        "entity": "结算行",
+        "name": "basket",
+        "primary": ["sku"]
+      }
+    ],
+    "check": "把两条结算行放进同一份测试账单，按规格编号合并同款。把分摊优惠相加，再核对总优惠。",
+    "operations": [
+      {
+        "feature": "判断满减门槛",
+        "action": "用 9999、10000 和 10001 分三组总价检查满减边界，记录优惠和实付。"
+      },
+      {
+        "feature": "按比例分摊优惠",
+        "action": "第一行按比例向下取整，第二行用总优惠减去第一行金额，核对分摊没有丢掉一分钱。",
+        "call": "splitSavings(priceAFen, priceBFen, savingFen) → 两行分摊金额和各自实付",
+        "error": "总价为零时避免除零。优惠大于总价时拒绝结算。"
+      }
+    ]
+  },
+  "eshop-02": {
+    "tables": [
+      {
+        "entity": "订单行",
+        "name": "lines",
+        "primary": ["lineId"]
+      },
+      {
+        "entity": "退款",
+        "name": "refunds",
+        "primary": ["requestId"],
+        "references": {
+          "lineId": "lines.lineId"
+        }
+      }
+    ],
+    "check": "给订单行分配全局唯一的行号。对同一行分两次退款，请求号须不同。核对退款总额与剩余件数。",
+    "operations": [
+      {
+        "feature": "按已付明细退款",
+        "action": "先按下单实付价算出可退上限，再扣减指定行的剩余件数并登记流水。"
+      },
+      {
+        "feature": "防止重复入账",
+        "action": "连续两次提交同一请求，第三次只改数量，逐次对照流水条数和余额。",
+        "call": "replayRefund(requestId, lineId, quantity) → 原退款流水或请求冲突",
+        "error": "同号不同内容时拒绝重放，不扣减余额，不新增流水。"
+      }
+    ]
+  },
+  "mall-01": {
+    "tables": [
+      {
+        "entity": "购物车行",
+        "name": "cart",
+        "primary": ["skuId"]
+      }
+    ],
+    "check": "用同一商品的红、蓝两种规格建立两行，按规格号唯一。只改红款的数量，核对蓝款和选中状态未变。",
+    "operations": [
+      {
+        "feature": "同步规格数量",
+        "action": "从两个页面向同一规格各加一次，对照状态表和页面显示的合计金额。"
+      },
+      {
+        "feature": "保留选中项",
+        "action": "只勾选蓝款并打开预览，返回后再查看勾选状态。用未勾选的红款复核合计。",
+        "call": "preview(cart) → 已勾选的行和合计金额（分）",
+        "error": "未勾选商品时提示先选择，返回后保留数量和勾选状态。"
+      }
+    ]
+  },
+  "mall-02": {
+    "tables": [
+      {
+        "entity": "券规则",
+        "name": "coupons",
+        "primary": ["couponId"]
+      },
+      {
+        "entity": "商品行",
+        "name": "goods",
+        "primary": ["skuId"]
+      }
+    ],
+    "check": "记录每张券的品类和有效区间。商品与券按品类筛选，一类允许多行商品，不把品类当作商品主键。",
+    "operations": [
+      {
+        "feature": "按品类算门槛",
+        "action": "固定 4800 分的饮料，增加非饮料的金额，再单独提高饮料金额，对比门槛差额。"
+      },
+      {
+        "feature": "解释多个失败原因",
+        "action": "把当前时刻推到有效期终点，再降低合格商品金额。核对两个原因同时出现且顺序固定。",
+        "call": "explain(cart, coupon, now) → 按顺序排列的全部失败原因",
+        "error": "配置有冲突时单列配置错误，不展示虚构的优惠金额。"
+      }
+    ]
+  },
+  "market-01": {
+    "tables": [
+      {
+        "entity": "商品",
+        "name": "products",
+        "primary": ["productId"]
+      },
+      {
+        "entity": "别名",
+        "name": "aliases",
+        "primary": ["category", "alias"]
+      }
+    ],
+    "check": "允许不同品类给同一词不同解释。同一品类同一别名只指向一个标准词，核对组合键能拦住重复映射。",
+    "operations": [
+      {
+        "feature": "扩展别名检索",
+        "action": "固定一条原词查询，再用别名查一次。记录命中了原词还是标准词以及商品编号。"
+      },
+      {
+        "feature": "拦截近义误配",
+        "action": "给移动电源和保护套起相近的名字。限定到一个品类，再查相同关键词并按商品编号去重。",
+        "call": "filterCandidates(query, category, hits) → 去重结果与剔除原因",
+        "error": "限定品类内没有匹配时返回空列表，不扩大到其他品类。"
+      }
+    ]
+  },
+  "market-02": {
+    "tables": [
+      {
+        "entity": "规格",
+        "name": "specs",
+        "primary": ["sku"],
+        "optional": ["rawLabel", "volumeMl", "issue"]
+      }
+    ],
+    "check": "把容量缺失与真实为零写成两条记录。原标签、换算后的毫升数和问题原因分列，保证能回查。",
+    "operations": [
+      {
+        "feature": "把规格换算为毫升",
+        "action": "分别输入 0.5 L 与 500 mL。先统一成毫升，再计算每百毫升的分数，比较结果。"
+      },
+      {
+        "feature": "标出缺失规格",
+        "action": "准备空值、无法识别的单位和 0 毫升三条记录，列出每条被排除的具体原因。",
+        "call": "classify(rawLabel, volumeMl) → 可比状态和原因",
+        "error": "容量缺失、单位未知和非正数分别标记，不把缺值改成零。"
+      }
+    ]
+  },
+  "virtual-museum-01": {
+    "tables": [
+      {
+        "entity": "藏品",
+        "name": "items",
+        "primary": ["itemId"]
+      }
+    ],
+    "check": "用两件同名不同材质的藏品检查主键。改展厅不换编号，同名的两件都要能查回。",
+    "operations": [
+      {
+        "feature": "按名称找展品",
+        "action": "用藏品名中的一个字查找，逐个记录命中字段，确保展厅名不会代替藏品名命中。"
+      },
+      {
+        "feature": "按材质缩小结果",
+        "action": "固定关键词和候选编号，依次选择木质、无匹配的材质和不限，核对集合的变化。",
+        "call": "byMaterial(hits, material) → 过滤后的藏品编号与命中字段",
+        "error": "没有对应材质时返回空集合，取消筛选时恢复原搜索结果。"
+      }
+    ]
+  },
+  "virtual-museum-02": {
+    "tables": [
+      {
+        "entity": "展品",
+        "name": "items",
+        "primary": ["id"]
+      },
+      {
+        "entity": "引用",
+        "name": "links",
+        "primary": ["sourceId", "targetId", "type"],
+        "references": {
+          "sourceId": "items.id"
+        }
+      }
+    ],
+    "check": "此题要找失效目标。只约束来源编号，允许把不存在的目标编号作为待检查数据留下。",
+    "operations": [
+      {
+        "feature": "定位失效目标",
+        "action": "构造只有 A 的展品表，加入从 A 指向 B 的引用。按编号查找 B，找不到就保留来源和路径。"
+      },
+      {
+        "feature": "查找循环推荐",
+        "action": "先走 A 到 B 再回到 A，接着让两条路径汇合到 C。比较当前路径与已访问集合的区别。",
+        "call": "traceCycles(nodes, links, startId) → 循环路径和停止位置",
+        "error": "目标缺失时记录断链，停止这条路径的展开，保留其他分支。"
+      }
+    ]
+  },
+  "flow-01": {
+    "tables": [
+      {
+        "entity": "客流日表",
+        "name": "daily",
+        "primary": ["date"]
+      },
+      {
+        "entity": "预测行",
+        "name": "forecast",
+        "primary": ["target", "method"],
+        "optional": ["prediction"]
+      }
+    ],
+    "check": "同一天可以有两种预测方法。用目标日期与方法一起做主键，检查最后观测日期是否早于目标日。",
+    "operations": [
+      {
+        "feature": "逐日生成预测",
+        "action": "预测第八天时先藏住第八天真值，分别找第七天和第一天的观测，写下使用的日期。"
+      },
+      {
+        "feature": "对照绝对误差",
+        "action": "按目标日期配对真值与预测。每一对先取绝对值再求均值，单列无法配对的日期。",
+        "call": "mae(actual, forecasts) → 逐日绝对误差、有效天数和平均值",
+        "error": "没有可比较的日期时返回样本不足，不填零误差。"
+      }
+    ]
+  },
+  "flow-02": {
+    "tables": [
+      {
+        "entity": "日记录",
+        "name": "series",
+        "primary": ["date"],
+        "optional": ["count"]
+      },
+      {
+        "entity": "遮挡名单",
+        "name": "mask",
+        "primary": ["date"],
+        "references": {
+          "date": "series.date"
+        }
+      }
+    ],
+    "check": "保留缺报的日期行，只让客流字段为空。把被遮挡的真值另存一表，补值时不读取。",
+    "operations": [
+      {
+        "feature": "区分零值和缺报",
+        "action": "先分开闭园日、正常日和缺报日。对同一缺报分别试填零与上周同日值，保留方法标签。"
+      },
+      {
+        "feature": "复算均值与峰值",
+        "action": "补值后才恢复对照表。按日期复算有效天数、均值和峰值日，检查有没有把缺失算成零。",
+        "call": "weeklySummary(repaired, mask) → 有效天数、均值和峰值日期",
+        "error": "没有有效天数时不计算均值，缺少原值时不作峰值对照。"
+      }
+    ]
+  },
+  "travelee-01": {
+    "tables": [
+      {
+        "entity": "地点",
+        "name": "places",
+        "primary": ["id"]
+      }
+    ],
+    "check": "以相同单位录入两个坐标不同但距离相等的地点。编号独立保存，距离相同不能丢掉任一地点。",
+    "operations": [
+      {
+        "feature": "筛选半径内的地点",
+        "action": "把原点放在 (0,0)，用 (3,4) 验证正好落在 5 米边界上的地点是否被保留。"
+      },
+      {
+        "feature": "稳定排列等距地点",
+        "action": "反转两个等距地点的输入顺序，再交换两个距离非常接近的点。比较排序前是否提前取整。",
+        "call": "sortNearby(origin, candidates) → 按距离和编号排序的地点列表",
+        "error": "坐标缺失时列出对应编号，不把缺值解释成原点。"
+      }
+    ]
+  },
+  "travelee-02": {
+    "tables": [
+      {
+        "entity": "标签",
+        "name": "labels",
+        "primary": ["placeId"]
+      },
+      {
+        "entity": "聚合组",
+        "name": "clusters",
+        "primary": ["visibleId"],
+        "references": {
+          "visibleId": "labels.placeId"
+        }
+      }
+    ],
+    "check": "分别存地点和展示分组。用可见编号回查地点，再核对隐藏编号列表是否遗漏或重复。",
+    "operations": [
+      {
+        "feature": "合并重叠标记",
+        "action": "固定两个同样大小的矩形，先让两边刚好接触，再向内移动一个像素，比较分组。"
+      },
+      {
+        "feature": "展开找回地点",
+        "action": "展开同一组标记并逐个找回原地点，核对展示点自身没有被遗漏。",
+        "call": "expand(visibleId, groups, labels) → 按距离排列的原始地点列表",
+        "error": "展示编号失效时返回待刷新提示，不误开其他地点。"
+      }
+    ]
+  },
+  "ar-01": {
+    "tables": [
+      {
+        "entity": "部件",
+        "name": "parts",
+        "primary": ["imageId", "partId"]
+      },
+      {
+        "entity": "跟踪事件",
+        "name": "events",
+        "primary": ["runId", "timeMs"]
+      }
+    ],
+    "check": "给两张识别图各配一个同名部件。部件由识别图号和部件号共同定位，跟踪日志按轮次和毫秒时间排序。",
+    "operations": [
+      {
+        "feature": "把标注固定到识别图",
+        "action": "固定识别图及三个局部坐标。模拟失去跟踪，再给出新的姿态，观察是否仍用同一锚点。"
+      },
+      {
+        "feature": "记录丢失与恢复",
+        "action": "给出跟踪、丢失、丢失、恢复四次状态，只记变化。用恢复时刻减首次丢失时刻。",
+        "call": "traceTracking(runId, timeMs, state, distanceCm) → 状态变化次数和恢复耗时",
+        "error": "同一轮时间倒退就停止计算，尚未恢复时保留未恢复标记。"
+      }
+    ]
+  },
+  "ar-02": {
+    "tables": [
+      {
+        "entity": "讲解片段",
+        "name": "segments",
+        "primary": ["startSec"]
+      }
+    ],
+    "check": "片段开始时刻作主键，相邻片段可指向同一部件。插入一个起点不同但重叠的区间，另写规则检测重叠。",
+    "operations": [
+      {
+        "feature": "让讲解与标记同步",
+        "action": "建立两个首尾相接的讲解段，分别输入分界时刻前、当时和之后的时间，比较高亮编号。"
+      },
+      {
+        "feature": "清除静音段残留",
+        "action": "在两段之间插入一秒静音，依次跳到静音、下一段、结束处，检查旧高亮是否被清空。",
+        "call": "highlight(seconds, parts, duration) → 当前高亮编号或空值",
+        "error": "播放已结束或时刻落在空隙时清除上一标记，越界不沿用旧状态。"
+      }
+    ]
+  }
+}
