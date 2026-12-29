@@ -42,6 +42,8 @@ npm run build
 
 网页改动还需运行 `npm run test:e2e`。修改方向、练习或分周安排时运行 `npm run test:topics`。模型授权或推荐展示改动另跑 `npm run test:openai` 和 `npm run test:cloud`，两者都使用本机拦截的模拟响应，无需真实密钥。更改来源后用 `npm run register` 更新登记表并人工核对差异。有关浏览器、数据库和可选服务，参见[工程手册](docs/engineering.md)。
 
+涉及实施指导时，按[内容核对说明](docs/content-ops.md)同时检查方案、表、接口、用例和虚构记录。运行 `npm run lab:db -- 方向编号 --repeat` 确认临时库行为。运行 `npm run samples:build` 可从 3338 服务重建模拟实施单。提交前核对演示标记、未勾选的文字，以及 PDF 中的链接与分页。不得提交本机工作台内容、真实证据或浏览器跟踪文件。
+
 ## 提交 Pull Request
 
 说明受影响的用户、具体变化和已执行的检查。涉及界面时附带已脱敏的桌面和手机截图。涉及作品时附公开原题、材料类别和链接，注明哪些文字属于编辑独立设计的选题建议。明确写出未验证的环境或已知限制。

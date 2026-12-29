@@ -2,6 +2,17 @@
 
 本文件记录影响学生、导师和内容维护者的变化。版本标签使用 `v主版本.次版本.修订号`，与 [package.json](package.json) 中的版本保持一致。
 
+## v0.8.0 · 开发分支，未发布
+
+基于 v0.7.0 在 [feature/v0.8.0](https://github.com/Ztwo02/Graduation-project/tree/feature/v0.8.0) 迭代。正式版仍为 v0.1.0。
+
+- 技术方案评审后可进入“实施指导”，集中设计全案的表和调用约定。可从模块追到接口和读写的表，定位引用错误、重名和遗漏。
+- 为 24 个方向补充 42 张表、48 个起始接口与 90 行虚构试插数据。可复制 SQLite 建表语句，也能在临时内存库练习重复写入。自拟题目沿用学生自己的字段。
+- 按模块安排开发批次，拆分、排序并勾选有交付材料的任务。学生自己运行程序，记录结果和证据，未通过的用例可安排返工、复测并保留历次结果。
+- 每批自验由本人确认。支持按表、接口、批次和单次实测选择导出 Markdown 或打印为 PDF，证据位置另选。既有技术方案和评审记录保留，实施资料只留在本机，不交给模型。
+
+[学生操作与验收记录](docs/v0.8.0.md) · [模拟实施单](output/design/study-room-01-build.pdf) · [Markdown 版](output/design/study-room-01-build.md)
+
 ## v0.7.0 · 开发分支，未发布
 
 从 v0.6.0 延续到 [feature/v0.7.0](https://github.com/Ztwo02/Graduation-project/tree/feature/v0.7.0)。正式版仍为 v0.1.0。

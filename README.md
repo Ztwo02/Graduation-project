@@ -2,13 +2,26 @@
 
 从一件真实毕业作品或自己的想法出发，把兴趣变成一个能验证的问题。计算机方向可以直接拆成功能、模块、数据和测试。再做一次小样，带着证据和问题去见导师。
 
-**v0.7.0 · 开发分支，未发布**　[技术方案评审与本轮验收](docs/v0.7.0.md) · [正式版 v0.1.0](https://github.com/Ztwo02/Graduation-project/releases/tag/v0.1.0)
+**v0.8.0 · 开发分支，未发布**　[实施指导与本轮验收](docs/v0.8.0.md) · [正式版 v0.1.0](https://github.com/Ztwo02/Graduation-project/releases/tag/v0.1.0)
 
-[快速启动](#快速启动) · [技术方案样例](output/design/study-room-01.pdf) · [自己接入 API Key](docs/ai-setup.md) · [一页复盘单](output/pdf/study-room-01-review.pdf) · [行动方案样例](output/pdf/action-plan.pdf) · [作品拆解](output/preview/work.png) · [首周练习单](output/pdf/first-week.pdf) · [产品方案](output/pdf/product-plan.pdf) · [手机预览](output/preview/mobile.png) · [选题助手](output/preview/assistant.png) · [更新记录](CHANGELOG.md)
+[快速启动](#快速启动) · [模拟实施单](output/design/study-room-01-build.pdf) · [技术方案样例](output/design/study-room-01.pdf) · [自己接入 API Key](docs/ai-setup.md) · [一页复盘单](output/pdf/study-room-01-review.pdf) · [行动方案样例](output/pdf/action-plan.pdf) · [作品拆解](output/preview/work.png) · [首周练习单](output/pdf/first-week.pdf) · [产品方案](output/pdf/product-plan.pdf) · [手机预览](output/preview/mobile.png) · [选题助手](output/preview/assistant.png) · [更新记录](CHANGELOG.md)
 
 ![网站桌面预览，毕业展以湘博寻宝记为首幅，青柠色查看作品按钮位于展画左下方](output/preview/desktop.png)
 
 当前目录有 **36 件公开作品、72 个选题方向**，另列 3 个行业参考入口。25 件来自高校，11 件为作者公开自述。**展画与封面是 AI 策展配图**，真实项目的原题、作者、材料类型与链接均在“原作档案”。部分材料只有题名、报道或摘要。未获得原作图片转载许可，也未完成导师评估。
+
+## 评审完了，第一行代码从哪里开始
+
+[启动后打开预约冲突案例](http://127.0.0.1:3338/desk?tab=cs&direction=study-room-01)　·　[逐步练习](docs/v0.8.0.md)　·　[两页模拟实施单](output/design/study-room-01-build.pdf)　·　[Markdown](output/design/study-room-01-build.md)
+
+假设 A 座已经有人约了 9:00–10:00。先问一个能运行的问题。把下一次申请从 10:00 提前到 9:59，程序会改变判断吗？
+
+1. 点“用这个方向设计”，在“方案评审”后打开[实施指导](output/preview/build-overview.png)，点“起草全案表与接口”。已经有方案的同学也可以从“我的技术方案”继续。
+2. 集中检查[全部表](output/preview/build-tables.png)和[全部接口](output/preview/build-calls.png)。同一座位会有多次预约，用预约号定位一行。确认时间按分钟计，接口拒绝重叠时能指出冲突编号。点[全案对照](output/preview/build-map.png)查看多表关联和模块读写关系。
+3. 按模块[分批开发](output/preview/build-work.png)。先实现时段判断，再处理取消和重订。自己运行，记录实际返回、脱敏证据位置和判断。[未通过](output/preview/build-fail.png)就[安排返工](output/preview/build-repair-mobile.png)，只改一处，用原输入[复测](output/preview/build-retest.png)。
+4. [本人确认本批验收](output/preview/build-sign-mobile.png)后，可继续下一批。随时可以[选择导出内容](output/preview/build-export.png)。实测记录和[证据位置](output/preview/build-check-mobile.png)分别勾选，核对后下载 Markdown 或打印为 PDF。
+
+24 个方向都有[可试插的虚构记录](output/preview/build-fixtures.png)。装好项目依赖后，在项目目录运行 `npm run lab:db -- study-room-01 --repeat`，观察重复预约号被拦截。**主键唯一仍允许不同编号的时段重叠**，还要自己实现并测试时段规则。网站不运行学生代码，练习不会写入验收或发送给模型。
 
 ## 我的技术方案哪里有问题
 
@@ -129,7 +142,7 @@
 需要 Node.js 22.14 以上和 npm，建议使用 Node.js 24。以下命令将项目克隆到独立目录。若已下载源码或进入了项目根目录，从 `npm ci` 开始运行即可。
 
 ```sh
-git clone --branch feature/v0.7.0 https://github.com/Ztwo02/Graduation-project.git grad-compass
+git clone --branch feature/v0.8.0 https://github.com/Ztwo02/Graduation-project.git grad-compass
 cd grad-compass
 npm ci
 npm run build
@@ -156,7 +169,7 @@ npm start -- -p 3338
 | 内容编辑与导师 | [作品与证据登记](docs/source-register.md)、[72 项导师复核单](pilot/faculty-review.md)、[收录、复核与撤回](docs/content-ops.md)、[待复核线索](docs/held-sources.json) |
 | 试点负责人 | [八周试点与导师评分表](docs/pilot.md)、[空白统计模板](pilot/README.md)、[从本机到线上](docs/readiness.md) |
 | 设计与前端 | [项目技能路由](AGENTS.md)、[视觉与交互规范](DESIGN.md)、[展画来源与生成提示](docs/image-prompts.json) |
-| 开发与验证 | [工程与运行](docs/engineering.md)、[本轮验证](docs/v0.7.0.md)、[v0.6.0 记录](docs/v0.6.0.md)、[v0.5.0 记录](docs/v0.5.0.md)、[v0.4.0 记录](docs/v0.4.0.md)、[v0.3.0 记录](docs/v0.3.0.md)、[v0.2.0 记录](docs/v0.2.0.md)、[首版验收](docs/verification.md)、[首版实施计划](docs/superpowers/plans/2026-12-15-grad-compass.md) |
+| 开发与验证 | [工程与运行](docs/engineering.md)、[本轮验证](docs/v0.8.0.md)、[v0.7.0 记录](docs/v0.7.0.md)、[v0.6.0 记录](docs/v0.6.0.md)、[v0.5.0 记录](docs/v0.5.0.md)、[v0.4.0 记录](docs/v0.4.0.md)、[v0.3.0 记录](docs/v0.3.0.md)、[v0.2.0 记录](docs/v0.2.0.md)、[首版验收](docs/verification.md)、[首版实施计划](docs/superpowers/plans/2026-12-15-grad-compass.md) |
 
 ## 常用检查
 
@@ -168,7 +181,9 @@ npm start -- -p 3338
 | `npm run eval:pilot` | 离线回放 30 条虚构对话，默认不向外部模型发请求 |
 | `npm run typecheck`、`npm run format:check` | 类型及格式 |
 | `npm run test:e2e` | 本机 Chrome 桌面与窄屏模拟，含触控、键盘、无障碍规则与下载。默认使用或启动 3338 服务 |
-| `npm run test:topics` | 在四种屏宽间轮换，逐个试做 144 个问题，另验 24 份技术方案的读写、预览和导出，以及 24 组反例的采纳、复查与撤回。测试拦截模型请求 |
+| `npm run test:topics` | 在四种屏宽间轮换，逐个试做 144 个问题，另验 24 份技术方案的读写、预览和导出、24 组反例的采纳、复查与撤回及 24 条实施路径。测试拦截模型请求 |
+| `npm run lab:db -- faculty-01` | 在空白内存库试插虚构课题与申请。附加 `--repeat` 重复写入，附加 `--sql` 只显示示例 SQL |
+| `npm run samples:build` | 用本机 3338 服务演示失败、返工和复测，重建选择性导出的实施单 PDF 与 Markdown |
 | `npm run samples:design` | 使用本机 3338 预览和独立的 Chrome 会话重建预约示例 PDF 与 Markdown |
 | `npm run ai:check`、`npm run eval:mentor` | 检查配置、预演一条选题。默认不调用外部服务 |
 | `npm run eval:review` | 从 12 个合成场景中回放一条复盘，默认本地执行。例如 `npm run eval:review -- xiangbo-02 blocked` |
