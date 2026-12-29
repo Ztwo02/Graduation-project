@@ -4,12 +4,13 @@ import { delMany, getMany, type UseStore } from "idb-keyval"
 export const shelfKey = "workbench-v1"
 const projectKey = "projects-v1"
 const notebookKey = "notebooks-v1"
-const keys = [shelfKey, projectKey, notebookKey]
+const designKey = "designs-v1"
+const keys = [shelfKey, projectKey, notebookKey, designKey]
 export const eraseShelf = (db: UseStore) => delMany(keys, db)
 
-function joinShelf(legacy: unknown, extension: unknown, records: unknown) {
+function joinShelf(legacy: unknown, extension: unknown, records: unknown, designs: unknown) {
   const base = readShelf(legacy)
-  if (extension === undefined) return base
+  if (extension === undefined) return readShelf({ ...base, designs })
   if (
     !extension ||
     typeof extension !== "object" ||
@@ -24,6 +25,7 @@ function joinShelf(legacy: unknown, extension: unknown, records: unknown) {
     throw Error("复盘数据无效")
   const shelf = readShelf({
     ...base,
+    designs,
     projects: extension.projects,
     openaiAssisted: extension.openaiAssisted,
     notebooks: records?.notebooks,
@@ -37,7 +39,7 @@ function joinShelf(legacy: unknown, extension: unknown, records: unknown) {
 }
 
 // Keep workbench-v1 and projects-v1 readable by previous releases. Read and
-// write all three keys in order inside a single IndexedDB transaction.
+// write all four keys in order inside a single IndexedDB transaction.
 export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shelf> {
   return db(
     "readwrite",
@@ -47,18 +49,25 @@ export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shel
         const base = store.get(shelfKey)
         const extra = store.get(projectKey)
         const books = store.get(notebookKey)
+        const sheets = store.get(designKey)
         let result: Shelf
         tx.oncomplete = () => resolve(result)
         tx.onabort = () => reject(tx.error ?? Error("本机保存失败"))
-        books.onsuccess = () => {
+        sheets.onsuccess = () => {
           try {
-            result = actions.reduce(changeShelf, joinShelf(base.result, extra.result, books.result))
-            const { projects, openaiAssisted, notebooks, recentProject, ...legacy } = result
+            result = actions.reduce(
+              changeShelf,
+              joinShelf(base.result, extra.result, books.result, sheets.result),
+            )
+            const { projects, openaiAssisted, notebooks, recentProject, designs, ...legacy } =
+              result
             store.put(legacy, shelfKey)
             store.put({ projects, openaiAssisted }, projectKey)
             if (recentProject || Object.keys(notebooks).length)
               store.put({ notebooks, recentProject }, notebookKey)
             else store.delete(notebookKey)
+            if (designs.length) store.put(designs, designKey)
+            else store.delete(designKey)
           } catch (err) {
             tx.abort()
             reject(err)
@@ -145,6 +154,6 @@ export async function loadShelf(db: UseStore, initial: boolean) {
     // A new action may have been journalled while this transaction ran.
     if (sessionStorage.getItem(pendingKey) === raw) sessionStorage.removeItem(pendingKey)
   }
-  const [base, extra, books] = await getMany<unknown>(keys, db)
-  return joinShelf(base, extra, books)
+  const [base, extra, books, designs] = await getMany<unknown>(keys, db)
+  return joinShelf(base, extra, books, designs)
 }

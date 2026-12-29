@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { blueprintActions, blueprintSchema, revise } from "./blueprint"
 import { notebookSchema, notebookChange, editNotebook } from "./notebook"
 import { entrySchema, projectSchema } from "./projects"
 import { combined, creditFor, type Assistance } from "./services"
@@ -58,6 +59,10 @@ const schema = z.strictObject({
   projects: z.array(projectSchema).default([]),
   notebooks: z.record(z.string().uuid(), notebookSchema).default({}),
   recentProject: z.string().uuid().optional(),
+  designs: z
+    .array(blueprintSchema)
+    .refine((items) => new Set(items.map((item) => item.key)).size === items.length)
+    .default([]),
 })
 export type Draft = z.infer<typeof draftSchema>
 export type Shelf = z.infer<typeof schema>
@@ -70,6 +75,7 @@ export const emptyShelf = (): Shelf => ({
   openaiAssisted: [],
   projects: [],
   notebooks: {},
+  designs: [],
 })
 export const readShelf = (value: unknown) =>
   value === undefined ? emptyShelf() : schema.parse(value)
@@ -91,6 +97,7 @@ const changeSchema = z.discriminatedUnion("type", [
     service: z.enum(["openai", "qwen"]).optional(),
     project: z.string().uuid().optional(),
   }),
+  ...blueprintActions,
   notebookChange,
   z.strictObject({ type: z.literal("project"), value: projectSchema }),
   z.strictObject({
@@ -162,6 +169,20 @@ export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
       }
       return s[field].includes(c.id) ? next : { ...next, [field]: [...s[field], c.id] }
     }
+    case "createDesign":
+      return s.designs.some((b) => b.key === c.value.key)
+        ? s
+        : { ...s, designs: [c.value, ...s.designs] }
+    case "editDesign": {
+      const current = s.designs.find((b) => b.key === c.key)
+      if (!current) return s
+      const next = revise(current, c.edit)
+      return next === current
+        ? s
+        : { ...s, designs: s.designs.map((b) => (b === current ? next : b)) }
+    }
+    case "deleteDesign":
+      return { ...s, designs: s.designs.filter((b) => b.key !== c.key) }
     case "trial": {
       const current = s.projects.find((p) => p.key === c.key)
       if (!current) return s
