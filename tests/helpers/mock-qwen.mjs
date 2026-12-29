@@ -1,4 +1,5 @@
 /** Used only by the isolated production server. Block all other external requests. */
+import { designReply } from "./mock-design.mjs"
 if (process.env.AI_PROVIDER !== "qwen" || process.env.DASHSCOPE_API_KEY !== "mock-only")
   throw Error("测试服务拒绝读取真实配置")
 const local = globalThis.fetch
@@ -12,7 +13,13 @@ globalThis.fetch = async (url, init) => {
   )
     throw Error("拒绝访问远程服务")
   const data = JSON.parse(init.body)
-  const task = JSON.parse(data.messages.at(-1).content)
+  const input = data.messages.at(-1).content
+  const spec = data.response_format.json_schema
+  if (spec.name === "assess_design") {
+    const reply = designReply(spec, input)
+    return Response.json({ choices: [{ message: { content: JSON.stringify(reply) } }] })
+  }
+  const task = JSON.parse(input)
   if (
     data.response_format.json_schema.name !== "review_trial" ||
     task.id !== "xiangbo-02" ||

@@ -1,5 +1,6 @@
 // Preload only in the dedicated Playwright server. Exercise the entire Next
 // route, SDK, serialization and validation without any remote network calls.
+import { designReply } from "./mock-design.mjs"
 import { responseFromOpenAI } from "./response.mjs"
 if (process.env.OPENAI_API_KEY !== "mock-only" || process.env.AI_PROVIDER !== "openai") {
   throw Error("测试服务拒绝读取真实配置")
@@ -31,6 +32,8 @@ globalThis.fetch = async (url, init) => {
     return Response.json({ error: { message: "unavailable" } }, { status: 429 })
   if (payload.includes("模拟返回错误"))
     return responseFromOpenAI({ id: "bad-id", question: "无依据内容" })
+  if (spec.name === "assess_design")
+    return responseFromOpenAI(designReply(spec, data.input.at(-1).content))
   if (spec.name === "extract_constraints")
     return responseFromOpenAI({
       field: "design",
