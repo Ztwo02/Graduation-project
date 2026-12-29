@@ -1,6 +1,6 @@
 {
   "name": "grad-compass",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "engines": {
     "node": ">=22.14"
@@ -27,6 +27,8 @@
     "plan:pdf": "node scripts/briefing.mjs",
     "samples": "node --import tsx scripts/samples.ts",
     "samples:design": "node --import tsx scripts/design-sample.ts",
+    "lab:db": "node --import tsx scripts/database-lab.ts",
+    "samples:build": "node --import tsx scripts/design-sample.ts --build",
     "register": "node --import tsx scripts/register.ts",
     "pilot:summary": "node --import tsx pilot/report.ts"
   },
