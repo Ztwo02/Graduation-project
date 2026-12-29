@@ -64,6 +64,10 @@ test("筛选按技术、行业、最少周数、门槛和资源取交集，词�
   const find = (opts: Partial<typeof initialFilters>) =>
     filterComputing(routes, { ...initialFilters, ...opts }).map((r) => r.item.id)
   assert.equal(find({}).length, 24)
+  assert.deepEqual(find({ q: "Java" }), ["faculty-01", "contest-01", "mall-02"])
+  assert.deepEqual(find({ q: "SpringBoot" }), ["faculty-01"])
+  assert.deepEqual(find({ q: "js" }), find({ q: "JavaScript" }))
+  assert.deepEqual(find({ q: "ＴＳ" }), find({ q: "TypeScript" }))
   assert.deepEqual(find({ q: "　ＰｏｓＴＧＲＥＳｑｌ  事务", industry: "campus" }), ["faculty-01"])
   assert.deepEqual(find({ track: "algorithm", weeks: 4, industry: "campus" }), ["study-room-01"])
   assert.deepEqual(find({ track: "graphics", basic: true }), ["travelee-02", "ar-02"])

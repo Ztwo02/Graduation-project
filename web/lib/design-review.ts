@@ -178,7 +178,7 @@ export function designReport(b: Blueprint, route?: ComputingRoute): DesignSectio
       lines: b.features.map((f) => [
         priorities[f.priority],
         f.priority === "first"
-          ? joined(f.name, f.module, f.logic, dataUses(b, f.id) || "读写关系待补充")
+          ? joined(f.name, f.module, dataUses(b, f.id) || "读写关系待补充", f.logic)
           : [value(f.name), f.module.trim(), f.deferral.trim()].filter(Boolean).join(" · "),
       ]),
     },
@@ -221,7 +221,7 @@ export function designReport(b: Blueprint, route?: ComputingRoute): DesignSectio
       heading: "首周任务",
       lines: b.week.map((t, i) => [
         i + 1 + " · " + (t.done ? "已完成" : "待做"),
-        joined(t.action, t.proof),
+        value(t.action) + "　交付材料 · " + value(t.proof),
       ]),
     },
     {

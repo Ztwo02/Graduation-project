@@ -94,6 +94,28 @@ export const initialFilters: ComputingFilters = {
   basic: false,
 }
 const clean = (s: string) => s.normalize("NFKC").trim().toLowerCase()
+// Match language names as tokens. "Java" should not return JavaScript
+// assignments. Keep substring matching for Chinese concepts and domains.
+function matches(words: string, term: string) {
+  switch (term) {
+    case "js":
+    case "javascript":
+      return /\bjavascript\b/.test(words)
+    case "ts":
+    case "typescript":
+      return /\btypescript\b/.test(words)
+    case "java":
+      return /\bjava\b/.test(words)
+    case "springboot":
+      return /\bspring\s*boot\b/.test(words)
+    case "ar":
+      return /\bar\b/.test(words)
+    case "ai":
+      return /\bai\b/.test(words)
+    default:
+      return words.includes(term)
+  }
+}
 export function filterComputing(routes: ComputingRoute[], filters: ComputingFilters) {
   const { q, track, industry, weeks, level, basic } = filters
   const terms = clean(q).split(/\s+/).filter(Boolean)
@@ -123,7 +145,7 @@ export function filterComputing(routes: ComputingRoute[], filters: ComputingFilt
         ...pattern.features.flatMap((f) => [f.name, f.module, f.logic]),
       ].join(" "),
     )
-    return terms.every((term) => words.includes(term))
+    return terms.every((term) => matches(words, term))
   })
 }
 
