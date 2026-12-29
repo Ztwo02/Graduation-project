@@ -100,6 +100,17 @@ test("针对模糊预期、重复及矛盾，提示定位原字段。实际输�
   assert.ok(vague.patch?.kind === "text")
   assert.equal(vague.patch.after, seats.pattern.features[0].expected)
   const fix = patchDesign(b, vague.patch)!
+  const wording = structuredClone(fix)
+  wording.cases[0].expected = "保留原预约，拒绝有重叠的申请。"
+  assert.equal(
+    reviewBlueprint(wording, seats).some((i) => i.id.startsWith("expected-")),
+    false,
+  )
+  wording.cases[0].expected = "允许重叠预约。"
+  assert.match(
+    reviewBlueprint(wording, seats).find((i) => i.id.startsWith("expected-"))!.problem,
+    /相反/,
+  )
   fix.cases.push({ ...fix.cases[0], id: crypto.randomUUID(), expected: "放行" })
   const conflict = reviewBlueprint(fix, seats)[0]
   assert.match(conflict.problem, /用例1与用例5输入相同，预期却不同/)

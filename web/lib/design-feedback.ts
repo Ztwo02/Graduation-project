@@ -121,7 +121,7 @@ export function reviewBlueprint(b: Blueprint, route?: ComputingRoute) {
         why:
           goal +
           "需要把自己的改动和原有方法区分开。没有固定输入和对照方法，就难以解释差异从哪里来。",
-        action: choice ? "保留同一组输入，只改变一个条件。以下是一种可改写的做法。" : tips.question,
+        action: choice?.difference ?? tips.question,
         check: choice?.compare ?? comparisons[b.track][1],
       },
       choice?.difference ?? comparisons[b.track][0],

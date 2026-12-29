@@ -6,6 +6,12 @@ import { guidance } from "./technical-guidance"
 const vague =
   /^(?:输出|运行|处理|显示|返回|执行|操作|结果|测试|功能)?(?:正确|正常|成功|符合预期|没问题|可以|通过|失败|错误|异常|无误|ok|无异常|正确的结果)[。.!！]?$/iu
 
+// A student is expected to rephrase the example. Never flag a difference
+// in wording alone as a reason to revert to the editorial answer.
+function decision(value: string) {
+  if (/^(?:应当|应该|应)?(?:拒绝|不允许|不予放行|禁止)/u.test(value.trim())) return "deny"
+  if (/^(?:应当|应该|应)?(?:允许|放行|接受)/u.test(value.trim())) return "allow"
+}
 function knownTest(probe: Probe, f: Feature, c: TestExample) {
   if (!probe) return
   const { one, two, first, second, entry } = probe
@@ -101,19 +107,23 @@ export function reviewCases(b: Blueprint, core: Feature[], probe: Probe, write: 
       }
       seen.set(c.input.trim(), c)
       const reference = knownTest(probe, f, c)
-      if (vague.test(c.expected.trim()) || (reference && c.expected.trim() !== reference)) {
-        const simple = vague.test(c.expected.trim())
+      const simple = vague.test(c.expected.trim())
+      const proposed = decision(c.expected)
+      const intended = reference && decision(reference)
+      if (simple || (proposed && intended && proposed !== intended)) {
         write(
           { ...target, field: "expected" },
           {
             id: "expected-" + c.id,
             priority: simple ? "先改" : "再完善",
-            problem: simple ? "预期结果还不能直接核对" : "预期文字与编辑示例不同，值得核对",
+            problem: simple ? "预期结果还不能直接核对" : "同一输入的放行条件与示例相反",
             why: simple
               ? "「" + c.expected + "」没有说明" + name + "应该返回哪个值或改变什么状态。"
-              : "处理规则与输入仍和示例一致。表达不同也可能含义相同，只有判断条件冲突时才需要改。",
+              : "处理规则和输入仍与示例相同，但放行与拒绝的判断相反。请确认是否改变了规则。",
             action: reference
-              ? "按现有处理规则对照示例预期。若已有更精确的答案，保留自己的表述。"
+              ? "核对当前规则是否符合这项预期。“" +
+                reference +
+                "” 如果你的规则不同，请保留自己的答案。"
               : "写出具体可观察的结果，例如返回哪个编号、数量如何变、失败时哪些记录保持不变。",
             check:
               "固定输入「" + c.input + "」，列出一个不应出现的结果，检查这条预期能否把它排除。",
@@ -153,13 +163,18 @@ export function reviewCases(b: Blueprint, core: Feature[], probe: Probe, write: 
       row: tests[0]?.id,
       problem: name + "还缺" + (kind === "normal" ? "常规用例" : "边界或异常用例"),
       why:
-        added?.risk ??
+        (added &&
+        complete.some(
+          (c) => c.input === probe?.second.input && c.expected === probe?.second.expected,
+        )
+          ? added.risk
+          : undefined) ??
         (kind === "normal"
           ? "缺少一次正常操作的基准，边界结果就没有对照。"
           : "已有预期只能说明准备怎样验证常规路径，首版覆盖数没有反映边界是否测过。"),
       evidence: complete[0] && complete[0].input + " → " + complete[0].expected,
       action: sample
-        ? "对照下面的虚构情境，改成自己的输入和预期后再加入测试。"
+        ? "用虚构输入试一次。“" + sample.input + "” 预期为“" + sample.expected + "”"
         : kind === "normal"
           ? "写下最简单的一次有效输入，并手算应得到的结果。"
           : "从原来的输入只改一个条件，让它刚好触到限制。" + cues.question,
