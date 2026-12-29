@@ -103,3 +103,18 @@ test("拒绝不明确的关联、无效字段与越界文字", () => {
   ])
     assert.throws(() => pendingSchema.parse([{ type: "editDesign", key: b.key, edit }]))
 })
+
+test("首版与暂缓反复切换时，处理规则和不做原因分开保存", () => {
+  const b = ownBlueprint("余量检查", "backend")
+  const id = b.features[0].id
+  const edits: DesignEdit[] = [
+    { kind: "features", id, patch: { logic: "在同一事务核对容量" } },
+    { kind: "features", id, patch: { priority: "later", deferral: "先走通单人流程" } },
+    { kind: "features", id, patch: { priority: "first" } },
+  ]
+  const next = pendingSchema
+    .parse(edits.map((edit) => ({ type: "editDesign", key: b.key, edit })))
+    .reduce(changeShelf, changeShelf(emptyShelf(), { type: "createDesign", value: b })).designs[0]
+  assert.equal(next.features[0].logic, "在同一事务核对容量")
+  assert.equal(next.features[0].deferral, "先走通单人流程")
+})

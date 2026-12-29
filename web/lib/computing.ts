@@ -163,7 +163,16 @@ export function patternBlueprint(route: ComputingRoute): Blueprint {
       ask: d.route?.mentor ?? "",
       aiUse: "",
     },
-    features: [...features, { ...newFeature(), ...p.later, priority: "later" }],
+    features: [
+      ...features,
+      {
+        ...newFeature(),
+        name: p.later.name,
+        module: p.later.module,
+        deferral: p.later.logic,
+        priority: "later",
+      },
+    ],
     entities: p.data.map((entry) => ({ id: crypto.randomUUID(), ...entry })),
     cases,
     week: [

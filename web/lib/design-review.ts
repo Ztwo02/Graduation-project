@@ -51,6 +51,8 @@ export function inspectDesign(b: Blueprint) {
     add("scope", "区分同名的首版功能，方便看清各自的测试。")
   if (!b.features.some((t) => t.priority !== "first" && t.name.trim()))
     add("scope", "写下一项打算暂缓或舍弃的功能，给首版划定边界。")
+  if (b.features.some((t) => t.priority !== "first" && !filled(t.name, t.deferral)))
+    add("scope", "给暂缓或舍弃的功能写明理由，保留原处理规则以便以后重启。")
   if (!b.entities.length || b.entities.some((e) => !filled(e.name, e.fields, e.constraint)))
     add("data", "为数据写出名称、字段和至少一条约束。")
   if (!filled(f.contract, f.failure)) add("data", "写出接口或函数的输入、输出，以及错误时的处理。")
@@ -148,7 +150,7 @@ export function designReport(b: Blueprint, route?: ComputingRoute): DesignSectio
         priorities[f.priority],
         f.priority === "first"
           ? joined(f.name, f.module, f.logic)
-          : [value(f.name), f.module.trim(), f.logic.trim()].filter(Boolean).join(" · "),
+          : [value(f.name), f.module.trim(), f.deferral.trim()].filter(Boolean).join(" · "),
       ]),
     },
     {

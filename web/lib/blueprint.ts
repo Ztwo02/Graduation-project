@@ -45,6 +45,7 @@ const feature = z.strictObject({
   priority: z.enum(["first", "later", "out"]),
   module: text,
   logic: text,
+  deferral: text,
 })
 const entity = z.strictObject({ name: text, fields: text, constraint: text })
 const example = z.strictObject({
@@ -83,7 +84,14 @@ export type Entity = Blueprint["entities"][number]
 export type TestExample = Blueprint["cases"][number]
 export type WeekTask = Blueprint["week"][number]
 export function newFeature(): Feature {
-  return { id: crypto.randomUUID(), name: "", priority: "first", module: "", logic: "" }
+  return {
+    id: crypto.randomUUID(),
+    name: "",
+    priority: "first",
+    module: "",
+    logic: "",
+    deferral: "",
+  }
 }
 export function newEntity(): Entity {
   return { id: crypto.randomUUID(), name: "", fields: "", constraint: "" }

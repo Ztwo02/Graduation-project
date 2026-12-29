@@ -41,7 +41,7 @@ test("每个公开计算机方向匹配一份独立设计。功能、数据和�
     )
     assert.equal(new Set(b.cases.map((c) => c.input)).size, 4)
     for (const f of b.features) {
-      assert.ok(f.module && f.name && f.logic)
+      assert.ok(f.module && f.name && (f.priority === "first" ? f.logic : f.deferral))
       if (f.priority === "first")
         assert.ok(b.cases.some((c) => c.feature === f.id && c.expected && c.input))
     }
