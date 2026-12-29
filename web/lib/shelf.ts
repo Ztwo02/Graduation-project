@@ -1,4 +1,6 @@
 import { z } from "zod"
+import { bookSchema, buildAction } from "./build-book"
+import { applyBuild } from "./build-apply"
 import {
   emptyRecord,
   maxEdits,
@@ -67,6 +69,7 @@ const schema = z.strictObject({
   projects: z.array(projectSchema).default([]),
   notebooks: z.record(z.string().uuid(), notebookSchema).default({}),
   recentProject: z.string().uuid().optional(),
+  builds: z.record(z.string().uuid(), bookSchema).default({}),
   designReviews: z.record(z.string().uuid(), recordSchema).default({}),
   designs: z
     .array(blueprintSchema)
@@ -85,6 +88,7 @@ export const emptyShelf = (): Shelf => ({
   projects: [],
   notebooks: {},
   designs: [],
+  builds: {},
   designReviews: {},
 })
 export const readShelf = (value: unknown) =>
@@ -108,6 +112,7 @@ const changeSchema = z.discriminatedUnion("type", [
     project: z.string().uuid().optional(),
   }),
   ...blueprintActions,
+  buildAction,
   ...reviewActions,
   notebookChange,
   z.strictObject({ type: z.literal("project"), value: projectSchema }),
@@ -231,10 +236,23 @@ export function changeShelf(s: Shelf, c: ShelfChange): Shelf {
         ? s
         : { ...s, designs: s.designs.map((b) => (b === current ? next : b)) }
     }
+    case "implement": {
+      const b = s.designs.find((b) => b.key === c.key)
+      if (!b) return s
+      const before = s.builds[c.key]
+      const book = applyBuild(b, before, c)
+      if (book === before) return s
+      const builds = { ...s.builds }
+      if (book) builds[c.key] = book
+      else delete builds[c.key]
+      return { ...s, builds }
+    }
     case "deleteDesign": {
+      const builds = { ...s.builds }
+      delete builds[c.key]
       const designReviews = { ...s.designReviews }
       delete designReviews[c.key]
-      return { ...s, designReviews, designs: s.designs.filter((b) => b.key !== c.key) }
+      return { ...s, builds, designReviews, designs: s.designs.filter((b) => b.key !== c.key) }
     }
     case "trial": {
       const current = s.projects.find((p) => p.key === c.key)

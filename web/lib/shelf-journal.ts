@@ -6,7 +6,8 @@ const projectKey = "projects-v1"
 const notebookKey = "notebooks-v1"
 const designKey = "designs-v1"
 const reviewKey = "design-reviews-v1"
-const keys = [shelfKey, projectKey, notebookKey, designKey, reviewKey]
+const buildKey = "implementations-v1"
+const keys = [shelfKey, projectKey, notebookKey, designKey, reviewKey, buildKey]
 export const eraseShelf = (db: UseStore) => delMany(keys, db)
 
 function joinShelf(
@@ -15,6 +16,7 @@ function joinShelf(
   records: unknown,
   designs: unknown,
   designReviews: unknown,
+  builds: unknown,
 ) {
   const base = readShelf(legacy)
   if (extension === undefined)
@@ -33,6 +35,7 @@ function joinShelf(
     throw Error("复盘数据无效")
   const shelf = readShelf({
     ...base,
+    builds,
     designs,
     designReviews,
     projects: extension.projects,
@@ -44,15 +47,16 @@ function joinShelf(
   const ids = new Set(shelf.projects.map((p) => p.key))
   for (const id of Object.keys(shelf.notebooks)) if (!ids.has(id)) delete shelf.notebooks[id]
   if (shelf.recentProject && !ids.has(shelf.recentProject)) delete shelf.recentProject
-  // A v0.6 tab can delete a design without knowing about review history.
+  // Older tabs may delete a design without knowing about reviews or runs.
   const keys = new Set(shelf.designs.map((b) => b.key))
   for (const id of Object.keys(shelf.designReviews))
     if (!keys.has(id)) delete shelf.designReviews[id]
+  for (const id of Object.keys(shelf.builds)) if (!keys.has(id)) delete shelf.builds[id]
   return shelf
 }
 
 // Keep workbench-v1 and projects-v1 readable by previous releases. Read and
-// write all five keys in order inside a single IndexedDB transaction.
+// write all six keys in order inside a single IndexedDB transaction.
 export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shelf> {
   return db(
     "readwrite",
@@ -64,14 +68,22 @@ export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shel
         const books = store.get(notebookKey)
         const sheets = store.get(designKey)
         const reviews = store.get(reviewKey)
+        const buildsRequest = store.get(buildKey)
         let result: Shelf
         tx.oncomplete = () => resolve(result)
         tx.onabort = () => reject(tx.error ?? Error("本机保存失败"))
-        reviews.onsuccess = () => {
+        buildsRequest.onsuccess = () => {
           try {
             result = actions.reduce(
               changeShelf,
-              joinShelf(base.result, extra.result, books.result, sheets.result, reviews.result),
+              joinShelf(
+                base.result,
+                extra.result,
+                books.result,
+                sheets.result,
+                reviews.result,
+                buildsRequest.result,
+              ),
             )
             const {
               projects,
@@ -80,6 +92,7 @@ export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shel
               recentProject,
               designs,
               designReviews,
+              builds,
               ...legacy
             } = result
             store.put(legacy, shelfKey)
@@ -91,6 +104,8 @@ export function persistShelf(db: UseStore, actions: ShelfChange[]): Promise<Shel
             else store.delete(designKey)
             if (Object.keys(designReviews).length) store.put(designReviews, reviewKey)
             else store.delete(reviewKey)
+            if (Object.keys(builds).length) store.put(builds, buildKey)
+            else store.delete(buildKey)
           } catch (err) {
             tx.abort()
             reject(err)
@@ -177,6 +192,6 @@ export async function loadShelf(db: UseStore, initial: boolean) {
     // A new action may have been journalled while this transaction ran.
     if (sessionStorage.getItem(pendingKey) === raw) sessionStorage.removeItem(pendingKey)
   }
-  const [base, extra, books, designs, reviews] = await getMany<unknown>(keys, db)
-  return joinShelf(base, extra, books, designs, reviews)
+  const [base, extra, books, designs, reviews, builds] = await getMany<unknown>(keys, db)
+  return joinShelf(base, extra, books, designs, reviews, builds)
 }
