@@ -271,8 +271,14 @@ export function PortalProvider({
       }
       journal.complete(action)
       if (mode.current !== "local") return
-      if (serial === dirty.current && JSON.stringify(next) !== JSON.stringify(stored))
+      if (serial === dirty.current && JSON.stringify(next) !== JSON.stringify(stored)) {
         setShelf((last.current = stored))
+        if (
+          action.type === "implement" &&
+          stored.builds[action.key]?.revision !== next.builds[action.key]?.revision
+        )
+          say("另一页已更新实施资料。请核对最新内容，再保存这处修改。")
+      }
       channel.current?.postMessage("sync")
     }
     void commit()

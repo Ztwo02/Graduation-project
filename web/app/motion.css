@@ -49,6 +49,8 @@
     .cs-topics button,
     .cs-editor nav button,
     .assessment-tabs button,
+    .build-steps button,
+    .build-cases button,
     .assessment-caption,
     .assessment-chapter button,
     .plan-continue {
@@ -59,6 +61,8 @@
     .cs-topics button:active,
     .cs-editor nav button:active,
     .assessment-tabs button:not(:disabled):active,
+    .build-steps button:active,
+    .build-cases button:active,
     .assessment-caption:active,
     .assessment-chapter button:active,
     .plan-continue:not(:disabled):active {

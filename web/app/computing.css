@@ -248,7 +248,7 @@
   font-weight: 580;
   min-width: 0;
 }
-.cs-workspace :is(select, textarea, input:not([type="checkbox"], [type="search"])) {
+.cs-workspace :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="search"])) {
   border: 1px solid var(--quiet);
   border-radius: 10px;
   min-height: 46px;

@@ -397,7 +397,7 @@ export function ComputingBrowser({
           <h2>计算机毕设</h2>
           <p className="cs-sub">
             {new Set(routes.map((r) => r.work.id)).size} 件公开作品，{routes.length}{" "}
-            个编辑方向。从作品或自拟题目开始，写好一节就能做方案评审。
+            个编辑方向。从作品或自拟题目开始，评审方案后逐步建表、开发和验收。
           </p>
         </div>
         <div className="cs-actions">

@@ -580,7 +580,12 @@ export function TestFields({ b, write }: Sheet) {
     const result = preview.current
     if (!selection?.reveal || !result) return
     result.focus({ preventScroll: true })
-    result.scrollIntoView({ block: "center", behavior: "instant" })
+    // Keep the preview below the sticky header. On a narrow screen a
+    // centered jump would leave the previous navigation row half-covered.
+    result.scrollIntoView({
+      block: window.matchMedia("(max-width: 840px)").matches ? "start" : "center",
+      behavior: "instant",
+    })
   }, [selection])
   function add(feature = missing[0]?.id ?? core[0]?.id ?? "") {
     const value = newExample(feature)

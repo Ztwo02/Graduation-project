@@ -130,7 +130,7 @@ function MyDesigns({
       <div className="cs-head">
         <div>
           <h2>我的技术方案</h2>
-          <p className="cs-sub">复制会保留文字和用例，首周进度从头开始。</p>
+          <p className="cs-sub">复制会保留技术方案和用例，首周进度与实施记录从头开始。</p>
         </div>
         <button className="btn primary" onClick={() => openView("new")}>
           <Plus size={17} />
@@ -165,6 +165,9 @@ function MyDesigns({
                 <button className="btn secondary" onClick={() => edit(b.key, "review")}>
                   方案评审
                 </button>
+                <button className="line-link" onClick={() => edit(b.key, "build")}>
+                  {shelf.builds[b.key] ? "继续实施" : "实施指导"}
+                </button>
                 <button className="line-link" onClick={() => edit(b.key, "preview")}>
                   预览方案
                 </button>
@@ -189,7 +192,7 @@ function MyDesigns({
         >
           <p>
             「{target.overview.title || "未命名方案"}
-            」的模块、用例、首周勾选和评审修改记录会一并删除，无法恢复。原定制方案和其他记录不受影响。
+            」的模块、用例、首周勾选、评审修改记录和实施验收资料会一并删除，无法恢复。原定制方案和其他记录不受影响。
           </p>
           <div className="actions">
             <button className="btn secondary" onClick={() => remove(undefined)}>
@@ -241,10 +244,19 @@ export default function Computing() {
       destination.scrollIntoView({ block: "center", behavior: "instant" })
       return
     }
+    if (part === "build" && page === "edit") {
+      const title = el.querySelector<HTMLElement>(".cs-edit-body > h3")
+      if (title) {
+        title.focus({ preventScroll: true })
+        const entry = window.matchMedia("(max-width:840px)").matches ? title : el
+        entry.scrollIntoView({ block: "start", behavior: "instant" })
+        return
+      }
+    }
     el.focus({ preventScroll: true })
     if (fragment && fragment !== "browse")
       el.scrollIntoView({ block: "start", behavior: "instant" })
-  }, [fragment])
+  }, [fragment, page, part])
   function save(b: Blueprint, copiedFrom?: string) {
     if (storage === "reading") return
     change({ type: "createDesign", value: b, copiedFrom })

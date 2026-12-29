@@ -19,10 +19,11 @@ export const parts = {
   cases: "测试用例",
   week: "首周任务",
   review: "方案评审",
+  build: "实施指导",
   preview: "预览与导出",
 } as const
 export type Part = keyof typeof parts
-type Section = Exclude<Part, "preview" | "review">
+type Section = Exclude<Part, "preview" | "review" | "build">
 const filled = (...values: string[]) => values.every((s) => s.trim().length > 0)
 export function completeCase(t: TestExample) {
   return !!t.feature && filled(t.input, t.expected)

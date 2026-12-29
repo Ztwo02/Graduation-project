@@ -1,0 +1,648 @@
+/* Implementation lives in the design editor. Rows align by data, not by step. */
+.cs-editor nav .build-open {
+  margin-top: 2px;
+}
+.cs-editor:has(.build) aside h2 {
+  overflow-wrap: anywhere;
+}
+.build,
+.build section,
+.build :is(label, fieldset, div, p, dd, dt, button) {
+  min-width: 0;
+}
+.build {
+  font-size: 1rem;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.build :is(.btn, .text-link, .line-link) {
+  white-space: normal;
+  max-width: 100%;
+}
+.build :is(.btn, .text-link, .line-link) svg {
+  flex: none;
+}
+.cs-edit-body:has(.build) > h3:focus,
+.build [tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}
+.build-line,
+.build-tools,
+.build-end,
+.build-next,
+.build-sign,
+.build-source {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 16px;
+  row-gap: 4px;
+}
+.build .build-line:has(h4) {
+  margin: 16px 0 6px;
+  min-height: 44px;
+}
+.build h4 {
+  margin: 0;
+}
+.build-line > span,
+.build-end,
+.build-tools,
+.build-map p,
+.build-scope span,
+.build-source span,
+.build-result .build-line > span {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.build-map {
+  background: var(--wash);
+  border-radius: var(--round);
+  padding: 0 20px;
+}
+.build-map > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+  padding: 16px 0;
+}
+.build-map > div + div {
+  border-top: 1px solid var(--line);
+}
+.build-map dt {
+  font-weight: 640;
+}
+.build-map p {
+  font-weight: 400;
+  margin-top: 5px;
+}
+.build-map dd > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.build-map dd span {
+  color: var(--green);
+  font-weight: 560;
+  flex: none;
+}
+.build-scope li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.2fr 1fr auto;
+  gap: 14px;
+  padding-block: 14px;
+  border-top: 1px solid var(--line);
+}
+.build-scope strong {
+  font-weight: 560;
+}
+.build-scope {
+  margin-bottom: 14px;
+}
+.build-begin {
+  margin-top: 20px;
+  column-gap: 22px;
+}
+.build-steps {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(14px, 2vw, 34px);
+  border-bottom: 1px solid var(--line);
+  margin-top: 12px;
+}
+.build-steps button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  color: var(--muted);
+  font-weight: 560;
+  padding: 3px 2px 0;
+  border-bottom: 3px solid transparent;
+}
+.build-steps button > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--green);
+  font-size: 0.875rem;
+}
+.build-steps button[aria-current] {
+  color: var(--ink);
+  font-weight: 660;
+  border-color: var(--ink);
+}
+.build-steps button[aria-current] > span:first-child {
+  background: var(--lime);
+  color: var(--ink);
+}
+.build-tools {
+  margin-top: 4px;
+}
+.build-tools button {
+  color: var(--ink);
+}
+.build .build-tools + section > .build-line:first-child {
+  margin-top: 8px;
+}
+.build-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0;
+}
+.build-choices .btn {
+  padding: 8px 16px;
+  line-height: 1.55;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  justify-content: flex-start;
+  text-align: start;
+  border-radius: 11px;
+}
+.build-choices .btn span {
+  font-weight: 400;
+}
+.build-source,
+.build-exercise,
+.build-quote,
+.build-result {
+  border-radius: 11px;
+  padding: 15px 18px;
+  background: var(--wash);
+  margin-top: 16px;
+  white-space: pre-wrap;
+}
+.build-source > :is(p, dl) {
+  flex: 1 0 100%;
+  max-width: 100%;
+}
+.build-source dl > div {
+  display: grid;
+  grid-template-columns: 3em minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+.build-source dt {
+  color: var(--muted);
+}
+.build-exercise {
+  margin: 20px 0;
+}
+.build-exercise strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.build-exercise p + p,
+.build-result p {
+  margin-top: 7px;
+}
+.build-exercise .text-link {
+  margin-top: 4px;
+}
+.build-grid {
+  margin: 20px 0 4px;
+}
+.build-grid-row,
+.build-grid-head {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+  grid-template-columns:
+    minmax(0, 1.2fr) minmax(92px, 0.86fr) minmax(103px, 0.85fr) minmax(0, 1.2fr)
+    44px;
+  margin-bottom: 10px;
+}
+.build-grid-head {
+  font-weight: 580;
+}
+.build-grid-row label > span {
+  display: none;
+}
+.build-grid-row .text-link {
+  width: 44px;
+  justify-content: center;
+}
+.cs-workspace .build-grid-row select {
+  padding-inline: 8px;
+}
+.build-table-meta {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.build-method {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+.build-more pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 14px;
+  background: var(--wash);
+  margin: 16px 0;
+  font-size: 0.875rem;
+  border-radius: 10px;
+}
+.build-next {
+  margin-top: 22px;
+  gap: 10px 20px;
+}
+.build-end {
+  padding-top: 14px;
+  margin-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.build-more {
+  margin-top: 20px;
+}
+.build-archive :is(p, div) {
+  margin-top: 10px;
+}
+.build-schedule {
+  margin-top: 15px;
+}
+.build-schedule .cs-field {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.build-schedule .cs-field span {
+  display: block;
+  min-width: 0;
+}
+.build-schedule .cs-field small,
+.build-option small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.cs-workspace .build-schedule select {
+  width: 7.25em;
+  flex: none;
+}
+.build-schedule + .build-choices {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 0;
+}
+.build-job {
+  padding: 14px 0;
+}
+.build-job + .build-job {
+  border-top: 1px solid var(--line);
+}
+.build .cs-tick {
+  margin: 0;
+}
+.build-job .cs-tick,
+.build-entry legend,
+.build-share legend {
+  font-weight: 600;
+}
+.build-job > p {
+  white-space: pre-wrap;
+}
+.build-job .build-quote {
+  margin-top: 5px;
+}
+.build-job > .line-link,
+.build-repair .btn,
+.build-entry > .cs-actions,
+.build-entry fieldset {
+  margin-top: 16px;
+}
+.build-unit .build-source {
+  margin-top: 8px;
+}
+.build-edit > .build-line {
+  margin-top: 10px;
+}
+.build-entry .cs-actions {
+  column-gap: 20px;
+}
+.build .cs-tick input {
+  min-height: 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+}
+.build-cases {
+  margin: 18px 0;
+  border-block: 1px solid var(--line);
+}
+.build-cases button {
+  text-align: left;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr) 3.6em;
+  align-items: center;
+  gap: 14px;
+  padding: 13px;
+  min-height: 50px;
+}
+.build-cases button + button {
+  border-top: 1px solid var(--line);
+}
+.build-cases button[aria-pressed="true"] {
+  background: var(--hint);
+}
+.build-cases strong {
+  font-size: 0.875rem;
+  text-align: right;
+}
+.build-failed {
+  color: #9b360e;
+}
+.build-cases[role] button[aria-pressed="true"] .build-failed {
+  color: var(--ink);
+}
+.build-result {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+}
+.build-repair,
+.build-another {
+  margin-top: 18px;
+}
+.build-sign {
+  margin-top: 22px;
+  padding-block: 18px;
+  border-block: 1px solid var(--line);
+  gap: 12px;
+}
+.build-sign p:has(svg) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+  color: var(--green);
+}
+.build-share .cs-tick {
+  align-items: flex-start;
+  padding: 10px 0;
+}
+.build-share .cs-tick input {
+  margin-top: 1px;
+}
+.build-share fieldset {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.build-share legend {
+  padding-right: 12px;
+}
+.build-option + .build-option {
+  border-top: 1px solid var(--line);
+}
+.build-option label + label {
+  margin-left: 28px;
+}
+.build-checklist {
+  display: grid;
+  gap: 0 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.build-share > .build-next {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.build-share + .cs-preview {
+  margin-top: 14px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .build-steps button:not([aria-current]):hover {
+    color: var(--ink);
+  }
+  .build-cases button[aria-pressed="false"]:hover {
+    background: var(--wash);
+  }
+}
+@media (max-width: 1080px) and (min-width: 841px) {
+  .cs-workspace .build-grid-row :is(input, select) {
+    padding-inline: 6px;
+  }
+  .build-grid-head,
+  .build-grid-row {
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) 105px 110px minmax(0, 1fr) 44px;
+  }
+}
+@media (max-width: 680px) {
+  .build-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .build-steps button {
+    font-size: 0.875rem;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 0 9px;
+  }
+  .build-steps button > span:first-child {
+    font-size: 0.875rem;
+    width: 22px;
+    height: 22px;
+  }
+  .build-map > div,
+  .build-checklist {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .build-map {
+    padding: 0 14px;
+  }
+  .build-scope li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px;
+  }
+  .build-scope span:last-child {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .build-tools,
+  .build-line {
+    column-gap: 10px;
+  }
+  .build-grid-head {
+    display: none;
+  }
+  .build-grid-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 40px;
+    align-items: end;
+    gap: 10px;
+    border-top: 1px solid var(--line);
+    padding-block: 16px;
+    margin: 0;
+  }
+  .build-grid-row label > span {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.875rem;
+  }
+  .build-grid-row label:nth-of-type(3) {
+    grid-column: 1;
+  }
+  .build-grid-row .text-link {
+    grid-column: 3;
+    grid-row: 1;
+    width: 40px;
+  }
+  .build-grid {
+    margin-top: 15px;
+  }
+  .build-source,
+  .build-exercise,
+  .build-result,
+  .build-quote {
+    padding: 12px 14px;
+  }
+  .build-cases button {
+    font-size: 0.875rem;
+    grid-template-columns: 1fr auto;
+    padding: 12px;
+    gap: 6px;
+  }
+  .build-cases button > span:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .build-cases strong {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .build-choices .btn {
+    padding-inline: 12px;
+  }
+  .build-next {
+    align-items: flex-start;
+  }
+  .build-sign {
+    align-items: flex-start;
+  }
+  .build-schedule .cs-field {
+    gap: 8px;
+  }
+  .cs-workspace .build-schedule select {
+    width: 6.8em;
+  }
+  .build-entry > .cs-actions {
+    gap: 4px 14px;
+  }
+}
+@media (max-width: 375px) {
+  .build-steps {
+    gap: 0;
+    grid-template-columns: 1.2fr repeat(3, 1fr);
+  }
+  .build-grid-row {
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+  }
+  .build-grid-row .text-link {
+    width: 36px;
+  }
+  .cs-workspace .build-grid-row :is(input, select) {
+    padding-inline: 5px;
+  }
+  .build-begin {
+    gap: 10px;
+  }
+}
+
+.build-tools .cs-actions {
+  gap: 16px;
+}
+.build-index h4 {
+  margin: 24px 0 12px;
+}
+.build-index-row {
+  border-top: 1px solid var(--line);
+  padding-block: 16px;
+  display: grid;
+  grid-template-columns: minmax(130px, 29%) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.build-index-row button {
+  overflow-wrap: anywhere;
+}
+.build-index-row > .line-link,
+.build-index-row > div:last-child > div:first-child button {
+  margin-top: -10px;
+}
+.build-index-row .cs-actions {
+  gap: 0 18px;
+}
+.build-index-row p + p {
+  margin-top: 5px;
+}
+@media (max-width: 680px) {
+  .build-index-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .build-index-row > div:last-child > div:first-child button {
+    margin-top: 0;
+  }
+}
+@media (max-width: 402px) {
+  .build-tools {
+    gap: 0 8px;
+  }
+  .build-tools .cs-actions {
+    gap: 12px;
+  }
+  .build-tools .cs-actions svg {
+    display: none;
+  }
+}
+
+@media (max-width: 840px) {
+  .cs-editor nav {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .cs-editor nav button {
+    grid-column: span 2;
+  }
+  .cs-editor nav .assessment-open {
+    grid-column: span 3;
+    margin-top: 3px;
+    min-height: 46px;
+  }
+}
+@media (max-width: 616px) {
+  .cs-editor nav .assessment-open {
+    justify-content: center;
+  }
+  .cs-editor nav .assessment-open .assessment-method {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .cs-editor nav button {
+    grid-column: span 3;
+  }
+}
+
+@media print {
+  #build-document section {
+    break-inside: avoid;
+  }
+  #build-document dl > div {
+    padding-block: 3pt;
+  }
+}
