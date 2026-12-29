@@ -78,25 +78,25 @@ td:first-child{font-weight:620}
 <figure><img src="../output/preview/desktop.png" alt="毕设指南针本机作品展首页"><figcaption>本机网站实拍。封面为 AI 策展配图。原作题名、作者与校方或项目仓库的公开链接另列。</figcaption></figure>
 <div class="split">
 <div><h2>第一次使用能带走什么</h2><p>挑一个适合自己的问题，知道今天做什么、怎样算完成。对照两次试做，把发现和下一步整理成一页复盘单。</p></div>
-<div><h2>本机版已经可以做什么</h2><p>36 件公开作品、72 个方向、144 个可试的问题。24 个计算机方向和自拟方案都能逐项评审、编辑和撤回。</p></div>
+<div><h2>本机版已经可以做什么</h2><p>36 件公开作品、72 个方向、144 个可试的问题。24 个计算机方向和自拟题目支持评审、建表、接口设计和分批自验。</p></div>
 </div>
-<p class="callout"><b>下一项决定</b>　请学生解释为何取舍功能，能否自己写出一组区分两种规则的测试。</p>
-</main><footer><span>长期产品与试点方案　/　v0.7.0 开发版　　2026.12.29</span><strong>01　/　06</strong></footer></section>
+<p class="callout"><b>下一项决定</b>　学生能否重现一次错误，解释改动，并把复测证据交给导师？</p>
+</main><footer><span>长期产品与试点方案　/　v0.8.0 开发版　　2026.12.29</span><strong>01　/　06</strong></footer></section>
 <section class=""><header><div class="brand"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true"><circle cx="20" cy="20" r="19.5" fill="#191b19"/><path d="M6.5 33.5 15 15l18.5-8.5L25 25Z" fill="#cdf84d"/><path d="m6.5 33.5 9-18.5 9.5 10Z" fill="white"/><circle cx="20" cy="20" r="3" fill="#191b19"/></svg>毕设指南针</div><span>学生路径　/　计算机技术方案</span></header><main>
 <h1>两次预约只差<mark>一分钟</mark>，结果该不该变？</h1>
 <p class="intro">“我想练算法。自习室预约这个题，怎样做得比一张增删改查的表格更有意思？”</p>
 <div class="pair"><div>
 <h2>先比较两个问题</h2>
 <p>作者公开的<a href="https://github.com/zwlong6/QHang">《起航自习室》</a>提供了一个场景。编辑从中提出两道题。一道判断两个时段是否冲突，另一道要找出足够长的空档并给出推荐顺序。</p>
-<h2>学生自己划定首版范围</h2>
-<p>我想先弄清时段边界。只做同一天三个座位的冲突判断和取消重订。先不做并发抢座，因为还没有准备好两个会话并发操作的测试。</p>
+<h2>给全案设计表和接口</h2>
+<p>先做同日预约。用预约号做主键，保留座位、起止分钟和状态。时段判断读取预约，取消重订还会写入。两项共用同一张表。</p>
 <h2>评审先问“正常”指什么</h2>
 <p>“输出正常”没说明该放行还是拒绝。A 座已约到 10:00，下一位 10:00 开始应放行。只改成 9:59，应拒绝并保留原预约。再换到空闲的 B 座作对照。</p>
-<h2>第一周交付什么</h2>
-<p>画时间轴，手算八组预期。写一个函数重放，再把实测与预期并列。带着最难判断的输入请导师确认是否还要考虑跨天。</p>
-<p class="callout">先看问题和依据，再修改一处。能撤回、能复查。复查只看文字，实际效果要亲自测试。</p>
-</div><figure><img src="../output/preview/review-ai-mobile.png" alt="模拟评审展示预约测试的问题、依据、改法和验证办法"><figcaption>本机模拟回复。未调用外部模型，未评估真实建议质量。</figcaption></figure></div>
-</main><footer><span>长期产品与试点方案　/　v0.7.0 开发版　　2026.12.29</span><strong>02　/　06</strong></footer></section>
+<h2>第一批先交付时段判断</h2>
+<p>如果 9:30 的申请获准，记下输入、实际返回和日志编号。改完重叠判断，把同一申请再跑一次。确认相邻时段也能放行，再做取消重订。</p>
+<p class="callout">学生逐批确认，选择要分享的表、接口、任务和实测。证据位置单独勾选。</p>
+</div><figure><img src="../output/preview/build-repair-mobile.png" alt="学生把预约冲突的失败记录转成返工任务，写下改法和交付材料"><figcaption>虚构练习。学生亲自运行并判断，系统只保存本人填写的结果。</figcaption></figure></div>
+</main><footer><span>长期产品与试点方案　/　v0.8.0 开发版　　2026.12.29</span><strong>02　/　06</strong></footer></section>
 <section class=""><header><div class="brand"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true"><circle cx="20" cy="20" r="19.5" fill="#191b19"/><path d="M6.5 33.5 15 15l18.5-8.5L25 25Z" fill="#cdf84d"/><path d="m6.5 33.5 9-18.5 9.5 10Z" fill="white"/><circle cx="20" cy="20" r="3" fill="#191b19"/></svg>毕设指南针</div><span>内容选型　/　三行业与三专业</span></header><main>
 <h1>同一个行业，三种可以<mark>验证的问题</mark></h1>
 <p class="intro">九件原作可点击查看。各格的问题由编辑根据公开材料另拟。</p>
@@ -113,21 +113,21 @@ td:first-child{font-weight:620}
 <div><h3>11 件作者自述</h3><p>直接定位到源码、文档或演示样例。按作者对毕业项目的公开说明收录，未知院校和年份留空，原作图片另行核对许可。</p></div>
 </div>
 <p class="refs">行业观察另列　<a href="https://www.dpm.org.cn/bottom/friend.html">数字故宫</a>　<a href="https://help.jd.com/user/issue/966-332.html">京东评价规则</a>　<a href="https://gis.ustc.edu.cn/">中国科学技术大学虚拟校园</a></p>
-</main><footer><span>长期产品与试点方案　/　v0.7.0 开发版　　2026.12.29</span><strong>03　/　06</strong></footer></section>
+</main><footer><span>长期产品与试点方案　/　v0.8.0 开发版　　2026.12.29</span><strong>03　/　06</strong></footer></section>
 <section class=""><header><div class="brand"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true"><circle cx="20" cy="20" r="19.5" fill="#191b19"/><path d="M6.5 33.5 15 15l18.5-8.5L25 25Z" fill="#cdf84d"/><path d="m6.5 33.5 9-18.5 9.5 10Z" fill="white"/><circle cx="20" cy="20" r="3" fill="#191b19"/></svg>毕设指南针</div><span>技术与质量　/　AI 的责任边界</span></header><main>
-<h1>写方案和试做时，AI 能<mark>检查什么</mark>？</h1>
-<p class="intro">学生可以全程在本机完成定题、评审和试做。遇到实现难点时，可选几段方案交给模型，逐条核对修改建议。试做后再用两次真实记录决定要改哪一步。</p>
-<div class="flow"><span>核对条件</span><i>→</i><span>评审方案</span><i>→</i><span>动手试做</span><i>→</i><span>对照两次</span><i>→</i><span>导师复盘</span></div>
+<h1>从评审到验收，谁来<mark>判断结果</mark>？</h1>
+<p class="intro">学生可选几段文字请模型评审。实施指导在本机完成，用 42 张表和 90 行虚构数据练习。试插成功只说明数据能写入，业务规则仍需在自己的程序里验证。</p>
+<div class="flow"><span>评审方案</span><i>→</i><span>表和接口</span><i>→</i><span>分批开发</span><i>→</i><span>实测与返工</span><i>→</i><span>导师复盘</span></div>
 <h2>三道检查决定能否展示</h2>
 <ol class="steps">
 <li><b>先看来源</b><div><h3>每个推荐编号必须对应可以回查的作品</h3><p>公开记录和衍生问题各自有编号。任一必要来源暂停，相关方向退出推荐。已打开的页面在推荐或导出前核对版本，旧版本暂停新操作，个人草稿保留。</p></div></li>
 <li><b>再看条件</b><div><h3>先明确时间和资源缺口</h3><p>定制方案先筛硬条件，再看兴趣和技能。第一轮最多给模型六个方向，第二轮只围绕学生选定的问题追问。编号越界或格式错误时保留本地方案。</p></div></li>
-<li><b>最后看许可</b><div><h3>默认本地匹配，外部模型需要两项确认</h3><p>逐项核对接收方、范围和许可。技术评审只交出重点和勾选字段。复盘另行确认题目、困难和可选疑问。两者都不附带试做笔记和导师反馈。</p></div></li>
+<li><b>最后看许可</b><div><h3>默认本地匹配，外部模型需要两项确认</h3><p>逐项核对接收方、范围和许可。技术评审只交出重点和勾选字段。复盘另行确认题目、困难和可选疑问。实测、证据和私人笔记均留在本机。</p></div></li>
 </ol>
 <h2>怎样判断 AI 是否有用</h2>
 <p>可选 OpenAI Agents SDK 或北京区千问，须符合服务地区与学校要求。用 30 条模拟对话、12 个复盘案例和 6 份评审练习核对范围。受控试用时先检查费用和误报，再看学生能否独立修正预期、设计反例。按账单核算每份可讨论方案的模型成本。</p>
 <p class="refs">技术调研　<a href="https://github.com/DSpace/DSpace">DSpace 馆藏记录</a>　<a href="https://github.com/zotero/zotero">Zotero 个人注释</a>　<a href="https://github.com/vercel-labs/json-render">json-render 组件约束</a><br>接入核对　<a href="https://openai.github.io/openai-agents-js/guides/agents/">Agents SDK</a>　<a href="https://developers.openai.com/api/docs/supported-countries">OpenAI 服务地区</a>　<a href="https://help.aliyun.com/zh/model-studio/qwen-structured-output">千问结构化输出</a></p>
-</main><footer><span>长期产品与试点方案　/　v0.7.0 开发版　　2026.12.29</span><strong>04　/　06</strong></footer></section>
+</main><footer><span>长期产品与试点方案　/　v0.8.0 开发版　　2026.12.29</span><strong>04　/　06</strong></footer></section>
 <section class=""><header><div class="brand"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true"><circle cx="20" cy="20" r="19.5" fill="#191b19"/><path d="M6.5 33.5 15 15l18.5-8.5L25 25Z" fill="#cdf84d"/><path d="m6.5 33.5 9-18.5 9.5 10Z" fill="white"/><circle cx="20" cy="20" r="3" fill="#191b19"/></svg>毕设指南针</div><span>验证计划　/　八周受控试点</span></header><main>
 <h1>怎样判断一份选题<mark>值得和导师讨论</mark>？</h1>
 <p class="intro">首轮建议邀请 30 位成年本科生、6 位导师，每专业 10 位学生、2 位导师。以下是拟定目标，尚未招募或取得试用结果。</p>
@@ -139,13 +139,13 @@ td:first-child{font-weight:620}
 <tr><td>第 1–2 周</td><td>落实现场和退出渠道。每专业两位导师分三批复核 24 个方向。</td><td>来源可核验、范围能完成，学院许可和 AI 使用边界清晰。</td></tr>
 <tr><td>第 3 周</td><td>各专业两人做预演，主持人不提示按钮。若更改任务，预演另计。</td><td>学生能辨认来源，独立说明今天用什么材料、怎么做、留下什么证据。</td></tr>
 <tr><td>第 4–5 周</td><td>每人 20 至 25 分钟。按约定比较手填、本地对话或获准的 AI 路径。</td><td>计入中途退出、无法匹配和导出失败。未完成者留在分母。</td></tr>
-<tr><td>第 6–7 周</td><td>学生自选讨论单或两次试做的复盘单见导师。第十四天回访。</td><td>核对学生能否解释差异和下一步。另记导师是否给了具体反馈。</td></tr>
+<tr><td>第 6–7 周</td><td>学生自选讨论单、复盘单或实施单见导师。第十四天回访。</td><td>核对学生能否解释差异和下一步。另记导师是否给了具体反馈。</td></tr>
 <tr><td>第 8 周</td><td>复盘未完成、未讨论和费用，决定维持、修订或暂停。</td><td>仅留必要汇总。依告知期限清理记录，共用设备清除本机内容。</td></tr>
 </table>
 <h2>导师评分的五个问题</h2>
 <p>来源能核对吗？学生做了自己的改变吗？资源足够吗？验证方法能判断好坏吗？有没有一个导师能回答的问题？每项 0 至 2 分，完成流程、每项至少 1 分且总分至少 8 分才计入可讨论。</p>
 <div class="callout">发现虚构出处、违反硬条件、未经同意向模型传输或不当泄露信息时，立即暂停相关环节并复核。</div>
-</main><footer><span>长期产品与试点方案　/　v0.7.0 开发版　　2026.12.29</span><strong>05　/　06</strong></footer></section>
+</main><footer><span>长期产品与试点方案　/　v0.8.0 开发版　　2026.12.29</span><strong>05　/　06</strong></footer></section>
 <section class=""><header><div class="brand"><svg viewBox="0 0 40 40" width="27" height="27" aria-hidden="true"><circle cx="20" cy="20" r="19.5" fill="#191b19"/><path d="M6.5 33.5 15 15l18.5-8.5L25 25Z" fill="#cdf84d"/><path d="m6.5 33.5 9-18.5 9.5 10Z" fill="white"/><circle cx="20" cy="20" r="3" fill="#191b19"/></svg>毕设指南针</div><span>长期推进　/　首个毕业季与后续</span></header><main>
 <h1>先做深九类选择，再<mark>扩到更多行业</mark></h1>
 <p class="intro">规划从有人正式负责运营的第一周起算。成立主体、获得授权和具备可控访问环境之前，保留本机演示与获准的现场测试。</p>
@@ -163,5 +163,5 @@ td:first-child{font-weight:620}
 <div><h3>可持续的收入尝试</h3><p>试点学生免费。后续可以试验院系专题、课程使用与编辑服务。付费不影响推荐顺序，不出售代写、源码包或学生个人数据。</p></div>
 </div>
 <p class="refs">准备线上试用时复核适用范围和最新要求　<a href="https://www.cac.gov.cn/2023-07/13/c_1690898327029107.htm">生成式人工智能服务管理暂行办法</a>　<a href="https://www.cac.gov.cn/2025-03/14/c_1743654684782215.htm">标识办法</a><br>完整依据、原始链接、复核流程和试点记录模板随项目一并交付。上线前由实际负责人确认。</p>
-</main><footer><span>长期产品与试点方案　/　v0.7.0 开发版　　2026.12.29</span><strong>06　/　06</strong></footer></section>
+</main><footer><span>长期产品与试点方案　/　v0.8.0 开发版　　2026.12.29</span><strong>06　/　06</strong></footer></section>
 </body></html>
