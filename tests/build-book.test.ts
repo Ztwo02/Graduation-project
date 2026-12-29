@@ -1,4 +1,6 @@
 import test from "node:test"
+import { buildReport, nothingSelected } from "../web/lib/build-report"
+import { designMarkdown, designReport } from "../web/lib/design-review"
 import assert from "node:assert/strict"
 import { localCatalog } from "../web/lib/catalog"
 import { computingRoutes, patternBlueprint } from "../web/lib/computing"
@@ -324,4 +326,50 @@ test("修订号保护跨标签页的迟到操作。复制、清空或删除不�
   assert.equal(book(), undefined)
   assert.ok(!commit(stale))
   assert.deepEqual(shelf().designs, [b])
+})
+
+test("实施单只导出选中原文，单独选择证据，不附带其他实测、任务、AI 说明或导师笔记", () => {
+  const { b, book, act, confirm, done, observe, record, reflect, design } = fixture()
+  confirm()
+  done()
+  observe(b.cases[1], { outcome: "fail", actual: "私人的失败一", evidence: "证据一" })
+  record(b.cases[1])
+  observe(b.cases[0], { actual: "<内容>\n# 新标题", evidence: "证据二" })
+  record(b.cases[0])
+  observe(b.cases[2], { actual: "不随草稿导出" })
+  reflect({ kind: "overview", patch: { ask: "导师笔记", aiUse: "私人说明" } })
+  const p = book(),
+    route = computingRoutes(localCatalog)[0]
+  const pick = nothingSelected()
+  const report = () => buildReport(design(), p, pick, route, ["openai"])
+  const md = () => designMarkdown(report(), "build")
+  assert.deepEqual(report(), [])
+  pick.evidence.push(p.runs[1].id)
+  assert.deepEqual(report(), [])
+  pick.runs.push(p.runs[0].id)
+  assert.match(md(), /^# 计算机毕设实施单/)
+  assert.ok(md().includes(route.work.url))
+  assert.match(md(), /OpenAI/)
+  assert.match(md(), /&lt;内容&gt;/)
+  assert.doesNotMatch(
+    md(),
+    /导师笔记|私人|证据一|证据二|不随草稿导出|^# 新标题|canBook|bookings|599/m,
+  )
+  assert.ok(!md().includes(p.runs[0].id))
+  pick.evidence.push(p.runs[0].id)
+  assert.match(md(), /证据二/)
+  assert.doesNotMatch(md(), /证据一/)
+  pick.batches.push(1)
+  pick.tables.push(p.tables[0].entity)
+  pick.endpoints.push(p.endpoints[0].id)
+  assert.match(md(), /599/)
+  assert.match(md(), /bookings/)
+  assert.match(md(), /canBook/)
+  assert.doesNotMatch(md(), /rebook|私人|不随草稿导出/)
+  assert.doesNotMatch(designMarkdown(designReport(b, route)), /证据二|实际结果与判断由学生/)
+  assert.throws(() => buildReport(b, p, pick), /参考作品/)
+  act({ kind: "endpoint", value: { ...p.endpoints[0], request: "新条件" } })
+  assert.match(designMarkdown(buildReport(b, book(), pick, route), "build"), /历史记录/)
+  reflect({ kind: "overview", patch: { stack: "切换技术" } })
+  assert.throws(() => report(), /核对方案变动/)
 })

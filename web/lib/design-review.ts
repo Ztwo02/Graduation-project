@@ -151,11 +151,7 @@ export type DesignSection = { heading: string; lines: [string, string][] }
 const blank = "待补充"
 const value = (s: string) => s.trim() || blank
 const joined = (...values: string[]) => values.map(value).join(" · ")
-export function designReport(
-  b: Blueprint,
-  route?: ComputingRoute,
-  reviewed: readonly Service[] = [],
-): DesignSection[] {
+export function designCredit(b: Blueprint, route?: ComputingRoute) {
   const ref = b.origin ?? b.reading
   if (ref) {
     if (
@@ -164,6 +160,35 @@ export function designReport(
     )
       throw new Error("参考作品需要重新核对")
   }
+  const credit: DesignSection = {
+    heading: "参考与说明",
+    lines: [
+      [
+        "起点",
+        b.origin
+          ? "参考编辑示例起草，可由学生修改。技术与测试方案不代表原作实现。"
+          : b.reading
+            ? "自拟题目。原作仅供阅读，方案内容由本人核对。"
+            : "自拟题目。方案内容由本人核对。",
+      ],
+    ],
+  }
+  if (ref && route) {
+    credit.lines.push(
+      ["参考作品", route.work.original],
+      ["出处", joined(attribution(route.work), sourceLabels[route.work.source])],
+      ["公开来源", route.work.url],
+      ["编辑方向", route.item.title],
+    )
+  }
+  return credit
+}
+export function designReport(
+  b: Blueprint,
+  route?: ComputingRoute,
+  reviewed: readonly Service[] = [],
+): DesignSection[] {
+  const credit = designCredit(b, route)
   const o = b.overview
   const { issues, core, covered } = inspectDesign(b)
   const report: DesignSection[] = [
@@ -248,27 +273,6 @@ export function designReport(
   }
   if (issues.length)
     report.push({ heading: "还需核对", lines: issues.map((i) => [parts[i.part], i.message]) })
-  const credit: DesignSection = {
-    heading: "参考与说明",
-    lines: [
-      [
-        "起点",
-        b.origin
-          ? "参考编辑示例起草，可由学生修改。技术与测试方案不代表原作实现。"
-          : b.reading
-            ? "自拟题目。原作仅供阅读，方案内容由本人核对。"
-            : "自拟题目。方案内容由本人核对。",
-      ],
-    ],
-  }
-  if (ref && route) {
-    credit.lines.push(
-      ["参考作品", route.work.original],
-      ["出处", joined(attribution(route.work), sourceLabels[route.work.source])],
-      ["公开来源", route.work.url],
-      ["编辑方向", route.item.title],
-    )
-  }
   report.push(credit)
   return report
 }
@@ -284,9 +288,9 @@ function escapeNote(s: string) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
 }
-export function designMarkdown(sections: DesignSection[]) {
+export function designMarkdown(sections: DesignSection[], mode: "design" | "build" = "design") {
   return (
-    "# 计算机毕设技术方案 · 讨论稿\n\n" +
+    (mode === "design" ? "# 计算机毕设技术方案 · 讨论稿\n\n" : "# 计算机毕设实施单\n\n") +
     sections
       .map(
         ({ heading, lines }) =>
