@@ -1,6 +1,6 @@
 {
   "name": "grad-compass",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "engines": {
     "node": ">=22.14"
@@ -25,6 +25,7 @@
     "test:openai": "playwright test -c playwright.openai.config.ts",
     "plan:pdf": "node scripts/briefing.mjs",
     "samples": "node --import tsx scripts/samples.ts",
+    "samples:design": "node --import tsx scripts/design-sample.ts",
     "register": "node --import tsx scripts/register.ts",
     "pilot:summary": "node --import tsx pilot/report.ts"
   },
