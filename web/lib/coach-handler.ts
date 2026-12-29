@@ -1,5 +1,7 @@
 import { z } from "zod"
 import { constraintsSchema, published, type Catalog } from "./model"
+import { assessmentTurnSchema, requestLimit } from "./design-contract"
+import { assessDesign } from "./design-agent"
 import { sensitive, refusal } from "./coach"
 import { advise, parseProfile, type ModelOptions } from "./provider"
 import { reviewTurnSchema, turnSchema } from "./mentoring"
@@ -13,6 +15,12 @@ const consent = {
   consent: z.literal(true),
 }
 const requestSchema = z.discriminatedUnion("mode", [
+  z.strictObject({
+    ...consent,
+    mode: z.literal("design"),
+    service: z.enum(["openai", "qwen"]),
+    turn: assessmentTurnSchema,
+  }),
   z.strictObject({ ...consent, mode: z.literal("mentor"), turn: turnSchema }),
   z.strictObject({
     ...consent,
@@ -37,10 +45,14 @@ async function bounded(request: Request) {
       const { done, value } = await reader.read()
       if (done) break
       size += value.byteLength
-      if (size > 4096) throw Error("过长")
+      if (size > requestLimit) throw Error("过长")
       raw += decoder.decode(value, { stream: true })
     }
-    return JSON.parse(raw + decoder.decode()) as unknown
+    return JSON.parse(raw + decoder.decode(), (key, value: unknown) => {
+      if (key === "__proto__" || key === "constructor" || key === "prototype")
+        throw new SyntaxError()
+      return value
+    }) as unknown
   } finally {
     await reader.cancel().catch(() => {})
   }
@@ -53,7 +65,7 @@ export function makeCoachHandler(load: () => Promise<Catalog>, options: ModelOpt
     if (!origin || origin !== url.protocol + "//" + host) return reject(403)
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json")
       return reject(415)
-    if (Number(request.headers.get("content-length")) > 4096) return reject(413)
+    if (Number(request.headers.get("content-length")) > requestLimit) return reject(413)
     let value
     try {
       value = requestSchema.parse(await bounded(request))
@@ -63,6 +75,8 @@ export function makeCoachHandler(load: () => Promise<Catalog>, options: ModelOpt
     // Old clients only offered Qwen consent. A provider change requires fresh consent.
     if (value.service !== (options.service ?? "qwen")) return reject(403)
     const requestOptions = { ...options, signal: request.signal }
+    if (value.mode === "design")
+      return Response.json(await assessDesign(value.turn, requestOptions), { headers })
     if (value.mode === "review") {
       const { turn } = value
       const d = published(await load()).directions.find((d) => d.id === turn.id)
