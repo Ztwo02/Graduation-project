@@ -17,6 +17,7 @@ type Definition = {
   entity: string
   name: string
   primary: string[]
+  rows: (string | number | null)[][]
   optional?: string[]
   references?: Record<string, string>
 }
@@ -58,17 +59,16 @@ export function fieldsFrom(s: string) {
     .map((x) => x.trim())
     .filter(Boolean)
 }
+function roleFor(name: string, def?: Definition): Column["role"] {
+  if (def ? def.primary.includes(name) : /^id$/i.test(name)) return "primary"
+  return def?.optional?.includes(name) ? "optional" : "required"
+}
 function makeTable(e: Entity, def?: Definition): Table {
   const names = fieldsFrom(e.fields)
-  const primary = def?.primary ?? names.filter((n) => /^id$/i.test(n))
   const columns = names.map((name): Column => ({
     ...blankColumn(name),
     type: typeFor(name),
-    role: primary.includes(name)
-      ? "primary"
-      : def?.optional?.includes(name)
-        ? "optional"
-        : "required",
+    role: roleFor(name, def),
   }))
   return { entity: e.id, name: def?.name ?? e.name, rule: e.constraint, columns }
 }
@@ -144,4 +144,48 @@ export function proposeBuild(
     }
   })
   return { kind: "start", value: { basis: buildBasis(b), tables, endpoints, units } }
+}
+
+// Only an exact match to the public exercise may offer fixture data.
+// The comparison ignores local identifiers, never edits a student's tables,
+// and does not synthesize example values from student text.
+export function matchingLesson(b: Blueprint, tables: Table[], route?: ComputingRoute) {
+  const lesson = lessonFor(b, route)
+  if (
+    !lesson ||
+    !route ||
+    lesson.tables.length !== tables.length ||
+    tables.length !== b.entities.length
+  )
+    return
+  const references = new Map(
+    tables.flatMap((t) => t.columns.map((c) => [c.id, t.name + "." + c.name] as const)),
+  )
+  for (const [i, def] of lesson.tables.entries()) {
+    const orig = route.pattern.data[i],
+      e = b.entities[i]
+    if (
+      !orig ||
+      e.name !== orig.name ||
+      e.fields !== orig.fields ||
+      e.constraint !== orig.constraint
+    )
+      return
+    const t = tables.find((t) => t.entity === e.id)
+    const names = fieldsFrom(orig.fields)
+    if (
+      !t ||
+      t.name !== def.name ||
+      t.rule !== orig.constraint ||
+      t.columns.length !== names.length
+    )
+      return
+    for (const [j, c] of t.columns.entries()) {
+      if (c.name !== names[j] || c.type !== typeFor(c.name) || c.role !== roleFor(c.name, def))
+        return
+      const target = c.target ? references.get(c.target) : ""
+      if (target !== (def.references?.[c.name] ?? "")) return
+    }
+  }
+  return lesson
 }

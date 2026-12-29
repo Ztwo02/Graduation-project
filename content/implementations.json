@@ -4,7 +4,11 @@
       {
         "entity": "预约",
         "name": "bookings",
-        "primary": ["bookingId"]
+        "primary": ["bookingId"],
+        "rows": [
+          ["B01", "A", 540, 600, "active"],
+          ["B02", "A", 660, 720, "active"]
+        ]
       }
     ],
     "check": "用两条不同时段的 A 座记录试插，再把第二条的编号改成和第一条相同。座位可以相同，预约编号不能重复。",
@@ -26,17 +30,26 @@
       {
         "entity": "占用段",
         "name": "occupied",
-        "primary": ["seatId", "start", "end"]
+        "primary": ["seatId", "start", "end"],
+        "rows": [
+          ["A", 540, 600],
+          ["A", 590, 615]
+        ]
       },
       {
         "entity": "营业时段",
         "name": "hours",
-        "primary": ["open", "close"]
+        "primary": ["open", "close"],
+        "rows": [[480, 720]]
       },
       {
         "entity": "可用空档",
         "name": "slots",
-        "primary": ["seatId", "start"]
+        "primary": ["seatId", "start"],
+        "rows": [
+          ["A", 480, 540, 60],
+          ["A", 615, 720, 105]
+        ]
       }
     ],
     "check": "同一座位可以有多段占用。先把两段相交的记录放进样本，再看合并后的空档是否落在营业时间内。",
@@ -58,7 +71,8 @@
       {
         "entity": "课题",
         "name": "topics",
-        "primary": ["topicId"]
+        "primary": ["topicId"],
+        "rows": [["T1", 2, 1]]
       },
       {
         "entity": "申请",
@@ -66,10 +80,11 @@
         "primary": ["requestId"],
         "references": {
           "topicId": "topics.topicId"
-        }
+        },
+        "rows": [["R1", "T1", "S1", "confirmed"]]
       }
     ],
-    "check": "先写入课题 T1，再登记引用 T1 的申请。把课题号改成不存在的 T2，检查能否留下失去关联的申请。",
+    "check": "课题 T1 已有一条申请。换一个新请求号和学生号，引用不存在的课题 T2。检查数据库能否拦下这条申请。",
     "operations": [
       {
         "feature": "确认最后一个名额",
@@ -89,12 +104,17 @@
         "entity": "申请版本",
         "name": "versions",
         "primary": ["id", "revision"],
-        "optional": ["previousRevision"]
+        "optional": ["previousRevision"],
+        "rows": [
+          ["A1", 1, "returned", null],
+          ["A1", 2, "pending", 1]
+        ]
       },
       {
         "entity": "审核意见",
         "name": "reviews",
-        "primary": ["id", "revision"]
+        "primary": ["id", "revision"],
+        "rows": [["A1", 1, "补交时间范围"]]
       }
     ],
     "check": "一份申请有两版，保留相同 id 和不同 revision。核对审核意见也用这两列关联，避免把旧意见移到新版。",
@@ -119,12 +139,20 @@
         "primary": ["eventId"],
         "references": {
           "venueId": "venues.venueId"
-        }
+        },
+        "rows": [
+          ["E1", "2026-10-09 14:00", "讲座", "V1"],
+          ["E2", "2026-10-09 14:00", "展览", "V2"]
+        ]
       },
       {
         "entity": "场地",
         "name": "venues",
-        "primary": ["venueId"]
+        "primary": ["venueId"],
+        "rows": [
+          ["V1", "甲楼", "101", 0, 0],
+          ["V2", "乙楼", "101", 40, 30]
+        ]
       }
     ],
     "check": "给两栋楼各建一个 101 教室，编号不同。活动只存场地编号，改同名教室的坐标应互不影响。",
@@ -146,17 +174,26 @@
       {
         "entity": "活动版本",
         "name": "events",
-        "primary": ["eventId", "version"]
+        "primary": ["eventId", "version"],
+        "rows": [
+          ["E1", 1, "读书会", "甲楼 101", "2026-10-09 14:00", "active"],
+          ["E1", 2, "读书会", "乙楼 101", "2026-10-09 15:00", "active"]
+        ]
       },
       {
         "entity": "收藏",
         "name": "favorites",
-        "primary": ["readerId", "eventId"]
+        "primary": ["readerId", "eventId"],
+        "rows": [["U1", "E1"]]
       },
       {
         "entity": "提醒",
         "name": "notices",
-        "primary": ["readerId", "eventId", "version", "field"]
+        "primary": ["readerId", "eventId", "version", "field"],
+        "rows": [
+          ["U1", "E1", 2, "room", "甲楼 101", "乙楼 101"],
+          ["U1", "E1", 2, "time", "2026-10-09 14:00", "2026-10-09 15:00"]
+        ]
       }
     ],
     "check": "先给同一活动存两个版本。对同一人同时变更地点和时间时允许两条提醒，重放同一次地点变更只留一条。",
@@ -178,12 +215,21 @@
       {
         "entity": "报名表",
         "name": "teams",
-        "primary": ["teamId", "revision"]
+        "primary": ["teamId", "revision"],
+        "rows": [
+          ["T1", "日晷", 3, 1, "returned"],
+          ["T1", "日晷", 4, 2, "draft"]
+        ]
       },
       {
         "entity": "材料清单",
         "name": "documents",
-        "primary": ["teamId", "revision", "fileType"]
+        "primary": ["teamId", "revision", "fileType"],
+        "rows": [
+          ["T1", 1, "说明", "F1"],
+          ["T1", 2, "说明", "F2"],
+          ["T1", 2, "报名表", "F3"]
+        ]
       }
     ],
     "check": "同一队伍保留两个版本，按队号和版本逐一对照附件。给第二版撤下说明文件，第一版应仍可查到。",
@@ -205,7 +251,11 @@
       {
         "entity": "评委",
         "name": "judges",
-        "primary": ["judgeId"]
+        "primary": ["judgeId"],
+        "rows": [
+          ["J1", 2, 0],
+          ["J2", 1, 0]
+        ]
       },
       {
         "entity": "回避关系",
@@ -213,7 +263,11 @@
         "primary": ["entryId", "judgeId"],
         "references": {
           "judgeId": "judges.judgeId"
-        }
+        },
+        "rows": [
+          ["P1", "J1"],
+          ["P2", "J1"]
+        ]
       }
     ],
     "check": "让同一评委回避两件作品，再重复提交其中一对。作品号与评委号一起唯一，单独一列可以重复。",
@@ -236,7 +290,11 @@
         "entity": "设备",
         "name": "devices",
         "primary": ["deviceId"],
-        "optional": ["activeOrder"]
+        "optional": ["activeOrder"],
+        "rows": [
+          ["C1", "rented", "O2"],
+          ["C2", "idle", null]
+        ]
       },
       {
         "entity": "订单",
@@ -244,10 +302,14 @@
         "primary": ["orderId"],
         "references": {
           "deviceId": "devices.deviceId"
-        }
+        },
+        "rows": [
+          ["O1", "C1", "rent", "returned"],
+          ["O2", "C1", "rent", "active"]
+        ]
       }
     ],
-    "check": "给 C1 建两笔不同时间的订单，空闲时允许 activeOrder 为空。用订单的 deviceId 关联设备，再检查当前持有单是否匹配。",
+    "check": "给 C1 留一笔已归还和一笔有效订单，空闲设备 C2 的 activeOrder 为空。沿 deviceId 查回设备，核对当前订单号和设备状态。",
     "operations": [
       {
         "feature": "占用可用设备",
@@ -266,7 +328,12 @@
       {
         "entity": "租期",
         "name": "rentals",
-        "primary": ["deviceId", "fromMin", "toMin"]
+        "primary": ["deviceId", "fromMin", "toMin"],
+        "rows": [
+          ["C1", 630, 660, 0],
+          ["C1", 1410, 1440, 0],
+          ["C1", 1470, 1500, 1]
+        ]
       }
     ],
     "check": "同一台设备在不同日期可以重复利用。用连续分钟表达跨日租期，给第二天零点写入 1440，避免回到 0。",
@@ -288,7 +355,11 @@
       {
         "entity": "结算行",
         "name": "basket",
-        "primary": ["sku"]
+        "primary": ["sku"],
+        "rows": [
+          ["A", 6000, 600, 5400],
+          ["B", 4000, 400, 3600]
+        ]
       }
     ],
     "check": "把两条结算行放进同一份测试账单，按规格编号合并同款。把分摊优惠相加，再核对总优惠。",
@@ -310,7 +381,8 @@
       {
         "entity": "订单行",
         "name": "lines",
-        "primary": ["lineId"]
+        "primary": ["lineId"],
+        "rows": [["O1", "L1", 2000, 3, 1]]
       },
       {
         "entity": "退款",
@@ -318,7 +390,11 @@
         "primary": ["requestId"],
         "references": {
           "lineId": "lines.lineId"
-        }
+        },
+        "rows": [
+          ["R1", "L1", 1, 2000],
+          ["R2", "L1", 1, 2000]
+        ]
       }
     ],
     "check": "给订单行分配全局唯一的行号。对同一行分两次退款，请求号须不同。核对退款总额与剩余件数。",
@@ -340,7 +416,11 @@
       {
         "entity": "购物车行",
         "name": "cart",
-        "primary": ["skuId"]
+        "primary": ["skuId"],
+        "rows": [
+          ["RED", 1, 1, 2400],
+          ["BLUE", 2, 0, 2400]
+        ]
       }
     ],
     "check": "用同一商品的红、蓝两种规格建立两行，按规格号唯一。只改红款的数量，核对蓝款和选中状态未变。",
@@ -362,12 +442,18 @@
       {
         "entity": "券规则",
         "name": "coupons",
-        "primary": ["couponId"]
+        "primary": ["couponId"],
+        "rows": [["C1", "饮料", 5000, 500, "2026-10-01 00:00", "2026-10-08 00:00"]]
       },
       {
         "entity": "商品行",
         "name": "goods",
-        "primary": ["skuId"]
+        "primary": ["skuId"],
+        "rows": [
+          ["B1", "饮料", 3000],
+          ["B2", "饮料", 2000],
+          ["F1", "食品", 1200]
+        ]
       }
     ],
     "check": "记录每张券的品类和有效区间。商品与券按品类筛选，一类允许多行商品，不把品类当作商品主键。",
@@ -389,12 +475,20 @@
       {
         "entity": "商品",
         "name": "products",
-        "primary": ["productId"]
+        "primary": ["productId"],
+        "rows": [
+          ["P1", "移动电源", "数码"],
+          ["P2", "备用电池", "户外"]
+        ]
       },
       {
         "entity": "别名",
         "name": "aliases",
-        "primary": ["category", "alias"]
+        "primary": ["category", "alias"],
+        "rows": [
+          ["数码", "充电宝", "移动电源"],
+          ["户外", "充电宝", "备用电池"]
+        ]
       }
     ],
     "check": "允许不同品类给同一词不同解释。同一品类同一别名只指向一个标准词，核对组合键能拦住重复映射。",
@@ -417,7 +511,13 @@
         "entity": "规格",
         "name": "specs",
         "primary": ["sku"],
-        "optional": ["rawLabel", "volumeMl", "issue"]
+        "optional": ["rawLabel", "volumeMl", "issue"],
+        "rows": [
+          ["S1", "1 L", 800, 1000, null],
+          ["S2", "500 mL", 400, 500, null],
+          ["S3", null, 300, null, "缺少标签"],
+          ["S4", "0 mL", 300, 0, "容量为零"]
+        ]
       }
     ],
     "check": "把容量缺失与真实为零写成两条记录。原标签、换算后的毫升数和问题原因分列，保证能回查。",
@@ -439,7 +539,12 @@
       {
         "entity": "藏品",
         "name": "items",
-        "primary": ["itemId"]
+        "primary": ["itemId"],
+        "rows": [
+          ["X1", "碗", "青瓷", "一厅"],
+          ["X2", "碗", "陶", "二厅"],
+          ["X3", "瓶", "未知", "二厅"]
+        ]
       }
     ],
     "check": "用两件同名不同材质的藏品检查主键。改展厅不换编号，同名的两件都要能查回。",
@@ -461,7 +566,11 @@
       {
         "entity": "展品",
         "name": "items",
-        "primary": ["id"]
+        "primary": ["id"],
+        "rows": [
+          ["A", "一厅", "active"],
+          ["B", "二厅", "paused"]
+        ]
       },
       {
         "entity": "引用",
@@ -469,7 +578,11 @@
         "primary": ["sourceId", "targetId", "type"],
         "references": {
           "sourceId": "items.id"
-        }
+        },
+        "rows": [
+          ["A", "B", "推荐"],
+          ["A", "C", "引用"]
+        ]
       }
     ],
     "check": "此题要找失效目标。只约束来源编号，允许把不存在的目标编号作为待检查数据留下。",
@@ -491,13 +604,25 @@
       {
         "entity": "客流日表",
         "name": "daily",
-        "primary": ["date"]
+        "primary": ["date"],
+        "rows": [
+          ["2026-10-01", 80, 0],
+          ["2026-10-02", 100, 0],
+          ["2026-10-03", 0, 1],
+          ["2026-10-04", 120, 0],
+          ["2026-10-05", 110, 0],
+          ["2026-10-06", 120, 0]
+        ]
       },
       {
         "entity": "预测行",
         "name": "forecast",
         "primary": ["target", "method"],
-        "optional": ["prediction"]
+        "optional": ["prediction"],
+        "rows": [
+          ["2026-10-07", "前一天", 120, "2026-10-06"],
+          ["2026-10-07", "近三天均值", 116.67, "2026-10-06"]
+        ]
       }
     ],
     "check": "同一天可以有两种预测方法。用目标日期与方法一起做主键，检查最后观测日期是否早于目标日。",
@@ -520,7 +645,12 @@
         "entity": "日记录",
         "name": "series",
         "primary": ["date"],
-        "optional": ["count"]
+        "optional": ["count"],
+        "rows": [
+          ["2026-10-01", 80, "正常", 0],
+          ["2026-10-02", null, "缺报", 0],
+          ["2026-10-03", 0, "闭园", 0]
+        ]
       },
       {
         "entity": "遮挡名单",
@@ -528,7 +658,8 @@
         "primary": ["date"],
         "references": {
           "date": "series.date"
-        }
+        },
+        "rows": [["2026-10-02", 90]]
       }
     ],
     "check": "保留缺报的日期行，只让客流字段为空。把被遮挡的真值另存一表，补值时不读取。",
@@ -550,7 +681,12 @@
       {
         "entity": "地点",
         "name": "places",
-        "primary": ["id"]
+        "primary": ["id"],
+        "rows": [
+          ["A", "展馆", 3, 4],
+          ["B", "展馆", 4, 3],
+          ["C", "公园", 5, 1]
+        ]
       }
     ],
     "check": "以相同单位录入两个坐标不同但距离相等的地点。编号独立保存，距离相同不能丢掉任一地点。",
@@ -572,7 +708,12 @@
       {
         "entity": "标签",
         "name": "labels",
-        "primary": ["placeId"]
+        "primary": ["placeId"],
+        "rows": [
+          ["A", 0, 0, 20, 10, 5],
+          ["B", 20, 0, 20, 10, 6],
+          ["C", 1, 0, 20, 10, 7]
+        ]
       },
       {
         "entity": "聚合组",
@@ -580,7 +721,8 @@
         "primary": ["visibleId"],
         "references": {
           "visibleId": "labels.placeId"
-        }
+        },
+        "rows": [["A", "[\"C\"]"]]
       }
     ],
     "check": "分别存地点和展示分组。用可见编号回查地点，再核对隐藏编号列表是否遗漏或重复。",
@@ -602,12 +744,21 @@
       {
         "entity": "部件",
         "name": "parts",
-        "primary": ["imageId", "partId"]
+        "primary": ["imageId", "partId"],
+        "rows": [
+          ["M1", "把手", 2, 1, 0],
+          ["M2", "把手", 4, 2, 0]
+        ]
       },
       {
         "entity": "跟踪事件",
         "name": "events",
-        "primary": ["runId", "timeMs"]
+        "primary": ["runId", "timeMs"],
+        "rows": [
+          ["R1", 0, "识别", 30],
+          ["R1", 250, "丢失", 30],
+          ["R1", 500, "恢复", 30]
+        ]
       }
     ],
     "check": "给两张识别图各配一个同名部件。部件由识别图号和部件号共同定位，跟踪日志按轮次和毫秒时间排序。",
@@ -629,7 +780,12 @@
       {
         "entity": "讲解片段",
         "name": "segments",
-        "primary": ["startSec"]
+        "primary": ["startSec"],
+        "rows": [
+          ["A", 0, 5],
+          ["B", 5, 12],
+          ["B", 12, 14]
+        ]
       }
     ],
     "check": "片段开始时刻作主键，相邻片段可指向同一部件。插入一个起点不同但重叠的区间，另写规则检测重叠。",

@@ -58,42 +58,6 @@ export function tableProblems(tables: Table[]): Problem[] {
   return issues
 }
 
-// Only validated identifiers and closed type choices enter executable SQL.
-// Rules, examples, observations, filenames and student prose never do.
-const quote = (s: string) => '"' + s.trim().replaceAll('"', '""') + '"'
-export function sqliteSchema(tables: Table[]) {
-  if (tableProblems(tables).length) return
-  const statements = tables.map((t) => {
-    const lines = t.columns.map((c) => {
-      const type =
-        c.type === "BOOLEAN"
-          ? "INTEGER"
-          : ["DATE", "DATETIME", "JSON"].includes(c.type)
-            ? "TEXT"
-            : c.type
-      const ref = findColumn(tables, c.target)
-      return (
-        quote(c.name) +
-        " " +
-        type +
-        (c.role === "optional" ? "" : " NOT NULL") +
-        (c.role === "unique" ? " UNIQUE" : "") +
-        (c.type === "BOOLEAN" ? " CHECK (" + quote(c.name) + " IN (0, 1))" : "") +
-        (ref ? " REFERENCES " + quote(ref.table.name) + " (" + quote(ref.column.name) + ")" : "")
-      )
-    })
-    lines.push(
-      "PRIMARY KEY (" +
-        t.columns
-          .filter((c) => c.role === "primary")
-          .map((c) => quote(c.name))
-          .join(", ") +
-        ")",
-    )
-    return "CREATE TABLE " + quote(t.name) + " (\n  " + lines.join(",\n  ") + "\n);"
-  })
-  return ["PRAGMA foreign_keys = ON;", ...statements].join("\n\n")
-}
 export function callLabel(e: Endpoint) {
   return (e.method === "CALL" ? "" : e.method + " ") + (e.path.trim() || "未命名接口")
 }

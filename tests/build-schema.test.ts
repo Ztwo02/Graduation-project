@@ -13,7 +13,8 @@ import {
   type Table,
   type Column,
 } from "../web/lib/build-book"
-import { tableProblems, endpointProblems, sqliteSchema } from "../web/lib/build-checks"
+import { tableProblems, endpointProblems } from "../web/lib/build-checks"
+import { sqliteSchema, sqlitePractice } from "../web/lib/build-sql"
 import { lessonFor, proposeBuild, canStart } from "../web/lib/build-start"
 
 const routes = computingRoutes(localCatalog)
@@ -285,4 +286,73 @@ test("缺少表、模块或接口的实施稿先补齐范围，不将不完整�
     assert.ok(matchesBuild(b, restored))
     assert.equal(restored.ready, 0)
   }
+})
+
+test("24 组虚构数据可直接写入空库，90 行逐值回查，重复插入由主键拦截", () => {
+  let rows = 0
+  for (const route of routes) {
+    const b = patternBlueprint(route)
+    const { tables } = proposeBuild(b, route).value
+    const lab = sqlitePractice(b, tables, route)!
+    assert.ok(lab, route.item.id)
+    const db = new DatabaseSync(":memory:")
+    try {
+      db.exec(sqliteSchema(tables)!)
+      db.exec(lab.sql)
+      assert.throws(() => db.exec(lab.repeat), /UNIQUE constraint failed/)
+      assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), [])
+      let count = 0
+      for (const t of lessonFor(b, route)!.tables) {
+        const actual = db
+          .prepare('SELECT * FROM "' + t.name + '"')
+          .all()
+          .map(Object.values)
+        assert.deepEqual(actual, t.rows, route.item.id + " " + t.name)
+        count += actual.length
+      }
+      assert.equal(count, lab.count)
+      rows += count
+      if (route.item.id === "study-room-01") {
+        const overlap = db.prepare(
+          "SELECT bookingId FROM bookings WHERE seatId = ? AND status = 'active' AND startMin < ? AND endMin > ?",
+        )
+        assert.deepEqual(
+          overlap.all("A", 630, 570).map((x) => x.bookingId),
+          ["B01"],
+        )
+        assert.deepEqual(overlap.all("A", 660, 600), [])
+      }
+    } finally {
+      db.close()
+    }
+  }
+  assert.equal(rows, 90)
+})
+test("学生改动结构、业务约束或引用后不再套用虚构插入语句", () => {
+  const route = routes.find((r) => r.item.id === "faculty-01")!
+  const b = patternBlueprint(route),
+    { tables } = proposeBuild(b, route).value
+  const trial = () => sqlitePractice(b, tables, route)
+  assert.ok(trial())
+  assert.ok(!sqlitePractice(b, tables))
+  for (const patch of [
+    { type: "INTEGER" as const },
+    { role: "optional" as const },
+    { target: "" },
+    { name: "other" },
+  ]) {
+    const col = tables[1].columns[1]
+    tables[1].columns[1] = { ...col, ...patch }
+    assert.ok(!trial())
+    tables[1].columns[1] = col
+  }
+  const original = tables[0].name
+  tables[0].name = "custom"
+  assert.ok(!trial())
+  tables[0].name = original
+  b.overview.ask = "不能进入练习的文字"
+  assert.doesNotMatch(trial()!.sql, /不能进入/)
+  tables[0].rule = "私人备注"
+  assert.ok(!trial())
+  assert.ok(sqliteSchema(tables))
 })
